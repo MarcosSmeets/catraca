@@ -217,6 +217,12 @@ function SeatButton({
     ? `${seat.section}, fileira ${seat.row}, assento ${seat.number} — reservado`
     : `${seat.section}, fileira ${seat.row}, assento ${seat.number} — indisponível`;
 
+  const background = isSelected
+    ? "var(--seat-selected)"
+    : isAvailable
+      ? "var(--seat-available)"
+      : "var(--seat-unavailable)";
+
   return (
     <button
       role="button"
@@ -224,18 +230,16 @@ function SeatButton({
       disabled={!isAvailable}
       aria-label={label}
       aria-pressed={isSelected}
-      className={[
-        "w-6 h-6 rounded-none transition-colors duration-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1",
-        isSelected
-          ? "bg-accent scale-110"
-          : isAvailable
-          ? "bg-surface-high border border-outline-variant hover:bg-accent/20 cursor-pointer"
-          : isReserved
-          ? "bg-surface-dim cursor-not-allowed opacity-60"
-          : "bg-surface-dim cursor-not-allowed opacity-40",
-      ]
-        .filter(Boolean)
-        .join(" ")}
+      className="w-6 h-6 transition-all duration-100 focus:outline-none"
+      style={{
+        background,
+        borderRadius: 3,
+        opacity: !isAvailable && !isSelected ? (isReserved ? 0.6 : 0.4) : 1,
+        cursor: isAvailable ? "pointer" : "not-allowed",
+        transform: isSelected ? "scale(1.1)" : undefined,
+        boxShadow: isSelected ? "0 0 0 2px oklch(1 0 0 / 0.4) inset" : undefined,
+        border: "none",
+      }}
     />
   );
 }

@@ -36,8 +36,24 @@ export const SPORTS: Record<SportKey, SportMeta> = {
   },
 };
 
-export function getSportMeta(sport: string | null | undefined): SportMeta | null {
+const SPORT_ALIASES: Record<string, SportKey> = {
+  futebol: "futebol",
+  football: "futebol",
+  soccer: "futebol",
+  basquete: "basquete",
+  basketball: "basquete",
+  volei: "volei",
+  "vôlei": "volei",
+  volleyball: "volei",
+  futsal: "futsal",
+};
+
+export function getSportKey(sport: string | null | undefined): SportKey | null {
   if (!sport) return null;
-  const key = sport.toLowerCase() as SportKey;
-  return SPORTS[key] ?? null;
+  return SPORT_ALIASES[sport.toLowerCase()] ?? null;
+}
+
+export function getSportMeta(sport: string | null | undefined): SportMeta | null {
+  const key = getSportKey(sport);
+  return key ? SPORTS[key] : null;
 }

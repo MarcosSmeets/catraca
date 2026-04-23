@@ -1,15 +1,16 @@
 import Icon from "@/components/ui/Icon";
-import { SPORTS, type SportKey } from "@/lib/sports";
+import { SPORTS, getSportKey, type SportKey } from "@/lib/sports";
 
 interface SportBadgeProps {
-  sport: SportKey;
+  sport: SportKey | string;
   variant?: "soft" | "dot";
   className?: string;
 }
 
 export default function SportBadge({ sport, variant = "soft", className }: SportBadgeProps) {
-  const meta = SPORTS[sport];
-  if (!meta) return null;
+  const key = getSportKey(sport);
+  if (!key) return null;
+  const meta = SPORTS[key];
   const SportIcon = Icon[meta.icon];
 
   if (variant === "dot") {
@@ -39,7 +40,7 @@ export default function SportBadge({ sport, variant = "soft", className }: Sport
 
   return (
     <span
-      className={["badge", `badge-${sport}`, className].filter(Boolean).join(" ")}
+      className={["badge", `badge-${key}`, className].filter(Boolean).join(" ")}
     >
       {SportIcon ? <SportIcon size={12} /> : null}
       {meta.label}
