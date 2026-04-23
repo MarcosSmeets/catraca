@@ -1,12 +1,37 @@
 export default function Loading() {
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center">
-      <div className="flex flex-col items-center gap-4">
-        <div className="w-8 h-8 border-2 border-accent border-t-transparent rounded-full animate-spin" />
-        <p className="text-sm font-body text-on-surface/40 uppercase tracking-widest">
+    <div
+      style={{
+        minHeight: "calc(100vh - 4rem)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 16 }}>
+        <div
+          style={{
+            width: 32,
+            height: 32,
+            border: "2px solid var(--brand-magenta)",
+            borderTopColor: "transparent",
+            borderRadius: "50%",
+            animation: "spin 0.8s linear infinite",
+          }}
+        />
+        <p
+          style={{
+            fontFamily: "var(--font-mono)",
+            fontSize: "var(--t-xs)",
+            color: "var(--fg-2)",
+            letterSpacing: "0.12em",
+            textTransform: "uppercase",
+          }}
+        >
           Carregando…
         </p>
       </div>
+      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>
   );
 }

@@ -11,12 +11,14 @@ export default function Card({
   as: Tag = "div",
   onClick,
 }: CardProps) {
+  const interactive = Boolean(onClick);
   return (
     <Tag
       onClick={onClick}
       className={[
-        "bg-surface-lowest rounded-md overflow-hidden",
-        onClick ? "cursor-pointer hover:shadow-[0_12px_40px_0_rgba(26,28,28,0.06)] transition-shadow duration-200" : "",
+        "card",
+        "overflow-hidden",
+        interactive ? "cursor-pointer transition-[border-color,transform] duration-200 ease-out hover:border-[var(--line-strong)] hover:-translate-y-0.5" : "",
         className,
       ]
         .filter(Boolean)

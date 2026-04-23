@@ -1,81 +1,322 @@
 @import "tailwindcss";
 
-/* Enable class-based dark mode: add .dark to <html> */
-@custom-variant dark (&:is(.dark, .dark *));
+/* ============================================================
+   CATRACA — Design Tokens
+   Dark-first. Magenta accent, refined. Multi-sport palette.
+   ============================================================ */
 
-@theme {
-  /* Arena Monochrome — Color Tokens (light defaults) */
-  --color-primary: #000000;
-  --color-primary-container: #333333;
-  --color-on-primary: #e2e2e2;
-  --color-accent: #ff0066;
-  --color-on-accent: #ffffff;
-  --color-surface: #f9f9f9;
-  --color-surface-low: #f3f3f4;
-  --color-surface-lowest: #ffffff;
-  --color-surface-dim: #c6c6c6;
-  --color-surface-high: #ebebec;
-  --color-on-surface: #1a1c1c;
-  --color-outline-variant: rgba(26, 28, 28, 0.2);
-  --color-error: #ba1a1a;
+:root {
+  /* ---------- BRAND ---------- */
+  --brand-magenta: oklch(0.64 0.22 5);
+  --brand-magenta-hover: oklch(0.69 0.22 5);
+  --brand-magenta-pressed: oklch(0.58 0.22 5);
+  --brand-magenta-soft: oklch(0.64 0.22 5 / 0.14);
+  --brand-magenta-border: oklch(0.64 0.22 5 / 0.35);
 
-  /* Catraca brand — header / marketing (independent of light/dark surfaces) */
-  --color-brand-red: #e60039;
-  --color-brand-teal: #2a433d;
-  --color-brand-teal-deep: #1a2c28;
+  /* ---------- NEUTRALS (dark) ---------- */
+  --bg-0: oklch(0.14 0.008 300);
+  --bg-1: oklch(0.17 0.008 300);
+  --bg-2: oklch(0.20 0.009 300);
+  --bg-3: oklch(0.24 0.010 300);
+  --bg-4: oklch(0.28 0.011 300);
 
-  /* Typography */
-  --font-display: var(--font-space-grotesk), "Space Grotesk", sans-serif;
-  --font-body: var(--font-inter), "Inter", sans-serif;
+  --line: oklch(1 0 0 / 0.08);
+  --line-strong: oklch(1 0 0 / 0.14);
 
-  /* Border Radius */
-  --radius-none: 0px;
-  --radius-sm: 0.375rem;
-  --radius-md: 0.875rem;
-  --radius-lg: 1.5rem;
+  --fg-0: oklch(0.98 0.003 300);
+  --fg-1: oklch(0.78 0.006 300);
+  --fg-2: oklch(0.58 0.008 300);
+  --fg-3: oklch(0.42 0.010 300);
+
+  /* ---------- SEMANTIC ---------- */
+  --success: oklch(0.72 0.17 150);
+  --success-soft: oklch(0.72 0.17 150 / 0.14);
+  --warn: oklch(0.78 0.16 80);
+  --warn-soft: oklch(0.78 0.16 80 / 0.14);
+  --danger: oklch(0.66 0.21 25);
+  --danger-soft: oklch(0.66 0.21 25 / 0.14);
+  --info: oklch(0.72 0.15 240);
+  --info-soft: oklch(0.72 0.15 240 / 0.14);
+
+  /* ---------- SPORT PALETTE ---------- */
+  --sport-futebol: oklch(0.74 0.18 145);
+  --sport-futebol-soft: oklch(0.74 0.18 145 / 0.15);
+  --sport-basquete: oklch(0.76 0.17 65);
+  --sport-basquete-soft: oklch(0.76 0.17 65 / 0.15);
+  --sport-volei: oklch(0.72 0.15 235);
+  --sport-volei-soft: oklch(0.72 0.15 235 / 0.15);
+  --sport-futsal: oklch(0.72 0.17 35);
+  --sport-futsal-soft: oklch(0.72 0.17 35 / 0.15);
+
+  /* ---------- SEAT MAP STATES ---------- */
+  --seat-available: oklch(0.74 0.18 145);
+  --seat-selected: var(--brand-magenta);
+  --seat-unavailable: oklch(0.32 0.008 300);
+  --seat-premium: oklch(0.78 0.16 80);
+  --seat-reserved: oklch(0.55 0.12 290);
+
+  /* ---------- RADIUS ---------- */
+  --r-1: 4px;
+  --r-2: 8px;
+  --r-3: 12px;
+  --r-4: 16px;
+  --r-5: 24px;
+  --r-pill: 999px;
+
+  /* ---------- SHADOW ---------- */
+  --shadow-1: 0 1px 2px oklch(0 0 0 / 0.3);
+  --shadow-2: 0 4px 12px oklch(0 0 0 / 0.35), 0 1px 2px oklch(0 0 0 / 0.4);
+  --shadow-3: 0 12px 32px oklch(0 0 0 / 0.45), 0 2px 6px oklch(0 0 0 / 0.4);
+  --shadow-glow: 0 0 0 1px var(--brand-magenta-border), 0 8px 24px oklch(0.64 0.22 5 / 0.25);
+
+  /* ---------- SPACING (4pt grid) ---------- */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --s-12: 48px;
+  --s-16: 64px;
+  --s-20: 80px;
+  --s-24: 96px;
+
+  /* ---------- TYPE ---------- */
+  --font-display: var(--font-oswald), "Oswald", "Bebas Neue", "Impact", sans-serif;
+  --font-sans: var(--font-manrope), "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, monospace;
+
+  --t-xs: 11px;
+  --t-sm: 13px;
+  --t-md: 15px;
+  --t-lg: 17px;
+  --t-xl: 20px;
+  --t-2xl: 26px;
+  --t-3xl: 34px;
+  --t-4xl: 48px;
+  --t-5xl: 68px;
+  --t-6xl: 96px;
+
+  /* ---------- MOTION ---------- */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-1: 120ms;
+  --dur-2: 200ms;
+  --dur-3: 320ms;
 }
 
-/* Dark mode — override CSS custom properties */
-.dark {
-  --color-primary: #e8e8e8;
-  --color-primary-container: #b0b0b0;
-  --color-on-primary: #111111;
-  --color-surface: #111213;
-  --color-surface-low: #191b1b;
-  --color-surface-lowest: #0c0d0e;
-  --color-surface-dim: #2a2c2c;
-  --color-surface-high: #222425;
-  --color-on-surface: #e2e2e2;
-  --color-outline-variant: rgba(226, 226, 226, 0.12);
-  --color-error: #ff7070;
-  /* Accent stays consistent in dark mode */
-  --color-accent: #ff0066;
-  --color-on-accent: #ffffff;
+/* ============================================================
+   TAILWIND THEME — expose tokens as utility classes where useful
+   ============================================================ */
+@theme inline {
+  --color-bg-0: var(--bg-0);
+  --color-bg-1: var(--bg-1);
+  --color-bg-2: var(--bg-2);
+  --color-bg-3: var(--bg-3);
+  --color-bg-4: var(--bg-4);
+  --color-fg-0: var(--fg-0);
+  --color-fg-1: var(--fg-1);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-magenta: var(--brand-magenta);
+  --color-magenta-hover: var(--brand-magenta-hover);
+  --color-magenta-soft: var(--brand-magenta-soft);
+  --color-magenta-border: var(--brand-magenta-border);
+  --color-success: var(--success);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+  --color-sport-futebol: var(--sport-futebol);
+  --color-sport-basquete: var(--sport-basquete);
+  --color-sport-volei: var(--sport-volei);
+  --color-sport-futsal: var(--sport-futsal);
+
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+
+  --radius-1: var(--r-1);
+  --radius-2: var(--r-2);
+  --radius-3: var(--r-3);
+  --radius-4: var(--r-4);
+  --radius-5: var(--r-5);
+  --radius-pill: var(--r-pill);
+
+  --shadow-1: var(--shadow-1);
+  --shadow-2: var(--shadow-2);
+  --shadow-3: var(--shadow-3);
+  --shadow-glow: var(--shadow-glow);
 }
 
-* {
-  box-sizing: border-box;
-}
-
-html {
-  height: 100%;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
+/* ============================================================
+   BASELINE
+   ============================================================ */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+html { height: 100%; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
 body {
   min-height: 100%;
-  background-color: var(--color-surface);
-  color: var(--color-on-surface);
-  font-family: var(--font-body);
+  background: var(--bg-0);
+  color: var(--fg-0);
+  font-family: var(--font-sans);
+  font-size: var(--t-md);
+  line-height: 1.5;
+  text-rendering: optimizeLegibility;
+}
+a { color: inherit; text-decoration: none; }
+
+::selection { background: var(--brand-magenta-soft); color: var(--fg-0); }
+
+/* ============================================================
+   TYPE UTILITIES
+   ============================================================ */
+.t-display {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+.t-eyebrow {
+  font-family: var(--font-sans);
+  font-size: var(--t-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-2);
+  font-weight: 600;
+}
+.t-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* ============================================================
+   COMPONENTS (shared utility classes)
+   ============================================================ */
+
+/* ----- Button ----- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  height: 44px;
+  padding: 0 var(--s-5);
+  border-radius: var(--r-pill);
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: var(--t-md);
+  letter-spacing: 0.01em;
+  transition: background var(--dur-2) var(--ease), transform var(--dur-1) var(--ease), box-shadow var(--dur-2) var(--ease);
+  white-space: nowrap;
+  cursor: pointer;
+  border: 0;
+  color: inherit;
+  background: none;
+}
+.btn:active { transform: translateY(1px); }
+.btn-primary {
+  background: var(--brand-magenta);
+  color: white;
+  box-shadow: 0 1px 0 oklch(1 0 0 / 0.15) inset, 0 6px 16px oklch(0.64 0.22 5 / 0.35);
+}
+.btn-primary:hover { background: var(--brand-magenta-hover); }
+.btn-secondary {
+  background: var(--bg-3);
+  color: var(--fg-0);
+  border: 1px solid var(--line);
+}
+.btn-secondary:hover { background: var(--bg-4); }
+.btn-ghost { color: var(--fg-0); padding: 0 var(--s-4); }
+.btn-ghost:hover { background: var(--bg-2); }
+.btn-sm { height: 34px; padding: 0 var(--s-4); font-size: var(--t-sm); }
+.btn-lg { height: 52px; padding: 0 var(--s-6); font-size: var(--t-lg); }
+.btn:disabled, .btn.is-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background: var(--bg-3);
+  color: var(--fg-2);
+  box-shadow: none;
 }
 
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  font-family: var(--font-display);
-  letter-spacing: -0.02em;
+/* ----- Input ----- */
+.input, .select, .textarea {
+  display: block;
+  width: 100%;
+  height: 44px;
+  padding: 0 var(--s-4);
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  color: var(--fg-0);
+  font-family: var(--font-sans);
+  font-size: var(--t-md);
+  transition: border-color var(--dur-2) var(--ease), background var(--dur-2) var(--ease);
 }
+.textarea { height: auto; padding: var(--s-3) var(--s-4); line-height: 1.5; }
+.input::placeholder, .textarea::placeholder { color: var(--fg-3); }
+.input:focus, .select:focus, .textarea:focus {
+  outline: none;
+  border-color: var(--brand-magenta-border);
+  background: var(--bg-2);
+  box-shadow: 0 0 0 3px var(--brand-magenta-soft);
+}
+.input.has-error, .select.has-error, .textarea.has-error {
+  border-color: var(--danger);
+}
+.field-label {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: var(--t-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-2);
+  margin-bottom: var(--s-2);
+  font-weight: 600;
+}
+
+/* ----- Badge ----- */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: var(--r-pill);
+  font-family: var(--font-sans);
+  font-size: var(--t-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: var(--bg-3);
+  color: var(--fg-0);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+.badge-magenta { background: var(--brand-magenta); color: white; border-color: transparent; }
+.badge-magenta-soft { background: var(--brand-magenta-soft); color: oklch(0.82 0.16 5); border-color: var(--brand-magenta-border); }
+.badge-success { background: var(--success-soft); color: var(--success); border-color: transparent; }
+.badge-warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+.badge-danger { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
+.badge-info { background: var(--info-soft); color: var(--info); border-color: transparent; }
+.badge-futebol { background: var(--sport-futebol-soft); color: var(--sport-futebol); border-color: transparent; }
+.badge-basquete { background: var(--sport-basquete-soft); color: var(--sport-basquete); border-color: transparent; }
+.badge-volei { background: var(--sport-volei-soft); color: var(--sport-volei); border-color: transparent; }
+.badge-futsal { background: var(--sport-futsal-soft); color: var(--sport-futsal); border-color: transparent; }
+.badge-ghost { background: transparent; color: var(--fg-1); border-color: var(--line-strong); }
+
+/* ----- Card ----- */
+.card {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-4);
+}
+
+/* ----- Divider ----- */
+.divider { height: 1px; background: var(--line); border: 0; }
+
+/* ---------- scrollbar ---------- */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--bg-4); border-radius: 10px; }
+::-webkit-scrollbar-track { background: transparent; }

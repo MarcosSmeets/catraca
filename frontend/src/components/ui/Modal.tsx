@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import Icon from "./Icon";
 
 interface ModalProps {
   open: boolean;
@@ -10,6 +11,12 @@ interface ModalProps {
   children: ReactNode;
   size?: "sm" | "md" | "lg";
 }
+
+const SIZE_MAX: Record<NonNullable<ModalProps["size"]>, number> = {
+  sm: 420,
+  md: 560,
+  lg: 760,
+};
 
 export default function Modal({ open, onClose, title, children, size = "md" }: ModalProps) {
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -29,12 +36,6 @@ export default function Modal({ open, onClose, title, children, size = "md" }: M
 
   if (!open) return null;
 
-  const sizeClasses = {
-    sm: "max-w-sm",
-    md: "max-w-md",
-    lg: "max-w-lg",
-  };
-
   return createPortal(
     <div
       ref={overlayRef}
@@ -45,60 +46,49 @@ export default function Modal({ open, onClose, title, children, size = "md" }: M
       onClick={(e) => {
         if (e.target === overlayRef.current) onClose();
       }}
+      style={{ background: "oklch(0 0 0 / 0.6)", backdropFilter: "blur(8px)" }}
     >
-      {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" aria-hidden="true" />
-
-      {/* Panel */}
       <div
-        className={[
-          "relative w-full bg-surface-lowest rounded-md shadow-lg",
-          sizeClasses[size],
-        ].join(" ")}
+        className="card relative w-full"
+        style={{
+          maxWidth: SIZE_MAX[size],
+          boxShadow: "var(--shadow-3)",
+        }}
       >
-        {/* Header */}
-        {title && (
-          <div className="flex items-center justify-between px-6 py-4 border-b border-outline-variant">
-            <h2
-              id="modal-title"
-              className="font-display font-bold text-sm uppercase tracking-tight text-on-surface"
-            >
+        {title ? (
+          <div
+            className="flex items-center justify-between"
+            style={{
+              padding: "16px 20px",
+              borderBottom: "1px solid var(--line)",
+            }}
+          >
+            <h2 id="modal-title" className="t-display" style={{ fontSize: 18, margin: 0 }}>
               {title}
             </h2>
             <button
               onClick={onClose}
-              className="text-on-surface/30 hover:text-on-surface transition-colors duration-150"
+              className="btn btn-ghost btn-sm"
+              style={{ padding: "0 8px", height: 32 }}
               aria-label="Fechar"
             >
-              <CloseIcon />
+              <Icon.close size={16} />
             </button>
           </div>
-        )}
-
-        {/* Close button without title */}
-        {!title && (
+        ) : (
           <button
             onClick={onClose}
-            className="absolute top-4 right-4 text-on-surface/30 hover:text-on-surface transition-colors duration-150 z-10"
+            className="btn btn-ghost btn-sm"
+            style={{ position: "absolute", top: 12, right: 12, padding: "0 8px", height: 32, zIndex: 10 }}
             aria-label="Fechar"
           >
-            <CloseIcon />
+            <Icon.close size={16} />
           </button>
         )}
 
-        {/* Body */}
-        <div className="p-6">{children}</div>
+        <div style={{ padding: 24 }}>{children}</div>
       </div>
     </div>,
-    document.body
-  );
-}
-
-function CloseIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <line x1="18" y1="6" x2="6" y2="18" />
-      <line x1="6" y1="6" x2="18" y2="18" />
-    </svg>
+    document.body,
   );
 }
