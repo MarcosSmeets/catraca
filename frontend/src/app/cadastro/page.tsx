@@ -3,8 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Button, Input } from "@/components/ui";
-import Logo from "@/components/brand/Logo";
+import { Input } from "@/components/ui";
+import LogoLockup from "@/components/brand/LogoLockup";
+import LogoMark from "@/components/brand/LogoMark";
 import { register } from "@/lib/auth-api";
 import { useAuthStore } from "@/store/auth";
 import { ApiError } from "@/lib/api";
@@ -91,50 +92,135 @@ export default function CadastroPage() {
   }
 
   return (
-    <div className="min-h-screen flex">
-      {/* Left panel — branding */}
-      <div className="hidden lg:flex lg:w-1/2 bg-primary flex-col justify-between p-12">
-        <Link href="/" className="flex items-center group">
-          <Logo variant="lockup" className="group-hover:opacity-90 transition-opacity duration-150" />
-        </Link>
-
-        <div>
-          <h1 className="font-display font-black text-5xl text-on-primary tracking-tight leading-tight mb-6">
+    <div
+      style={{
+        minHeight: "100vh",
+        display: "grid",
+        gridTemplateColumns: "1fr 1fr",
+        background: "var(--bg-0)",
+      }}
+      className="login-grid"
+    >
+      <div
+        style={{
+          position: "relative",
+          background:
+            "linear-gradient(180deg, oklch(0.94 0.008 300) 0%, oklch(0.88 0.01 20) 100%)",
+          color: "oklch(0.15 0.006 300)",
+          padding: 64,
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "space-between",
+          overflow: "hidden",
+        }}
+        className="login-left"
+      >
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            backgroundImage:
+              "repeating-linear-gradient(135deg, oklch(0.58 0.22 5 / 0.05) 0 2px, transparent 2px 18px)",
+          }}
+        />
+        <div
+          style={{ position: "absolute", right: -40, bottom: -40, opacity: 0.08 }}
+        >
+          <LogoMark
+            size={440}
+            color="oklch(0.15 0.006 300)"
+            accent="oklch(0.58 0.22 5)"
+          />
+        </div>
+        <div style={{ position: "relative" }}>
+          <Link href="/" style={{ textDecoration: "none" }}>
+            <LogoLockup
+              height={30}
+              color="oklch(0.15 0.006 300)"
+              accent="oklch(0.58 0.22 5)"
+            />
+          </Link>
+        </div>
+        <div style={{ position: "relative" }}>
+          <h1
+            style={{
+              fontFamily: "var(--font-display)",
+              fontSize: "clamp(48px, 6vw, 72px)",
+              textTransform: "uppercase",
+              letterSpacing: "0.01em",
+              margin: 0,
+              lineHeight: 0.9,
+              fontWeight: 500,
+            }}
+          >
             Futebol,
             <br />
             basquete,
             <br />
             vôlei e mais.
           </h1>
-          <p className="text-on-primary/60 font-body text-base leading-relaxed max-w-sm">
-            Crie sua conta e garanta ingressos para os melhores eventos
-            esportivos do Brasil.
+          <p
+            style={{
+              maxWidth: 420,
+              fontSize: 15,
+              color: "oklch(0.35 0.006 300)",
+              marginTop: 24,
+              lineHeight: 1.5,
+            }}
+          >
+            Crie sua conta e garanta ingressos para os melhores eventos esportivos
+            do Brasil.
           </p>
         </div>
-
-        <p className="text-on-primary/30 font-body text-xs">
+        <div
+          style={{
+            position: "relative",
+            fontFamily: "var(--font-mono)",
+            fontSize: 10,
+            color: "oklch(0.5 0 0)",
+            letterSpacing: "0.12em",
+            textTransform: "uppercase",
+          }}
+        >
           © {new Date().getFullYear()} Catraca. Todos os direitos reservados.
-        </p>
+        </div>
       </div>
 
-      {/* Right panel — form */}
-      <div className="flex-1 bg-surface-lowest flex flex-col justify-center items-center px-6 py-12">
-        {/* Mobile logo */}
-        <div className="lg:hidden mb-10 self-start">
-          <Link href="/" className="flex items-center group">
-            <Logo variant="wordmark" className="group-hover:opacity-90 transition-opacity duration-150" />
-          </Link>
-        </div>
-
-        <div className="w-full max-w-sm">
-          <h2 className="font-display font-black text-3xl text-on-surface tracking-tight mb-1">
+      <div
+        style={{
+          padding: "64px",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+          alignItems: "center",
+        }}
+      >
+        <div style={{ width: "100%", maxWidth: 400 }}>
+          <div className="t-eyebrow">Cadastro</div>
+          <h2
+            style={{
+              fontFamily: "var(--font-display)",
+              fontSize: "clamp(36px, 5vw, 48px)",
+              textTransform: "uppercase",
+              letterSpacing: "0.02em",
+              fontWeight: 500,
+              margin: "8px 0 8px",
+              lineHeight: 1,
+            }}
+          >
             Criar conta
           </h2>
-          <p className="text-on-surface/50 font-body text-sm mb-8">
+          <p
+            style={{
+              color: "var(--fg-1)",
+              fontSize: 14,
+              margin: "0 0 32px",
+            }}
+          >
             Rápido e gratuito. Comece agora.
           </p>
 
-          <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+          <form onSubmit={handleSubmit} noValidate style={{ display: "grid", gap: 16 }}>
             <Input
               label="Nome completo"
               type="text"
@@ -186,31 +272,51 @@ export default function CadastroPage() {
             />
 
             {errors.api && (
-              <p className="text-sm font-body text-error bg-error/5 px-4 py-3 rounded-sm">
+              <p
+                style={{
+                  fontSize: 13,
+                  color: "var(--danger-soft)",
+                  background: "oklch(0.64 0.22 25 / 0.08)",
+                  border: "1px solid oklch(0.64 0.22 25 / 0.25)",
+                  padding: "10px 14px",
+                  borderRadius: 8,
+                  margin: 0,
+                }}
+              >
                 {errors.api}
               </p>
             )}
 
-            <Button
+            <button
               type="submit"
-              variant="primary"
-              size="lg"
-              fullWidth
+              className="btn btn-primary btn-lg"
+              style={{ width: "100%" }}
               disabled={loading}
             >
-              {loading ? "Criando conta..." : "Criar conta"}
-            </Button>
-          </form>
+              {loading ? "Criando conta…" : "Criar conta"}
+            </button>
 
-          <p className="text-center text-sm font-body text-on-surface/50 mt-6">
-            Já tem uma conta?{" "}
-            <Link
-              href="/login"
-              className="text-on-surface font-semibold hover:underline underline-offset-2"
+            <div
+              style={{
+                textAlign: "center",
+                fontSize: 13,
+                color: "var(--fg-1)",
+                marginTop: 12,
+              }}
             >
-              Entrar
-            </Link>
-          </p>
+              Já tem uma conta?{" "}
+              <Link
+                href="/login"
+                style={{
+                  color: "var(--brand-magenta)",
+                  fontWeight: 600,
+                  textDecoration: "none",
+                }}
+              >
+                Entrar
+              </Link>
+            </div>
+          </form>
         </div>
       </div>
     </div>

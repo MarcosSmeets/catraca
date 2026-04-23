@@ -1,14 +1,14 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import MainLayout from "@/components/features/MainLayout";
-import Button from "@/components/ui/Button";
+import Icon from "@/components/ui/Icon";
 import { formatCurrency, formatDate } from "@/lib/mock-data";
 import { useCartStore } from "@/store/cart";
 import { DEFAULT_PUBLIC_ORG_SLUG } from "@/lib/default-org-slug";
+import { SPORTS, getSportKey } from "@/lib/sports";
 
 function useCountdown(initialSeconds: number) {
   const [secondsLeft, setSecondsLeft] = useState(initialSeconds);
@@ -53,247 +53,385 @@ export default function CartPage() {
   const fee = event ? Math.round(subtotal * (event.serviceFeePercent / 100)) : 0;
   const total = subtotal + fee;
 
-  const [eventImgSrc, setEventImgSrc] = useState(
-    event?.imageUrl && event.imageUrl.startsWith("http")
-      ? event.imageUrl
-      : "/placeholder-event.svg"
-  );
-
   useEffect(() => {
     if (countdown.isExpired && items.length > 0) {
       clearCart();
     }
   }, [countdown.isExpired, items.length, clearCart]);
 
+  const sportKey = event ? getSportKey(event.sport) ?? "futebol" : "futebol";
+  const meta = SPORTS[sportKey];
+  const SportIcon = Icon[meta.icon];
+
+  const timerBarCount = Math.ceil(
+    (countdown.secondsLeft / (countdown.total || RESERVATION_SECONDS)) * 5,
+  );
+
   return (
     <MainLayout>
-      <div className="max-w-7xl mx-auto px-6 py-10">
-        {/* Header */}
-        <div className="mb-8">
-          <p className="text-xs font-body uppercase tracking-widest text-on-surface/40 mb-1">
-            Sua seleção
-          </p>
-          <h1 className="font-display font-black text-3xl md:text-4xl text-on-surface tracking-tight uppercase">
-            Carrinho
-          </h1>
-        </div>
+      <div style={{ maxWidth: 1100, margin: "0 auto", padding: "56px 32px 96px" }}>
+        <div className="t-eyebrow">Sua seleção</div>
+        <h1
+          style={{
+            fontFamily: "var(--font-display)",
+            fontSize: "clamp(40px, 6vw, 64px)",
+            textTransform: "uppercase",
+            margin: "10px 0 40px",
+            letterSpacing: "0.02em",
+            fontWeight: 500,
+            lineHeight: 0.95,
+          }}
+        >
+          Carrinho
+        </h1>
 
         {cartSeats.length === 0 ? (
-          /* Empty state */
-          <div className="bg-surface-lowest rounded-md p-16 text-center max-w-md mx-auto">
-            <p className="font-display font-bold text-xl text-on-surface/20 tracking-tight uppercase mb-3">
-              Carrinho vazio
-            </p>
-            <p className="text-sm text-on-surface/30 font-body mb-6">
-              Você ainda não selecionou nenhum ingresso.
-            </p>
-            <Link href={`/search?org=${DEFAULT_PUBLIC_ORG_SLUG}`}>
-              <Button variant="primary">Explorar eventos</Button>
-            </Link>
+          <div
+            style={{
+              padding: 64,
+              textAlign: "center",
+              color: "var(--fg-2)",
+              background: "var(--bg-1)",
+              borderRadius: 16,
+              border: "1px dashed var(--line)",
+              maxWidth: 480,
+              margin: "0 auto",
+            }}
+          >
+            <Icon.ticket
+              size={40}
+              style={{
+                margin: "0 auto 16px",
+                color: "var(--fg-3)",
+                display: "block",
+              }}
+            />
+            Seu carrinho está vazio.
+            <div style={{ marginTop: 16 }}>
+              <Link
+                href={`/search?org=${DEFAULT_PUBLIC_ORG_SLUG}`}
+                className="btn btn-primary btn-sm"
+                style={{ textDecoration: "none" }}
+              >
+                Explorar eventos
+              </Link>
+            </div>
           </div>
         ) : (
-          <div className="flex flex-col lg:flex-row gap-8">
-            {/* ── Cart Items ─────────────────────────────────────────────── */}
-            <div className="flex-1 min-w-0 flex flex-col gap-6">
-              {/* Reservation countdown */}
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "1fr minmax(280px, 360px)",
+              gap: 24,
+            }}
+            className="cart-grid"
+          >
+            <div style={{ display: "grid", gap: 16, minWidth: 0 }}>
+              {/* Timer */}
               <div
-                className={[
-                  "rounded-sm px-5 py-4 flex items-center justify-between",
-                  countdown.isExpired || countdown.isUrgent
-                    ? "bg-error/10"
-                    : "bg-surface-low",
-                ]
-                  .filter(Boolean)
-                  .join(" ")}
+                className="card"
+                style={{
+                  padding: "20px 24px",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 18,
+                  borderColor: countdown.isUrgent
+                    ? "var(--danger-soft)"
+                    : "var(--brand-magenta-border)",
+                }}
                 role="timer"
                 aria-live="polite"
               >
+                <div
+                  style={{
+                    color: countdown.isUrgent
+                      ? "var(--danger-soft)"
+                      : "var(--brand-magenta)",
+                  }}
+                >
+                  <Icon.clock size={22} />
+                </div>
                 <div>
-                  <p
-                    className={[
-                      "text-xs font-display font-semibold uppercase tracking-tight",
-                      countdown.isExpired || countdown.isUrgent
-                        ? "text-error"
-                        : "text-on-surface/50",
-                    ]
-                      .filter(Boolean)
-                      .join(" ")}
-                  >
-                    {countdown.isExpired
-                      ? "Reserva expirada"
-                      : "Reserva expira em"}
-                  </p>
+                  <div className="t-eyebrow">
+                    {countdown.isExpired ? "Reserva expirada" : "Reserva expira em"}
+                  </div>
                   {!countdown.isExpired && (
-                    <p
-                      className={[
-                        "font-display font-black text-2xl tracking-tight",
-                        countdown.isUrgent ? "text-error" : "text-on-surface",
-                      ]
-                        .filter(Boolean)
-                        .join(" ")}
+                    <div
+                      style={{
+                        fontFamily: "var(--font-display)",
+                        fontSize: 34,
+                        letterSpacing: "0.04em",
+                        color: countdown.isUrgent
+                          ? "var(--danger-soft)"
+                          : "var(--brand-magenta)",
+                        marginTop: 2,
+                        lineHeight: 1,
+                      }}
                     >
                       {countdown.display}
-                    </p>
+                    </div>
                   )}
                 </div>
-                {countdown.isExpired ? (
-                  <Link href={`/search?org=${DEFAULT_PUBLIC_ORG_SLUG}`}>
-                    <Button variant="secondary" size="sm">
+                <div
+                  style={{
+                    marginLeft: "auto",
+                    display: "flex",
+                    gap: 4,
+                    alignItems: "center",
+                  }}
+                >
+                  {countdown.isExpired ? (
+                    <Link
+                      href={`/search?org=${DEFAULT_PUBLIC_ORG_SLUG}`}
+                      className="btn btn-secondary btn-sm"
+                      style={{ textDecoration: "none" }}
+                    >
                       Selecionar novamente
-                    </Button>
-                  </Link>
-                ) : (
-                  <div className="flex items-center gap-1.5" aria-hidden="true">
-                    {Array.from({ length: 5 }).map((_, i) => (
+                    </Link>
+                  ) : (
+                    Array.from({ length: 5 }).map((_, i) => (
                       <div
                         key={i}
-                        className={[
-                          "h-1 rounded-full transition-all duration-500",
-                          i < Math.ceil((countdown.secondsLeft / (countdown.total || RESERVATION_SECONDS)) * 5)
-                            ? countdown.isUrgent
-                              ? "bg-error w-8"
-                              : "bg-accent w-8"
-                            : "bg-surface-dim w-4",
-                        ]
-                          .filter(Boolean)
-                          .join(" ")}
+                        style={{
+                          width: 28,
+                          height: 4,
+                          background:
+                            i < timerBarCount
+                              ? countdown.isUrgent
+                                ? "var(--danger-soft)"
+                                : "var(--brand-magenta)"
+                              : "var(--bg-4)",
+                          borderRadius: 2,
+                        }}
                       />
-                    ))}
-                  </div>
-                )}
+                    ))
+                  )}
+                </div>
               </div>
 
-              {/* Event info */}
-              {event && (
-                <div className="bg-surface-lowest rounded-md overflow-hidden">
-                  <div className="relative h-32 bg-surface-dim">
-                    <Image
-                      src={eventImgSrc}
-                      alt={event.title}
-                      fill
-                      className="object-cover opacity-60"
-                      sizes="800px"
-                      onError={() => setEventImgSrc("/placeholder-event.svg")}
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-r from-primary/80 to-transparent" />
-                    <div className="absolute bottom-4 left-5">
-                      <p className="text-xs text-on-primary/60 font-body uppercase tracking-widest">
-                        {event.league}
-                      </p>
-                      <p className="font-display font-bold text-base text-on-primary tracking-tight">
-                        {event.homeTeam}{" "}
-                        <span className="opacity-50">vs</span>{" "}
-                        {event.awayTeam}
-                      </p>
-                      <p className="text-xs text-on-primary/50 font-body">
-                        {formatDate(event.startsAt)}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Seat rows */}
-                  <div className="divide-y divide-outline-variant">
-                    {cartSeats.map((seat) => (
+              {/* Items */}
+              {event &&
+                cartSeats.map((seat) => (
+                  <div
+                    key={seat.id}
+                    className="card"
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "160px 1fr auto auto",
+                      gap: 20,
+                      alignItems: "center",
+                      padding: 16,
+                    }}
+                  >
+                    <div
+                      style={{
+                        position: "relative",
+                        aspectRatio: "4/3",
+                        borderRadius: 10,
+                        overflow: "hidden",
+                        background: `linear-gradient(135deg, ${meta.soft}, var(--bg-1))`,
+                      }}
+                    >
                       <div
-                        key={seat.id}
-                        className="flex items-center justify-between px-5 py-4"
+                        style={{
+                          position: "absolute",
+                          inset: 0,
+                          backgroundImage: `repeating-linear-gradient(135deg, ${meta.color}22 0 2px, transparent 2px 12px)`,
+                        }}
+                      />
+                      <div
+                        style={{
+                          position: "absolute",
+                          inset: 0,
+                          display: "grid",
+                          placeItems: "center",
+                          color: meta.color,
+                          opacity: 0.25,
+                        }}
                       >
-                        <div>
-                          <p className="font-body font-medium text-sm text-on-surface">
-                            {seat.section}
-                          </p>
-                          <p className="text-xs text-on-surface/40 font-body">
-                            Fileira {seat.row} · Assento {seat.number}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-4">
-                          <span className="font-display font-bold text-sm text-on-surface tracking-tight">
-                            {formatCurrency(seat.priceCents)}
-                          </span>
-                          <button
-                            onClick={() => removeSeat(seat.id)}
-                            className="text-on-surface/30 hover:text-error transition-colors duration-150"
-                            aria-label={`Remover assento ${seat.row}${seat.number} do carrinho`}
-                          >
-                            <TrashIcon />
-                          </button>
-                        </div>
+                        <SportIcon size={56} stroke={1.3} />
                       </div>
-                    ))}
+                    </div>
+                    <div>
+                      <div
+                        style={{
+                          fontFamily: "var(--font-mono)",
+                          fontSize: 10,
+                          color: "var(--fg-2)",
+                          letterSpacing: "0.1em",
+                          textTransform: "uppercase",
+                        }}
+                      >
+                        {event.league}
+                      </div>
+                      <div
+                        style={{
+                          fontFamily: "var(--font-display)",
+                          fontSize: 22,
+                          textTransform: "uppercase",
+                          letterSpacing: "0.02em",
+                          marginTop: 4,
+                        }}
+                      >
+                        {event.homeTeam} <span style={{ color: "var(--fg-2)" }}>vs</span>{" "}
+                        {event.awayTeam}
+                      </div>
+                      <div
+                        style={{
+                          color: "var(--fg-1)",
+                          fontSize: 13,
+                          marginTop: 4,
+                        }}
+                      >
+                        {formatDate(event.startsAt)}
+                      </div>
+                      <div
+                        style={{
+                          color: "var(--fg-2)",
+                          fontSize: 13,
+                          marginTop: 4,
+                          fontFamily: "var(--font-mono)",
+                        }}
+                      >
+                        {seat.section} · Fileira {seat.row} · Assento {seat.number}
+                      </div>
+                    </div>
+                    <div
+                      style={{
+                        fontFamily: "var(--font-display)",
+                        fontSize: 22,
+                        letterSpacing: "0.02em",
+                      }}
+                    >
+                      {formatCurrency(seat.priceCents)}
+                    </div>
+                    <button
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => removeSeat(seat.id)}
+                      title="Remover"
+                      style={{ color: "var(--fg-2)" }}
+                      aria-label={`Remover assento ${seat.row}${seat.number}`}
+                    >
+                      <Icon.trash size={16} />
+                    </button>
                   </div>
-                </div>
-              )}
+                ))}
 
               {event && (
                 <Link
                   href={`/e/${orgForLinks}/events/${event.id}`}
-                  className="text-sm font-body text-on-surface/40 hover:text-on-surface transition-colors duration-150 underline underline-offset-2 self-start"
+                  style={{
+                    color: "var(--fg-1)",
+                    fontSize: 13,
+                    textDecoration: "none",
+                  }}
                 >
-                  ← Adicionar mais assentos
+                  + Adicionar mais assentos
                 </Link>
               )}
             </div>
 
-            {/* ── Order Summary ──────────────────────────────────────────── */}
-            <aside className="w-full lg:w-80 shrink-0">
-              <div className="bg-surface-lowest rounded-md p-6 sticky top-20">
-                <h2 className="font-display font-bold text-base uppercase tracking-tight text-on-surface mb-5">
+            {/* Summary */}
+            <aside style={{ position: "sticky", top: 96, alignSelf: "flex-start" }}>
+              <div className="card" style={{ padding: 24 }}>
+                <div className="t-eyebrow" style={{ marginBottom: 18 }}>
                   Resumo
-                </h2>
-
-                <div className="flex flex-col gap-3 mb-5">
-                  <div className="flex justify-between text-sm">
-                    <span className="font-body text-on-surface/50">
-                      {cartSeats.length} ingresso{cartSeats.length > 1 ? "s" : ""}
+                </div>
+                <div style={{ display: "grid", gap: 10, fontSize: 14 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between" }}>
+                    <span style={{ color: "var(--fg-1)" }}>
+                      {cartSeats.length} ingresso{cartSeats.length !== 1 ? "s" : ""}
                     </span>
-                    <span className="font-body text-on-surface">{formatCurrency(subtotal)}</span>
+                    <span className="t-mono">{formatCurrency(subtotal)}</span>
                   </div>
                   {event && (
-                    <div className="flex justify-between text-sm">
-                      <span className="font-body text-on-surface/50">
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                      }}
+                    >
+                      <span style={{ color: "var(--fg-1)" }}>
                         Taxa ({event.serviceFeePercent}%)
                       </span>
-                      <span className="font-body text-on-surface">{formatCurrency(fee)}</span>
+                      <span className="t-mono">{formatCurrency(fee)}</span>
                     </div>
                   )}
-                  <div className="pt-3 border-t border-outline-variant flex justify-between">
-                    <span className="font-display font-bold uppercase tracking-tight text-on-surface">
+                  <div
+                    style={{
+                      height: 1,
+                      background: "var(--line)",
+                      margin: "4px 0",
+                    }}
+                  />
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: 13,
+                        color: "var(--fg-1)",
+                        letterSpacing: "0.06em",
+                        textTransform: "uppercase",
+                        fontWeight: 600,
+                      }}
+                    >
                       Total
                     </span>
-                    <span className="font-display font-black text-xl tracking-tight text-on-surface">
+                    <span
+                      style={{
+                        fontFamily: "var(--font-display)",
+                        fontSize: 28,
+                        letterSpacing: "0.02em",
+                      }}
+                    >
                       {formatCurrency(total)}
                     </span>
                   </div>
                 </div>
-
-                <Button
-                  fullWidth
-                  size="lg"
+                <button
+                  className="btn btn-primary btn-lg"
+                  style={{ width: "100%", marginTop: 20 }}
                   disabled={countdown.isExpired}
                   onClick={() => router.push("/checkout")}
                 >
                   Finalizar pedido
-                </Button>
-
-                <p className="text-[11px] text-on-surface/30 font-body text-center mt-3 leading-relaxed">
-                  Cartão (débito ou crédito) na Stripe; PIX pode aparecer quando habilitado. Pagamento seguro via Stripe.
-                </p>
+                </button>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
+                    justifyContent: "center",
+                    color: "var(--fg-2)",
+                    fontSize: 11,
+                    marginTop: 12,
+                    fontFamily: "var(--font-mono)",
+                    letterSpacing: "0.06em",
+                    textTransform: "uppercase",
+                  }}
+                >
+                  <Icon.lock size={12} /> Pagamento seguro via Stripe
+                </div>
+                <div
+                  style={{
+                    color: "var(--fg-2)",
+                    fontSize: 12,
+                    marginTop: 12,
+                    lineHeight: 1.5,
+                  }}
+                >
+                  Cartão ou Pix. Seu QR code é gerado assim que o pagamento é confirmado.
+                </div>
               </div>
             </aside>
           </div>
         )}
       </div>
     </MainLayout>
-  );
-}
-
-function TrashIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <polyline points="3 6 5 6 21 6" />
-      <path d="M19 6l-1 14H6L5 6" />
-      <path d="M10 11v6M14 11v6" />
-      <path d="M9 6V4h6v2" />
-    </svg>
   );
 }

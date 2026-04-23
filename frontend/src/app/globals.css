@@ -320,3 +320,60 @@ a { color: inherit; text-decoration: none; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: var(--bg-4); border-radius: 10px; }
 ::-webkit-scrollbar-track { background: transparent; }
+
+/* ============================================================
+   Legacy utility compat
+   Maps old "Arena Monochrome" Tailwind tokens to new DS tokens
+   so unmigrated screens (admin, checkout, tickets) keep rendering
+   while per-screen ports land. Remove once every screen is ported.
+   ============================================================ */
+.bg-primary { background: var(--bg-1); }
+.bg-surface { background: var(--bg-0); }
+.bg-surface-low { background: var(--bg-1); }
+.bg-surface-lowest { background: var(--bg-2); }
+.bg-surface-high { background: var(--bg-3); }
+.bg-surface-dim { background: var(--bg-3); }
+.bg-accent { background: var(--brand-magenta); }
+.bg-accent\/10 { background: oklch(0.64 0.22 5 / 0.10); }
+.bg-accent\/20 { background: oklch(0.64 0.22 5 / 0.20); }
+.bg-accent\/85 { background: oklch(0.64 0.22 5 / 0.85); }
+.bg-error { background: var(--danger); }
+.bg-error\/5 { background: oklch(0.66 0.21 25 / 0.05); }
+.bg-error\/10 { background: oklch(0.66 0.21 25 / 0.10); }
+
+.text-on-primary { color: var(--fg-0); }
+.text-on-primary\/30 { color: oklch(0.98 0.003 300 / 0.30); }
+.text-on-primary\/40 { color: oklch(0.98 0.003 300 / 0.40); }
+.text-on-primary\/50 { color: oklch(0.98 0.003 300 / 0.50); }
+.text-on-primary\/60 { color: oklch(0.98 0.003 300 / 0.60); }
+.text-on-primary\/70 { color: oklch(0.98 0.003 300 / 0.70); }
+.text-on-primary\/90 { color: oklch(0.98 0.003 300 / 0.90); }
+.text-on-surface { color: var(--fg-0); }
+.text-on-surface\/20 { color: oklch(0.98 0.003 300 / 0.20); }
+.text-on-surface\/30 { color: var(--fg-3); }
+.text-on-surface\/40 { color: var(--fg-2); }
+.text-on-surface\/50 { color: var(--fg-2); }
+.text-on-surface\/60 { color: var(--fg-1); }
+.text-on-surface\/70 { color: var(--fg-1); }
+.text-on-accent { color: #fff; }
+.text-error { color: var(--danger-soft); }
+
+.border-outline-variant { border-color: var(--line); }
+.border-outline-variant\/80 { border-color: var(--line); }
+.border-accent { border-color: var(--brand-magenta); }
+.border-accent\/40 { border-color: var(--brand-magenta-border); }
+.border-error { border-color: var(--danger-soft); }
+.divide-outline-variant > * + * { border-color: var(--line); }
+
+.hover\:bg-accent\/20:hover { background: oklch(0.64 0.22 5 / 0.20); }
+.hover\:bg-error\/10:hover { background: oklch(0.66 0.21 25 / 0.10); }
+.hover\:border-accent:hover { border-color: var(--brand-magenta); }
+.hover\:text-error:hover { color: var(--danger-soft); }
+.hover\:text-on-surface:hover { color: var(--fg-0); }
+.focus\:border-accent:focus { border-color: var(--brand-magenta); }
+
+.font-display { font-family: var(--font-display); }
+.font-body { font-family: var(--font-sans); }
+.accent-primary { accent-color: var(--brand-magenta); }
+
+.ring-accent\/40 { --tw-ring-color: var(--brand-magenta-border); }
