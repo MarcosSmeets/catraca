@@ -56,7 +56,7 @@ function mergeOrderStatuses(rows: OrderStatusMetric[] | undefined): OrderStatusM
 
 function SectionTitle({ children }: { children: ReactNode }) {
   return (
-    <h2 className="font-display font-black text-xl text-on-surface tracking-tight border-b border-outline-variant pb-2">
+    <h2 className="t-eyebrow border-b border-[var(--line)] pb-3 mb-4">
       {children}
     </h2>
   );
@@ -96,9 +96,15 @@ export default function AdminDashboardPage() {
     <div className="flex flex-col gap-10">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="font-display font-black text-3xl text-on-surface tracking-tight">Dashboard</h1>
-          <p className="text-on-surface/50 font-body text-sm mt-1">
-            Visão geral do painel administrativo.
+          <p className="t-eyebrow">Visão geral</p>
+          <h1
+            className="font-display uppercase tracking-wide mt-2"
+            style={{ fontSize: "clamp(1.75rem, 4vw, 2.5rem)", fontWeight: 500, lineHeight: 0.95, color: "var(--fg-0)" }}
+          >
+            Dashboard
+          </h1>
+          <p className="font-body text-sm mt-2" style={{ color: "var(--fg-2)" }}>
+            Resumo operacional do painel.
           </p>
         </div>
         <div className="flex flex-col gap-3 sm:items-end shrink-0">

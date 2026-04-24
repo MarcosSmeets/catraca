@@ -4,11 +4,29 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button, Input } from "@/components/ui";
-import Logo from "@/components/brand/Logo";
 import { adminAuthLogin } from "@/lib/admin-auth-api";
 import { useAdminAuthStore } from "@/store/admin-auth";
 import { ApiError } from "@/lib/api";
 import type { AdminUser } from "@/store/admin-auth";
+
+function ShieldGlyph({ size = 28 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M12 3l8 3v6c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V6z" />
+      <path d="m9 12 2 2 4-4" />
+    </svg>
+  );
+}
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -50,93 +68,124 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex">
-      {/* Left panel */}
-      <div className="hidden lg:flex lg:w-1/2 bg-primary flex-col justify-between p-12">
-        <Link href="/" className="flex items-center group">
-          <Logo variant="lockup" className="group-hover:opacity-90 transition-opacity duration-150" />
-        </Link>
-        <div>
-          <h1 className="font-display font-black text-5xl text-on-primary tracking-tight leading-tight mb-6">
-            Painel
-            <br />
-            Administrativo
-          </h1>
-          <p className="text-on-primary/60 font-body text-base leading-relaxed max-w-sm">
-            Acesso restrito a administradores e organizadores de eventos.
-          </p>
+    <div
+      style={{
+        minHeight: "100vh",
+        display: "grid",
+        placeItems: "center",
+        padding: 32,
+        background:
+          "radial-gradient(800px 400px at 50% -20%, oklch(0.64 0.22 5 / 0.12), transparent 70%), var(--bg-0)",
+      }}
+    >
+      <div className="card" style={{ width: "100%", maxWidth: 400, padding: 32 }}>
+        <div style={{ display: "flex", justifyContent: "center", marginBottom: 20 }}>
+          <span
+            style={{
+              width: 56,
+              height: 56,
+              borderRadius: 16,
+              background: "var(--brand-magenta-soft)",
+              display: "grid",
+              placeItems: "center",
+              color: "var(--brand-magenta)",
+            }}
+          >
+            <ShieldGlyph size={28} />
+          </span>
         </div>
-        <p className="text-on-primary/30 font-body text-xs">
-          © {new Date().getFullYear()} Catraca. Todos os direitos reservados.
+        <div className="t-eyebrow" style={{ textAlign: "center" }}>
+          Área restrita
+        </div>
+        <h2
+          style={{
+            fontFamily: "var(--font-display)",
+            fontSize: 36,
+            textTransform: "uppercase",
+            textAlign: "center",
+            margin: "8px 0 8px",
+            fontWeight: 500,
+            lineHeight: 1,
+          }}
+        >
+          Admin
+        </h2>
+        <p
+          style={{
+            color: "var(--fg-2)",
+            fontSize: 13,
+            textAlign: "center",
+            marginBottom: 24,
+            lineHeight: 1.45,
+          }}
+        >
+          Operadores de organização e suporte Catraca. Use suas credenciais de administrador ou organizador.
         </p>
-      </div>
 
-      {/* Right panel */}
-      <div className="flex-1 bg-surface-lowest flex flex-col justify-center items-center px-6 py-12">
-        <div className="lg:hidden mb-10 self-start">
-          <Link href="/" className="flex items-center group">
-            <Logo variant="wordmark" className="group-hover:opacity-90 transition-opacity duration-150" />
-          </Link>
-        </div>
+        <form onSubmit={handleSubmit} noValidate style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <Input
+            label="E-mail corporativo"
+            type="email"
+            placeholder="admin@catraca.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            error={errors.email}
+            autoComplete="email"
+          />
 
-        <div className="w-full max-w-sm">
-          <div className="mb-8">
-            <p className="text-xs font-display font-semibold uppercase tracking-tight text-accent mb-1">
-              Acesso restrito
-            </p>
-            <h2 className="font-display font-black text-3xl text-on-surface tracking-tight mb-1">
-              Entrar no Admin
-            </h2>
-            <p className="text-on-surface/50 font-body text-sm">
-              Use suas credenciais de administrador ou organizador.
-            </p>
-          </div>
+          <Input
+            label="Senha"
+            type="password"
+            placeholder="••••••••"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            error={errors.password}
+            autoComplete="current-password"
+          />
 
-          <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
-            <Input
-              label="E-mail"
-              type="email"
-              placeholder="admin@catraca.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              error={errors.email}
-              autoComplete="email"
-            />
-
-            <Input
-              label="Senha"
-              type="password"
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              error={errors.password}
-              autoComplete="current-password"
-            />
-
-            {errors.api && (
-              <div className="flex items-start gap-3 text-sm font-body text-error bg-error/5 border border-error/20 px-4 py-3 rounded-sm">
-                <span className="shrink-0 mt-0.5">⚠</span>
-                <span>{errors.api}</span>
-              </div>
-            )}
-
-            <Button
-              type="submit"
-              variant="primary"
-              size="lg"
-              fullWidth
-              disabled={loading}
+          {errors.api && (
+            <div
+              style={{
+                fontSize: 13,
+                color: "var(--danger-soft)",
+                backgroundColor: "oklch(0.66 0.21 25 / 0.08)",
+                border: "1px solid oklch(0.66 0.21 25 / 0.25)",
+                padding: "10px 14px",
+                borderRadius: "var(--r-3)",
+              }}
             >
-              {loading ? "Verificando..." : "Entrar no Painel"}
-            </Button>
-          </form>
+              {errors.api}
+            </div>
+          )}
 
-          <p className="text-center text-sm font-body text-on-surface/40 mt-8">
-            <Link href="/" className="hover:text-on-surface transition-colors">
-              ← Voltar ao site
-            </Link>
-          </p>
-        </div>
+          <Button type="submit" variant="primary" size="lg" fullWidth disabled={loading}>
+            {loading ? "Verificando…" : "Entrar"}
+          </Button>
+
+          <Link
+            href="/login"
+            className="btn btn-ghost btn-sm"
+            style={{ width: "100%", textAlign: "center", textDecoration: "none" }}
+          >
+            ← Voltar ao login público
+          </Link>
+        </form>
+
+        <p
+          style={{
+            textAlign: "center",
+            fontSize: 12,
+            color: "var(--fg-2)",
+            marginTop: 20,
+            fontFamily: "var(--font-mono)",
+            letterSpacing: "0.06em",
+            textTransform: "uppercase",
+          }}
+        >
+          <Link href="/" style={{ color: "var(--fg-1)", textDecoration: "none" }}>
+            ← Voltar ao site
+          </Link>
+        </p>
       </div>
     </div>
   );

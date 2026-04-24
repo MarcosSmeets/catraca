@@ -96,13 +96,17 @@ export default function AdminEventsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="font-display font-black text-3xl text-on-surface tracking-tight">
+          <p className="t-eyebrow">Agenda</p>
+          <h1
+            className="font-display uppercase tracking-wide mt-2"
+            style={{ fontSize: "clamp(1.75rem, 4vw, 2.5rem)", fontWeight: 500, lineHeight: 0.95, color: "var(--fg-0)" }}
+          >
             Eventos
           </h1>
-          <p className="text-on-surface/50 font-body text-sm mt-1">
-            Gerenciar eventos, seções e assentos.
+          <p className="font-body text-sm mt-2" style={{ color: "var(--fg-2)" }}>
+            Publicação, seções e assentos.
           </p>
         </div>
         <Link href="/admin/events/new">
@@ -112,7 +116,7 @@ export default function AdminEventsPage() {
         </Link>
       </div>
 
-      <div className="bg-surface-low border border-outline-variant rounded-sm p-4 flex flex-col lg:flex-row gap-3 lg:items-end">
+      <div className="card p-4 flex flex-col lg:flex-row gap-3 lg:items-end">
         <div className="flex-1 min-w-[180px]">
           <label className="block text-xs font-display font-semibold uppercase tracking-tight text-on-surface/50 mb-2">
             Busca
@@ -202,7 +206,7 @@ export default function AdminEventsPage() {
 
       {!isLoading && events.length > 0 && (
         <>
-          <div className="border border-outline-variant rounded-sm overflow-hidden">
+          <div className="card overflow-hidden p-0">
             <table className="w-full text-sm font-body">
               <thead className="bg-surface-low border-b border-outline-variant">
                 <tr>

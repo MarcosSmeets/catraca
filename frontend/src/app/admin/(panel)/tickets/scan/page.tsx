@@ -149,13 +149,16 @@ export default function ScanTicketPage() {
 
   return (
     <div className="flex flex-col gap-8 max-w-lg">
-      {/* Header */}
       <div>
-        <h1 className="font-display font-black text-3xl text-on-surface tracking-tight">
-          Validar Ingresso
+        <p className="t-eyebrow">Portaria</p>
+        <h1
+          className="font-display uppercase tracking-wide mt-2"
+          style={{ fontSize: "clamp(1.75rem, 4vw, 2.5rem)", fontWeight: 500, lineHeight: 0.95, color: "var(--fg-0)" }}
+        >
+          Validar ingresso
         </h1>
-        <p className="text-on-surface/50 font-body text-sm mt-1">
-          Digite ou cole o código do ingresso para validar na entrada.
+        <p className="font-body text-sm mt-2" style={{ color: "var(--fg-2)" }}>
+          Digite ou cole o código do QR para validar na entrada.
         </p>
       </div>
 
@@ -165,7 +168,7 @@ export default function ScanTicketPage() {
           <button
             onClick={() => setScannerOpen(true)}
             disabled={isLoading}
-            className="w-full px-5 py-4 bg-gradient-to-br from-accent to-accent/85 text-on-accent font-display font-semibold text-sm rounded-sm flex items-center justify-center gap-2 disabled:opacity-40 transition-opacity duration-150"
+            className="btn btn-primary btn-lg w-full flex items-center justify-center gap-2 disabled:opacity-40"
           >
             <svg
               width="20"
@@ -194,30 +197,32 @@ export default function ScanTicketPage() {
         </div>
       )}
 
-      {/* Input */}
-      <div className="flex flex-col gap-3">
-        <label className="text-xs font-display font-semibold uppercase tracking-tight text-on-surface/50">
-          Código do Ingresso
+      <div className="card p-5 flex flex-col gap-3">
+        <label className="t-eyebrow" style={{ marginBottom: 0 }}>
+          Código / ID
         </label>
-        <div className="flex gap-2">
-          <input
-            ref={inputRef}
-            type="text"
-            autoFocus
-            value={qrCode}
-            onChange={handleQrChange}
-            onKeyDown={handleKeyDown}
-            disabled={isLoading}
-            placeholder="XXXXXXXX"
-            className="flex-1 px-4 py-3 bg-surface-lowest border border-outline-variant rounded-sm font-body text-sm text-on-surface placeholder:text-on-surface/30 focus:outline-none focus:border-accent disabled:opacity-50 tracking-widest"
-            spellCheck={false}
-          />
+        <div className="flex gap-2 flex-wrap sm:flex-nowrap items-stretch">
+          <div className="min-w-0 flex-1" style={{ minWidth: 200 }}>
+            <input
+              ref={inputRef}
+              type="text"
+              autoFocus
+              value={qrCode}
+              onChange={handleQrChange}
+              onKeyDown={handleKeyDown}
+              disabled={isLoading}
+              placeholder="XXXXXXXX"
+              className="input t-mono tracking-widest text-sm w-full"
+              spellCheck={false}
+            />
+          </div>
           <button
+            type="button"
             onClick={() => void handleScan(qrCode)}
             disabled={isLoading || qrCode.trim().length <= TICKET_CODE_PREFIX.length}
-            className="px-5 py-3 bg-gradient-to-br from-accent to-accent/85 text-on-accent font-display font-semibold text-sm rounded-sm disabled:opacity-40 transition-opacity duration-150"
+            className="btn btn-primary px-5 disabled:opacity-40"
           >
-            {isLoading ? "..." : "Validar"}
+            {isLoading ? "…" : "Validar"}
           </button>
         </div>
       </div>
@@ -230,9 +235,9 @@ export default function ScanTicketPage() {
 
       {/* Feedback */}
       {state.kind === "ok" && (
-        <div className="bg-surface-low rounded-sm overflow-hidden">
+        <div className="card overflow-hidden p-0">
           {/* Status banner */}
-          <div className="px-5 py-3 bg-accent flex items-center gap-3">
+          <div className="px-5 py-3 flex items-center gap-3" style={{ background: "var(--brand-magenta)" }}>
             <span className="text-on-accent text-lg">✓</span>
             <div>
               <p className="font-display font-black text-on-accent text-sm uppercase tracking-tight">
@@ -312,7 +317,7 @@ export default function ScanTicketPage() {
       )}
 
       {state.kind === "already_used" && (
-        <div className="bg-surface-low rounded-sm overflow-hidden">
+        <div className="card overflow-hidden p-0">
           <div className="px-5 py-3 bg-error flex items-center gap-3">
             <span className="text-white text-lg">✕</span>
             <div>
@@ -336,7 +341,7 @@ export default function ScanTicketPage() {
       )}
 
       {state.kind === "cancelled" && (
-        <div className="bg-surface-low rounded-sm overflow-hidden">
+        <div className="card overflow-hidden p-0">
           <div className="px-5 py-3 bg-error flex items-center gap-3">
             <span className="text-white text-lg">✕</span>
             <div>
@@ -360,7 +365,7 @@ export default function ScanTicketPage() {
       )}
 
       {state.kind === "not_found" && (
-        <div className="bg-surface-low rounded-sm overflow-hidden">
+        <div className="card overflow-hidden p-0">
           <div className="px-5 py-3 bg-primary-container flex items-center gap-3">
             <span className="text-on-primary text-lg">?</span>
             <div>
@@ -384,7 +389,7 @@ export default function ScanTicketPage() {
       )}
 
       {state.kind === "error" && (
-        <div className="bg-error/5 border border-error/20 rounded-sm px-4 py-3">
+        <div className="card px-4 py-3" style={{ borderColor: "oklch(0.66 0.21 25 / 0.35)", background: "oklch(0.66 0.21 25 / 0.06)" }}>
           <p className="text-sm font-body text-error">{state.message}</p>
           <button
             onClick={handleReset}

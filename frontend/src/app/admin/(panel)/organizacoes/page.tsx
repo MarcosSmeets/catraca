@@ -2,7 +2,7 @@
 
 import { Fragment, useState } from "react";
 import Link from "next/link";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAdminAuthStore } from "@/store/admin-auth";
 import {
   useAdminOrganizationsList,
@@ -113,18 +113,20 @@ export default function AdminOrganizationsPage() {
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <h1 className="font-display font-black text-3xl text-on-surface tracking-tight">
+        <p className="t-eyebrow">Cadastro</p>
+        <h1
+          className="font-display uppercase tracking-wide mt-2"
+          style={{ fontSize: "clamp(1.75rem, 4vw, 2.5rem)", fontWeight: 500, lineHeight: 0.95, color: "var(--fg-0)" }}
+        >
           Organizações
         </h1>
-        <p className="text-on-surface/50 font-body text-sm mt-1">
-          Empresas cadastradas e assinatura Stripe (Billing).
+        <p className="font-body text-sm mt-2" style={{ color: "var(--fg-2)" }}>
+          Empresas na plataforma e assinatura Stripe.
         </p>
       </div>
 
-      <section className="bg-surface-low rounded-md p-6 border border-outline-variant">
-        <h2 className="font-display font-bold text-sm uppercase tracking-tight text-on-surface mb-4">
-          Nova organização
-        </h2>
+      <section className="card p-6">
+        <h2 className="t-eyebrow mb-4">Nova organização</h2>
         <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
           <label className="flex flex-col gap-1 flex-1">
             <span className="text-xs text-on-surface/40">Nome</span>
@@ -155,7 +157,7 @@ export default function AdminOrganizationsPage() {
       {isLoading && <p className="text-sm text-on-surface/40">Carregando…</p>}
       {isError && <p className="text-sm text-error">Falha ao carregar lista.</p>}
 
-      <div className="overflow-x-auto border border-outline-variant rounded-md">
+      <div className="overflow-x-auto card p-0">
         <table className="w-full text-sm font-body">
           <thead className="bg-surface-low text-left text-xs uppercase text-on-surface/40">
             <tr>

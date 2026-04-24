@@ -4,12 +4,14 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Input } from "@/components/ui";
-import LogoLockup from "@/components/brand/LogoLockup";
-import LogoMark from "@/components/brand/LogoMark";
+import {
+  PublicAuthSplitLayout,
+  AuthBrandingLogin,
+  AuthFormInner,
+} from "@/components/auth/PublicAuthSplitLayout";
 import { login } from "@/lib/auth-api";
 import { useAuthStore } from "@/store/auth";
 import { ApiError } from "@/lib/api";
-import { formatMarketingNonFootballLeaguesSpan } from "@/lib/public-discovery-filters";
 
 function validateEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -69,119 +71,11 @@ export default function LoginPage() {
   }
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        display: "grid",
-        gridTemplateColumns: "1fr 1fr",
-        background: "var(--bg-0)",
-      }}
-      className="login-grid"
-    >
-      {/* Left branding */}
-      <div
-        style={{
-          position: "relative",
-          background:
-            "linear-gradient(180deg, oklch(0.94 0.008 300) 0%, oklch(0.88 0.01 20) 100%)",
-          color: "oklch(0.15 0.006 300)",
-          padding: 64,
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          overflow: "hidden",
-        }}
-        className="login-left"
-      >
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            backgroundImage:
-              "repeating-linear-gradient(135deg, oklch(0.58 0.22 5 / 0.05) 0 2px, transparent 2px 18px)",
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            right: -40,
-            bottom: -40,
-            opacity: 0.08,
-          }}
-        >
-          <LogoMark
-            size={440}
-            color="oklch(0.15 0.006 300)"
-            accent="oklch(0.58 0.22 5)"
-          />
-        </div>
-        <div style={{ position: "relative" }}>
-          <Link href="/" style={{ textDecoration: "none" }}>
-            <LogoLockup
-              height={30}
-              color="oklch(0.15 0.006 300)"
-              accent="oklch(0.58 0.22 5)"
-            />
-          </Link>
-        </div>
-        <div style={{ position: "relative" }}>
-          <h2
-            style={{
-              fontFamily: "var(--font-display)",
-              fontSize: "clamp(48px, 6vw, 72px)",
-              textTransform: "uppercase",
-              letterSpacing: "0.01em",
-              margin: 0,
-              lineHeight: 0.9,
-              fontWeight: 500,
-            }}
-          >
-            Seu ingresso,
-            <br />
-            na palma
-            <br />
-            da mão.
-          </h2>
-          <p
-            style={{
-              maxWidth: 420,
-              fontSize: 15,
-              color: "oklch(0.35 0.006 300)",
-              marginTop: 24,
-              lineHeight: 1.5,
-            }}
-          >
-            Do Brasileirão à Série D, {formatMarketingNonFootballLeaguesSpan()} —
-            ingressos para todos os torcedores, de todos os clubes.
-          </p>
-        </div>
-        <div
-          style={{
-            position: "relative",
-            fontFamily: "var(--font-mono)",
-            fontSize: 10,
-            color: "oklch(0.5 0 0)",
-            letterSpacing: "0.12em",
-            textTransform: "uppercase",
-          }}
-        >
-          © {new Date().getFullYear()} Catraca. Todos os direitos reservados.
-        </div>
-      </div>
-
-      {/* Right form */}
-      <div
-        style={{
-          padding: "96px",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "center",
-          alignItems: "center",
-        }}
-        className="login-right"
-      >
-        <div style={{ width: "100%", maxWidth: 400 }}>
-          <div className="t-eyebrow">Acesso</div>
+    <PublicAuthSplitLayout
+      left={<AuthBrandingLogin />}
+      right={
+        <AuthFormInner>
+          <div className="t-eyebrow">Público</div>
           <h2
             style={{
               fontFamily: "var(--font-display)",
@@ -202,7 +96,7 @@ export default function LoginPage() {
               margin: "0 0 32px",
             }}
           >
-            Bem-vindo de volta. Acesse sua conta.
+            Acesse com e-mail e senha.
           </p>
 
           <form
@@ -290,9 +184,31 @@ export default function LoginPage() {
                 Criar conta
               </Link>
             </div>
+
+            <div
+              style={{
+                marginTop: 24,
+                paddingTop: 20,
+                borderTop: "1px solid var(--line)",
+                fontSize: 12,
+                color: "var(--fg-2)",
+              }}
+            >
+              Operador?{" "}
+              <Link
+                href="/admin/login"
+                style={{
+                  color: "var(--brand-magenta)",
+                  fontWeight: 600,
+                  textDecoration: "none",
+                }}
+              >
+                Acesso admin
+              </Link>
+            </div>
           </form>
-        </div>
-      </div>
-    </div>
+        </AuthFormInner>
+      }
+    />
   );
 }

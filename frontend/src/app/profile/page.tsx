@@ -44,21 +44,35 @@ export default function ProfilePage() {
 
   return (
     <MainLayout>
-      <div className="max-w-4xl mx-auto px-6 py-10">
-        {/* Header */}
-        <div className="mb-8 flex items-end justify-between">
+      <div className="max-w-3xl mx-auto px-6 py-10 pb-16">
+        <div className="mb-8 flex items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-body uppercase tracking-widest text-on-surface/40 mb-1">
-              Sua conta
-            </p>
-            <h1 className="font-display font-black text-3xl md:text-4xl text-on-surface tracking-tight uppercase">
+            <p className="t-eyebrow">Conta</p>
+            <h1
+              className="font-display uppercase tracking-wide mt-2"
+              style={{
+                fontSize: "clamp(2rem, 5vw, 3rem)",
+                fontWeight: 500,
+                lineHeight: 0.95,
+                color: "var(--fg-0)",
+              }}
+            >
               Perfil
             </h1>
+            <p className="text-sm mt-2" style={{ color: "var(--fg-1)" }}>
+              Dados da sua conta e pedidos recentes.
+            </p>
           </div>
 
-          {/* Avatar */}
-          <div className="w-14 h-14 bg-primary rounded-sm flex items-center justify-center shrink-0">
-            <span className="font-display font-black text-lg text-on-primary uppercase">
+          <div
+            className="w-14 h-14 flex items-center justify-center shrink-0"
+            style={{
+              borderRadius: "var(--r-3)",
+              background: "var(--brand-magenta-soft)",
+              color: "var(--brand-magenta)",
+            }}
+          >
+            <span className="font-display font-bold text-lg uppercase">
               {(user?.name ?? "?")
                 .split(" ")
                 .slice(0, 2)
@@ -68,17 +82,17 @@ export default function ProfilePage() {
           </div>
         </div>
 
-        {/* Tabs */}
-        <div className="flex gap-0 mb-8 border-b border-outline-variant">
+        <div className="flex gap-1 mb-8 p-1 rounded-[var(--r-3)]" style={{ background: "var(--bg-2)", border: "1px solid var(--line)" }}>
           {(["account", "orders"] as Tab[]).map((t) => (
             <button
               key={t}
+              type="button"
               onClick={() => setTab(t)}
               className={[
-                "px-5 py-3 text-sm font-display font-semibold uppercase tracking-tight transition-colors duration-150 -mb-px border-b-2",
+                "flex-1 px-4 py-2.5 text-sm font-display font-semibold uppercase tracking-wide transition-colors duration-150 rounded-[var(--r-2)]",
                 tab === t
-                  ? "border-accent text-on-surface"
-                  : "border-transparent text-on-surface/40 hover:text-on-surface",
+                  ? "bg-[var(--brand-magenta)] text-white shadow-sm"
+                  : "text-[var(--fg-2)] hover:text-[var(--fg-0)]",
               ]
                 .filter(Boolean)
                 .join(" ")}
@@ -91,10 +105,10 @@ export default function ProfilePage() {
         {/* ── Account Tab ───────────────────────────────────────────────── */}
         {tab === "account" && (
           userLoading ? <ProfileSkeleton /> :
-          <form onSubmit={handleSave} className="flex flex-col gap-8">
-            <section className="bg-surface-lowest rounded-md p-6">
-              <h2 className="font-display font-bold text-xs uppercase tracking-widest text-on-surface/40 mb-5">
-                Informações pessoais
+          <form onSubmit={handleSave} className="flex flex-col gap-5">
+            <section className="card p-6">
+              <h2 className="t-eyebrow" style={{ marginBottom: 18 }}>
+                Identidade
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div className="sm:col-span-2">
@@ -130,10 +144,13 @@ export default function ProfilePage() {
               </div>
             </section>
 
-            <section className="bg-surface-lowest rounded-md p-6">
-              <h2 className="font-display font-bold text-xs uppercase tracking-widest text-on-surface/40 mb-5">
+            <section className="card p-6">
+              <h2 className="t-eyebrow" style={{ marginBottom: 18 }}>
                 Segurança
               </h2>
+              <p className="text-sm mb-5" style={{ color: "var(--fg-2)" }}>
+                Altere a senha quando estiver disponível no app; campos abaixo são placeholders de UI.
+              </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <Input
                   label="Nova senha"
@@ -148,8 +165,8 @@ export default function ProfilePage() {
               </div>
             </section>
 
-            <div className="flex items-center gap-4">
-              <Button type="submit" size="md" disabled={updateProfileMutation.isPending}>
+            <div className="flex items-center gap-4 pt-1">
+              <Button type="submit" variant="primary" size="md" disabled={updateProfileMutation.isPending}>
                 {updateProfileMutation.isPending ? "Salvando…" : "Salvar alterações"}
               </Button>
             </div>
@@ -162,18 +179,21 @@ export default function ProfilePage() {
             {ordersLoading ? (
               <div className="flex flex-col gap-3">
                 {Array.from({ length: 2 }).map((_, i) => (
-                  <div key={i} className="h-32 bg-surface-dim rounded-md animate-pulse" />
+                  <div key={i} className="h-32 card animate-pulse" style={{ opacity: 0.6 }} />
                 ))}
               </div>
             ) : orders.length === 0 ? (
-              <div className="bg-surface-lowest rounded-md p-12 text-center">
-                <p className="font-display font-bold text-xl text-on-surface/20 tracking-tight uppercase">
-                  Nenhum pedido
+              <div className="card p-12 text-center">
+                <p className="t-eyebrow" style={{ marginBottom: 8 }}>
+                  Pedidos
+                </p>
+                <p className="font-display text-xl uppercase tracking-wide" style={{ color: "var(--fg-2)" }}>
+                  Nenhum pedido ainda
                 </p>
               </div>
             ) : (
               orders.map((order) => (
-                <div key={order.id} className="bg-surface-lowest rounded-md p-5">
+                <div key={order.id} className="card p-5">
                   <div className="flex items-start justify-between gap-4 mb-4">
                     <div>
                       <div className="flex items-center gap-2 mb-1">

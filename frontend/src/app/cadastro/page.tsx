@@ -4,8 +4,11 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Input } from "@/components/ui";
-import LogoLockup from "@/components/brand/LogoLockup";
-import LogoMark from "@/components/brand/LogoMark";
+import {
+  PublicAuthSplitLayout,
+  AuthBrandingSignup,
+  AuthFormInner,
+} from "@/components/auth/PublicAuthSplitLayout";
 import { register } from "@/lib/auth-api";
 import { useAuthStore } from "@/store/auth";
 import { ApiError } from "@/lib/api";
@@ -46,12 +49,14 @@ export default function CadastroPage() {
   const [cpf, setCpf] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [errors, setErrors] = useState<{
     name?: string;
     email?: string;
     cpf?: string;
     password?: string;
     confirmPassword?: string;
+    terms?: string;
     api?: string;
   }>({});
   const [loading, setLoading] = useState(false);
@@ -67,6 +72,7 @@ export default function CadastroPage() {
     }
     if (password.length < 8) next.password = "A senha deve ter pelo menos 8 caracteres.";
     if (confirmPassword !== password) next.confirmPassword = "As senhas não coincidem.";
+    if (!acceptedTerms) next.terms = "Você precisa aceitar os termos para continuar.";
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -92,115 +98,15 @@ export default function CadastroPage() {
   }
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        display: "grid",
-        gridTemplateColumns: "1fr 1fr",
-        background: "var(--bg-0)",
-      }}
-      className="login-grid"
-    >
-      <div
-        style={{
-          position: "relative",
-          background:
-            "linear-gradient(180deg, oklch(0.94 0.008 300) 0%, oklch(0.88 0.01 20) 100%)",
-          color: "oklch(0.15 0.006 300)",
-          padding: 64,
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          overflow: "hidden",
-        }}
-        className="login-left"
-      >
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            backgroundImage:
-              "repeating-linear-gradient(135deg, oklch(0.58 0.22 5 / 0.05) 0 2px, transparent 2px 18px)",
-          }}
-        />
-        <div
-          style={{ position: "absolute", right: -40, bottom: -40, opacity: 0.08 }}
-        >
-          <LogoMark
-            size={440}
-            color="oklch(0.15 0.006 300)"
-            accent="oklch(0.58 0.22 5)"
-          />
-        </div>
-        <div style={{ position: "relative" }}>
-          <Link href="/" style={{ textDecoration: "none" }}>
-            <LogoLockup
-              height={30}
-              color="oklch(0.15 0.006 300)"
-              accent="oklch(0.58 0.22 5)"
-            />
-          </Link>
-        </div>
-        <div style={{ position: "relative" }}>
-          <h1
-            style={{
-              fontFamily: "var(--font-display)",
-              fontSize: "clamp(48px, 6vw, 72px)",
-              textTransform: "uppercase",
-              letterSpacing: "0.01em",
-              margin: 0,
-              lineHeight: 0.9,
-              fontWeight: 500,
-            }}
-          >
-            Futebol,
-            <br />
-            basquete,
-            <br />
-            vôlei e mais.
-          </h1>
-          <p
-            style={{
-              maxWidth: 420,
-              fontSize: 15,
-              color: "oklch(0.35 0.006 300)",
-              marginTop: 24,
-              lineHeight: 1.5,
-            }}
-          >
-            Crie sua conta e garanta ingressos para os melhores eventos esportivos
-            do Brasil.
-          </p>
-        </div>
-        <div
-          style={{
-            position: "relative",
-            fontFamily: "var(--font-mono)",
-            fontSize: 10,
-            color: "oklch(0.5 0 0)",
-            letterSpacing: "0.12em",
-            textTransform: "uppercase",
-          }}
-        >
-          © {new Date().getFullYear()} Catraca. Todos os direitos reservados.
-        </div>
-      </div>
-
-      <div
-        style={{
-          padding: "64px",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "center",
-          alignItems: "center",
-        }}
-      >
-        <div style={{ width: "100%", maxWidth: 400 }}>
+    <PublicAuthSplitLayout
+      left={<AuthBrandingSignup />}
+      right={
+        <AuthFormInner>
           <div className="t-eyebrow">Cadastro</div>
           <h2
             style={{
               fontFamily: "var(--font-display)",
-              fontSize: "clamp(36px, 5vw, 48px)",
+              fontSize: "clamp(36px, 5vw, 52px)",
               textTransform: "uppercase",
               letterSpacing: "0.02em",
               fontWeight: 500,
@@ -214,10 +120,10 @@ export default function CadastroPage() {
             style={{
               color: "var(--fg-1)",
               fontSize: 14,
-              margin: "0 0 32px",
+              margin: "0 0 28px",
             }}
           >
-            Rápido e gratuito. Comece agora.
+            Leva menos de um minuto.
           </p>
 
           <form onSubmit={handleSubmit} noValidate style={{ display: "grid", gap: 16 }}>
@@ -254,7 +160,7 @@ export default function CadastroPage() {
             <Input
               label="Senha"
               type="password"
-              placeholder="••••••••"
+              placeholder="Mínimo 8 caracteres"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               error={errors.password}
@@ -270,6 +176,41 @@ export default function CadastroPage() {
               error={errors.confirmPassword}
               autoComplete="new-password"
             />
+
+            <label
+              style={{
+                display: "flex",
+                gap: 10,
+                alignItems: "flex-start",
+                fontSize: 13,
+                color: "var(--fg-1)",
+                cursor: "pointer",
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={acceptedTerms}
+                onChange={(e) => {
+                  setAcceptedTerms(e.target.checked);
+                  if (e.target.checked) setErrors((er) => ({ ...er, terms: undefined }));
+                }}
+                style={{ marginTop: 3, accentColor: "var(--brand-magenta)" }}
+              />
+              <span>
+                Li e aceito os{" "}
+                <Link href="/termos" style={{ color: "var(--brand-magenta)", fontWeight: 600 }}>
+                  Termos
+                </Link>{" "}
+                e a{" "}
+                <Link href="/privacidade" style={{ color: "var(--brand-magenta)", fontWeight: 600 }}>
+                  Política de privacidade
+                </Link>
+                .
+              </span>
+            </label>
+            {errors.terms && (
+              <p style={{ fontSize: 12, color: "var(--danger-soft)", margin: 0 }}>{errors.terms}</p>
+            )}
 
             {errors.api && (
               <p
@@ -317,8 +258,8 @@ export default function CadastroPage() {
               </Link>
             </div>
           </form>
-        </div>
-      </div>
-    </div>
+        </AuthFormInner>
+      }
+    />
   );
 }
