@@ -880,3 +880,13 @@ a { color: inherit; text-decoration: none; }
   border: 1px solid var(--line);
   color: var(--fg-2);
 }
+
+/* Bottom nav is mobile-only. */
+@media (max-width: 640px) {
+  .bottom-nav {
+    display: grid !important;
+  }
+  body {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+}
