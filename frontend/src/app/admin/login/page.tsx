@@ -3,30 +3,16 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Button, Input } from "@/components/ui";
+import {
+  PublicAuthSplitLayout,
+  AuthBrandingAdminLogin,
+  AuthFormInner,
+} from "@/components/auth/PublicAuthSplitLayout";
+import { Icon } from "@/components/ui/Icon";
 import { adminAuthLogin } from "@/lib/admin-auth-api";
 import { useAdminAuthStore } from "@/store/admin-auth";
 import { ApiError } from "@/lib/api";
 import type { AdminUser } from "@/store/admin-auth";
-
-function ShieldGlyph({ size = 28 }: { size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M12 3l8 3v6c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V6z" />
-      <path d="m9 12 2 2 4-4" />
-    </svg>
-  );
-}
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -35,6 +21,7 @@ export default function AdminLoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<{ email?: string; password?: string; api?: string }>({});
+  const [forbidden, setForbidden] = useState(false);
   const [loading, setLoading] = useState(false);
 
   function validate() {
@@ -50,143 +37,169 @@ export default function AdminLoginPage() {
     if (!validate()) return;
     setLoading(true);
     setErrors({});
+    setForbidden(false);
     try {
       const res = await adminAuthLogin(email, password);
       setAdminAuth(res.user as AdminUser, res.accessToken);
       router.replace("/admin");
     } catch (err) {
-      const message =
-        err instanceof ApiError
-          ? err.status === 403
-            ? "Esta conta não tem permissão de acesso ao painel admin."
-            : err.message
-          : "Ocorreu um erro. Tente novamente.";
-      setErrors({ api: message });
+      if (err instanceof ApiError && err.status === 403) {
+        setForbidden(true);
+      } else {
+        const message = err instanceof ApiError ? err.message : "Ocorreu um erro. Tente novamente.";
+        setErrors({ api: message });
+      }
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        display: "grid",
-        placeItems: "center",
-        padding: 32,
-        background:
-          "radial-gradient(800px 400px at 50% -20%, oklch(0.64 0.22 5 / 0.12), transparent 70%), var(--bg-0)",
-      }}
-    >
-      <div className="card" style={{ width: "100%", maxWidth: 400, padding: 32 }}>
-        <div style={{ display: "flex", justifyContent: "center", marginBottom: 20 }}>
-          <span
+    <PublicAuthSplitLayout
+      left={<AuthBrandingAdminLogin />}
+      right={
+        <AuthFormInner>
+          <div className="t-eyebrow" style={{ color: "var(--brand-magenta)" }}>
+            Acesso restrito
+          </div>
+          <h2
             style={{
-              width: 56,
-              height: 56,
-              borderRadius: 16,
-              background: "var(--brand-magenta-soft)",
-              display: "grid",
-              placeItems: "center",
-              color: "var(--brand-magenta)",
+              fontFamily: "var(--font-display)",
+              fontSize: "clamp(40px, 5vw, 56px)",
+              textTransform: "uppercase",
+              letterSpacing: "0.02em",
+              fontWeight: 500,
+              margin: "10px 0 8px",
+              lineHeight: 0.95,
             }}
           >
-            <ShieldGlyph size={28} />
-          </span>
-        </div>
-        <div className="t-eyebrow" style={{ textAlign: "center" }}>
-          Área restrita
-        </div>
-        <h2
-          style={{
-            fontFamily: "var(--font-display)",
-            fontSize: 36,
-            textTransform: "uppercase",
-            textAlign: "center",
-            margin: "8px 0 8px",
-            fontWeight: 500,
-            lineHeight: 1,
-          }}
-        >
-          Admin
-        </h2>
-        <p
-          style={{
-            color: "var(--fg-2)",
-            fontSize: 13,
-            textAlign: "center",
-            marginBottom: 24,
-            lineHeight: 1.45,
-          }}
-        >
-          Operadores de organização e suporte Catraca. Use suas credenciais de administrador ou organizador.
-        </p>
+            Entrar no Admin
+          </h2>
+          <p style={{ color: "var(--fg-1)", fontSize: 14, margin: "0 0 32px" }}>
+            Use suas credenciais de administrador ou organizador.
+          </p>
 
-        <form onSubmit={handleSubmit} noValidate style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <Input
-            label="E-mail corporativo"
-            type="email"
-            placeholder="admin@catraca.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            error={errors.email}
-            autoComplete="email"
-          />
+          <form onSubmit={handleSubmit} noValidate style={{ display: "grid", gap: 16 }}>
+            <div>
+              <label className="field-label">E-mail</label>
+              <input
+                className="input"
+                type="email"
+                placeholder="admin@catraca.com"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+              {errors.email && <p style={errStyle}>{errors.email}</p>}
+            </div>
 
-          <Input
-            label="Senha"
-            type="password"
-            placeholder="••••••••"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            error={errors.password}
-            autoComplete="current-password"
-          />
+            <div>
+              <label className="field-label">Senha</label>
+              <input
+                className="input"
+                type="password"
+                placeholder="••••••••"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              {errors.password && <p style={errStyle}>{errors.password}</p>}
+            </div>
 
-          {errors.api && (
+            {forbidden && (
+              <div
+                style={{
+                  display: "flex",
+                  gap: 12,
+                  padding: "12px 14px",
+                  background: "var(--danger-soft)",
+                  color: "var(--danger)",
+                  borderRadius: 10,
+                  border: "1px solid oklch(0.66 0.21 25 / 0.3)",
+                  fontSize: 13,
+                  alignItems: "flex-start",
+                }}
+              >
+                <div
+                  style={{
+                    width: 18,
+                    height: 18,
+                    borderRadius: "50%",
+                    background: "var(--danger)",
+                    color: "white",
+                    display: "grid",
+                    placeItems: "center",
+                    flexShrink: 0,
+                    marginTop: 1,
+                  }}
+                >
+                  <span style={{ fontSize: 11, fontWeight: 700 }}>!</span>
+                </div>
+                <div>
+                  <div style={{ fontWeight: 700, marginBottom: 2 }}>Sem permissão</div>
+                  Esta conta não tem permissão de acesso ao painel admin.
+                </div>
+              </div>
+            )}
+
+            {errors.api && (
+              <p
+                style={{
+                  fontSize: 13,
+                  color: "var(--danger)",
+                  background: "var(--danger-soft)",
+                  border: "1px solid oklch(0.66 0.21 25 / 0.3)",
+                  padding: "10px 14px",
+                  borderRadius: 8,
+                  margin: 0,
+                }}
+              >
+                {errors.api}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="btn btn-primary btn-lg"
+              style={{ width: "100%" }}
+              disabled={loading}
+            >
+              {loading ? "Verificando…" : "Entrar no Painel"}
+              {!loading && <Icon.arrow size={16} />}
+            </button>
+
+            <div style={{ textAlign: "center", fontSize: 12, color: "var(--fg-2)", marginTop: 8 }}>
+              <Link href="/login" style={{ color: "var(--fg-1)", textDecoration: "none" }}>
+                ← Voltar ao site
+              </Link>
+            </div>
+
             <div
               style={{
-                fontSize: 13,
-                color: "var(--danger-soft)",
-                backgroundColor: "oklch(0.66 0.21 25 / 0.08)",
-                border: "1px solid oklch(0.66 0.21 25 / 0.25)",
-                padding: "10px 14px",
-                borderRadius: "var(--r-3)",
+                marginTop: 12,
+                padding: "14px 16px",
+                background: "var(--bg-1)",
+                border: "1px solid var(--line)",
+                borderRadius: 10,
+                display: "flex",
+                gap: 12,
+                alignItems: "center",
               }}
             >
-              {errors.api}
+              <Icon.shield size={16} style={{ color: "var(--info)", flexShrink: 0 }} />
+              <div style={{ fontSize: 11, color: "var(--fg-2)", lineHeight: 1.5 }}>
+                Acesso monitorado e auditado. 2FA obrigatório para administradores.
+              </div>
             </div>
-          )}
-
-          <Button type="submit" variant="primary" size="lg" fullWidth disabled={loading}>
-            {loading ? "Verificando…" : "Entrar"}
-          </Button>
-
-          <Link
-            href="/login"
-            className="btn btn-ghost btn-sm"
-            style={{ width: "100%", textAlign: "center", textDecoration: "none" }}
-          >
-            ← Voltar ao login público
-          </Link>
-        </form>
-
-        <p
-          style={{
-            textAlign: "center",
-            fontSize: 12,
-            color: "var(--fg-2)",
-            marginTop: 20,
-            fontFamily: "var(--font-mono)",
-            letterSpacing: "0.06em",
-            textTransform: "uppercase",
-          }}
-        >
-          <Link href="/" style={{ color: "var(--fg-1)", textDecoration: "none" }}>
-            ← Voltar ao site
-          </Link>
-        </p>
-      </div>
-    </div>
+          </form>
+        </AuthFormInner>
+      }
+    />
   );
 }
+
+const errStyle: React.CSSProperties = {
+  fontSize: 12,
+  color: "var(--danger)",
+  margin: "6px 0 0",
+};
