@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   PublicAuthSplitLayout,
   AuthBrandingSignup,
@@ -45,9 +45,24 @@ function validateCPF(cpf: string): boolean {
 }
 
 export default function CadastroPage() {
+  return (
+    <Suspense fallback={null}>
+      <CadastroForm />
+    </Suspense>
+  );
+}
+
+function CadastroForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const setAuth = useAuthStore((s) => s.setAuth);
   const saveFavorites = useSaveFavoriteSports();
+  const [referralCode, setReferralCode] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    const ref = searchParams.get("ref");
+    if (ref) setReferralCode(ref.trim());
+  }, [searchParams]);
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -95,13 +110,14 @@ export default function CadastroPage() {
         email,
         password,
         cpf: cpf.replace(/\D/g, ""),
+        ...(referralCode ? { referralCode } : {}),
       });
       setAuth(res.user, res.accessToken);
       // Best-effort save of favorite sports — non-blocking failure.
       if (favoriteSports.length > 0) {
         saveFavorites.mutate(favoriteSports);
       }
-      router.push("/");
+      router.push("/cadastro/verificar");
     } catch (err) {
       const message = err instanceof ApiError ? err.message : "Ocorreu um erro. Tente novamente.";
       setErrors({ api: message });
