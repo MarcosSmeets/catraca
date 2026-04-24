@@ -3,6 +3,7 @@ package http
 import (
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -33,6 +34,7 @@ type UserHandler struct {
 	getOrderUC                *orderuc.GetOrderUseCase
 	listOrdersUC              *orderuc.ListOrdersUseCase
 	listTicketsUC             *ticketuc.ListTicketsUseCase
+	listTicketsPaginatedUC    *ticketuc.ListTicketsPaginatedUseCase
 	getTicketUC               *ticketuc.GetTicketUseCase
 	stripeEnabled             bool
 	checkoutSuccessURL        string
@@ -52,6 +54,7 @@ type UserDeps struct {
 	GetOrderUC                *orderuc.GetOrderUseCase
 	ListOrdersUC              *orderuc.ListOrdersUseCase
 	ListTicketsUC             *ticketuc.ListTicketsUseCase
+	ListTicketsPaginatedUC    *ticketuc.ListTicketsPaginatedUseCase
 	GetTicketUC               *ticketuc.GetTicketUseCase
 	StripeEnabled             bool
 	CheckoutSuccessURL        string
@@ -71,6 +74,7 @@ func NewUserHandler(deps UserDeps) *UserHandler {
 		getOrderUC:                deps.GetOrderUC,
 		listOrdersUC:              deps.ListOrdersUC,
 		listTicketsUC:             deps.ListTicketsUC,
+		listTicketsPaginatedUC:    deps.ListTicketsPaginatedUC,
 		getTicketUC:               deps.GetTicketUC,
 		stripeEnabled:             deps.StripeEnabled,
 		checkoutSuccessURL:        deps.CheckoutSuccessURL,
@@ -514,6 +518,60 @@ func (h *UserHandler) ListTickets(w http.ResponseWriter, r *http.Request) {
 		resp = append(resp, toTicketResponse(t))
 	}
 	writeJSON(w, http.StatusOK, resp)
+}
+
+func (h *UserHandler) ListTicketsPaginated(w http.ResponseWriter, r *http.Request) {
+	claims := authmw.GetUserClaims(r.Context())
+	if claims == nil {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+
+	scope := repository.TicketScopePast
+	switch r.URL.Query().Get("scope") {
+	case "upcoming":
+		scope = repository.TicketScopeUpcoming
+	case "past", "":
+		scope = repository.TicketScopePast
+	default:
+		writeError(w, http.StatusBadRequest, "invalid scope")
+		return
+	}
+
+	limit := 10
+	if lim := r.URL.Query().Get("limit"); lim != "" {
+		if v, err := strconv.Atoi(lim); err == nil && v > 0 {
+			limit = v
+		}
+	}
+	if limit > 50 {
+		limit = 50
+	}
+
+	page := 1
+	if p := r.URL.Query().Get("page"); p != "" {
+		if v, err := strconv.Atoi(p); err == nil && v > 0 {
+			page = v
+		}
+	}
+	offset := (page - 1) * limit
+
+	tickets, total, err := h.listTicketsPaginatedUC.Execute(r.Context(), claims.UserID, scope, limit, offset)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to list tickets")
+		return
+	}
+
+	items := make([]dto.TicketResponse, 0, len(tickets))
+	for _, t := range tickets {
+		items = append(items, toTicketResponse(t))
+	}
+	writeJSON(w, http.StatusOK, dto.TicketListResponse{
+		Tickets: items,
+		Total:   total,
+		Page:    page,
+		Limit:   limit,
+	})
 }
 
 func (h *UserHandler) GetTicket(w http.ResponseWriter, r *http.Request) {

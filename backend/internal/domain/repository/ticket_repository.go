@@ -29,6 +29,14 @@ type TicketWithDetails struct {
 	SeatPriceCents int64
 }
 
+// TicketScope filters a paginated ticket list by lifecycle stage.
+type TicketScope string
+
+const (
+	TicketScopeUpcoming TicketScope = "upcoming" // status=VALID AND event.starts_at >= NOW()
+	TicketScopePast     TicketScope = "past"     // everything else (USED / EXPIRED / CANCELLED / VALID past event)
+)
+
 type TicketRepository interface {
 	Create(ctx context.Context, ticket *entity.Ticket) error
 	GetByID(ctx context.Context, id uuid.UUID) (*entity.Ticket, error)
@@ -38,5 +46,6 @@ type TicketRepository interface {
 	UpdateHolderUserID(ctx context.Context, ticketID, holderUserID uuid.UUID) error
 	ListByUserID(ctx context.Context, userID uuid.UUID) ([]*entity.Ticket, error)
 	ListByUserIDWithDetails(ctx context.Context, userID uuid.UUID) ([]*TicketWithDetails, error)
+	ListByUserIDWithDetailsPaginated(ctx context.Context, userID uuid.UUID, scope TicketScope, limit, offset int) ([]*TicketWithDetails, int64, error)
 	ListByOrderID(ctx context.Context, orderID uuid.UUID) ([]*entity.Ticket, error)
 }

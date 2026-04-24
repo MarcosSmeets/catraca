@@ -96,6 +96,13 @@ type TicketResponse struct {
 	Seat        *TicketSeatInfo  `json:"seat,omitempty"`
 }
 
+type TicketListResponse struct {
+	Tickets []TicketResponse `json:"tickets"`
+	Total   int64            `json:"total"`
+	Page    int              `json:"page"`
+	Limit   int              `json:"limit"`
+}
+
 type UpdateProfileRequest struct {
 	Name  string `json:"name"`
 	Email string `json:"email"`

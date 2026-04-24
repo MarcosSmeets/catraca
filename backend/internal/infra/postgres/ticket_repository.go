@@ -128,6 +128,73 @@ func (r *TicketRepository) ListByUserIDWithDetails(ctx context.Context, userID u
 	return tickets, rows.Err()
 }
 
+const ticketScopeUpcomingWhere = `t.status = 'VALID' AND e.starts_at >= NOW()`
+const ticketScopePastWhere = `NOT (t.status = 'VALID' AND e.starts_at >= NOW())`
+
+func (r *TicketRepository) ListByUserIDWithDetailsPaginated(
+	ctx context.Context,
+	userID uuid.UUID,
+	scope repository.TicketScope,
+	limit, offset int,
+) ([]*repository.TicketWithDetails, int64, error) {
+	var scopeWhere string
+	switch scope {
+	case repository.TicketScopeUpcoming:
+		scopeWhere = ticketScopeUpcomingWhere
+	case repository.TicketScopePast:
+		scopeWhere = ticketScopePastWhere
+	default:
+		return nil, 0, fmt.Errorf("TicketRepository.ListByUserIDWithDetailsPaginated: unknown scope %q", scope)
+	}
+
+	countSQL := fmt.Sprintf(`
+		SELECT COUNT(*)
+		FROM tickets t
+		JOIN events e ON e.id = t.event_id
+		WHERE t.holder_user_id = $1 AND %s
+	`, scopeWhere)
+
+	var total int64
+	if err := r.pool.QueryRow(ctx, countSQL, userID).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("TicketRepository.ListByUserIDWithDetailsPaginated count: %w", err)
+	}
+
+	listSQL := fmt.Sprintf(`
+		SELECT
+		    t.id, t.order_id, t.event_id, t.seat_id, t.holder_user_id, t.qr_code, t.status, t.purchased_at, t.created_at, t.updated_at,
+		    e.title, e.home_team, e.away_team, e.league, e.sport, e.starts_at, e.image_url,
+		    v.name  AS venue_name, v.city AS venue_city, v.state AS venue_state,
+		    s.section, s.row, s.number, s.price_cents
+		FROM tickets t
+		JOIN orders   o ON o.id = t.order_id
+		JOIN events   e ON e.id = t.event_id
+		JOIN seats    s ON s.id = t.seat_id
+		JOIN venues   v ON v.id = e.venue_id
+		WHERE t.holder_user_id = $1 AND %s
+		ORDER BY t.purchased_at DESC
+		LIMIT $2 OFFSET $3
+	`, scopeWhere)
+
+	rows, err := r.pool.Query(ctx, listSQL, userID, limit, offset)
+	if err != nil {
+		return nil, 0, fmt.Errorf("TicketRepository.ListByUserIDWithDetailsPaginated: %w", err)
+	}
+	defer rows.Close()
+
+	var tickets []*repository.TicketWithDetails
+	for rows.Next() {
+		d, err := scanTicketDetails(rows)
+		if err != nil {
+			return nil, 0, fmt.Errorf("TicketRepository.ListByUserIDWithDetailsPaginated scan: %w", err)
+		}
+		tickets = append(tickets, d)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, 0, err
+	}
+	return tickets, total, nil
+}
+
 func (r *TicketRepository) ListByOrderID(ctx context.Context, orderID uuid.UUID) ([]*entity.Ticket, error) {
 	rows, err := r.queries.ListTicketsByOrderID(ctx, orderID)
 	if err != nil {
