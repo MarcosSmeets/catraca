@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { applePassUrl, googlePassUrl, detectPlatform } from "@/lib/wallet-pass-api";
 
 export function WalletButtons({ ticketId }: { ticketId: string }) {
-  const platform = useMemo(detectPlatform, []);
+  const platform = useMemo(() => detectPlatform(), []);
 
   return (
     <div style={{ display: "grid", gap: 8 }}>

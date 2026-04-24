@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 function diff(to: Date) {
   const ms = to.getTime() - Date.now();
@@ -16,7 +16,7 @@ function diff(to: Date) {
 }
 
 export function MatchCountdown({ to, compact }: { to: string | Date; compact?: boolean }) {
-  const target = typeof to === "string" ? new Date(to) : to;
+  const target = useMemo(() => (typeof to === "string" ? new Date(to) : to), [to]);
   const [value, setValue] = useState(() => diff(target));
 
   useEffect(() => {
