@@ -12,6 +12,7 @@ import { adminScanTicket, type ScanTicketResult } from "@/lib/admin-api";
 import { ApiError } from "@/lib/api";
 import QrScannerModal from "@/components/features/tickets/QrScannerModal";
 import { Icon } from "@/components/ui/Icon";
+import { playFeedback } from "@/lib/scanner-feedback";
 
 type ScanState =
   | { kind: "idle" }
@@ -112,27 +113,33 @@ export default function ScanTicketPage() {
       try {
         const ticket = await adminScanTicket(normalized);
         setState({ kind: "ok", ticket });
+        playFeedback("valid");
         setQrCode(TICKET_CODE_PREFIX);
         pushRecent({ code: normalized, at: new Date().toISOString(), ok: true });
       } catch (err) {
         if (err instanceof ApiError) {
           if (err.status === 404) {
             setState({ kind: "not_found" });
+            playFeedback("invalid");
             pushRecent({ code: normalized, at: new Date().toISOString(), ok: false, reason: "Não encontrado" });
           } else if (err.status === 409) {
             const body = err.data as { error: string; ticket?: ScanTicketResult } | undefined;
             if (body?.ticket?.usedAt) {
               setState({ kind: "already_used", ticket: body.ticket, usedAt: body.ticket.usedAt });
+              playFeedback("warn");
               pushRecent({ code: normalized, at: new Date().toISOString(), ok: false, reason: "Já utilizado" });
             } else {
               setState({ kind: "cancelled" });
+              playFeedback("invalid");
               pushRecent({ code: normalized, at: new Date().toISOString(), ok: false, reason: "Cancelado" });
             }
           } else {
             setState({ kind: "error", message: err.message });
+            playFeedback("invalid");
           }
         } else {
           setState({ kind: "error", message: "Erro inesperado. Tente novamente." });
+          playFeedback("invalid");
         }
       } finally {
         setTimeout(() => focusTicketInput(inputRef.current), 50);
