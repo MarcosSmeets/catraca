@@ -6,7 +6,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAdminAuthStore } from "@/store/admin-auth";
 import { adminAuthLogout } from "@/lib/admin-auth-api";
 import LogoLockup from "@/components/brand/LogoLockup";
+import LogoMark from "@/components/brand/LogoMark";
 import { AdminNavIcon, type AdminNavIconName } from "@/components/admin/AdminSidebarIcons";
+import { AdminTopbar } from "@/components/admin/AdminTopbar";
 
 type NavItem = { href: string; label: string; icon: AdminNavIconName };
 
@@ -97,16 +99,36 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
         ].join(" ")}
       >
-        <div className="hidden lg:flex px-4 py-5 border-b border-outline-variant flex-col gap-1">
-          <Link href="/" className="group" style={{ textDecoration: "none", width: "fit-content" }}>
-            <LogoLockup height={24} className="group-hover:opacity-90 transition-opacity duration-150" />
+        <div className="hidden lg:flex px-5 py-5 border-b border-outline-variant items-center gap-3">
+          <Link href="/" style={{ textDecoration: "none", display: "flex", alignItems: "center" }}>
+            <LogoMark size={26} />
           </Link>
-          <p
-            className="text-[10px] font-body uppercase tracking-[0.12em] mt-1"
-            style={{ color: "var(--fg-3)", fontFamily: "var(--font-mono)" }}
-          >
-            Admin
-          </p>
+          <div>
+            <div
+              style={{
+                fontFamily: "var(--font-display)",
+                fontSize: 15,
+                letterSpacing: "0.08em",
+                lineHeight: 1,
+                textTransform: "uppercase",
+                color: "var(--fg-0)",
+              }}
+            >
+              Catraca<span style={{ color: "var(--brand-magenta)" }}>.</span>
+            </div>
+            <div
+              style={{
+                fontFamily: "var(--font-mono)",
+                fontSize: 9,
+                color: "var(--fg-2)",
+                letterSpacing: "0.14em",
+                textTransform: "uppercase",
+                marginTop: 3,
+              }}
+            >
+              Painel Admin
+            </div>
+          </div>
         </div>
 
         <div className="lg:hidden px-4 py-4 border-b border-outline-variant">
@@ -149,8 +171,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </div>
       </aside>
 
-      <main className="flex-1 overflow-auto min-w-0">
-        <div className="max-w-5xl mx-auto px-4 md:px-8 py-6 md:py-8">{children}</div>
+      <main className="flex-1 overflow-auto min-w-0 flex flex-col">
+        <div className="hidden lg:block">
+          <AdminTopbar />
+        </div>
+        <div className="flex-1 max-w-[1400px] w-full mx-auto px-4 md:px-8 py-6 md:py-8">{children}</div>
       </main>
     </div>
   );
