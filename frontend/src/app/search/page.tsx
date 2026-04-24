@@ -7,6 +7,7 @@ import MainLayout from "@/components/features/MainLayout";
 import EventCard from "@/components/features/EventCard";
 import Pagination from "@/components/ui/Pagination";
 import Icon from "@/components/ui/Icon";
+import MiniCalendar from "@/components/ui/MiniCalendar";
 import { EventCardSkeleton } from "@/components/ui/Skeleton";
 import { SportType, formatCurrency } from "@/lib/mock-data";
 import { useEvents } from "@/lib/events-api";
@@ -129,8 +130,8 @@ function SearchPageContent() {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "minmax(240px, 280px) 1fr",
-            gap: 32,
+            gridTemplateColumns: "minmax(260px, 300px) 1fr",
+            gap: 48,
             marginTop: 48,
           }}
           className="explorar-grid"
@@ -236,48 +237,12 @@ function SearchPageContent() {
 
               <div>
                 <label className="field-label">Período</label>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-                  <div>
-                    <div
-                      style={{
-                        fontSize: 10,
-                        color: "var(--fg-2)",
-                        letterSpacing: "0.08em",
-                        textTransform: "uppercase",
-                        marginBottom: 4,
-                      }}
-                    >
-                      De
-                    </div>
-                    <input
-                      type="date"
-                      className="input"
-                      value={dateFrom}
-                      onChange={(e) => onChange(setDateFrom)(e.target.value)}
-                      style={{ fontFamily: "var(--font-mono)", fontSize: 13 }}
-                    />
-                  </div>
-                  <div>
-                    <div
-                      style={{
-                        fontSize: 10,
-                        color: "var(--fg-2)",
-                        letterSpacing: "0.08em",
-                        textTransform: "uppercase",
-                        marginBottom: 4,
-                      }}
-                    >
-                      Até
-                    </div>
-                    <input
-                      type="date"
-                      className="input"
-                      value={dateTo}
-                      onChange={(e) => onChange(setDateTo)(e.target.value)}
-                      style={{ fontFamily: "var(--font-mono)", fontSize: 13 }}
-                    />
-                  </div>
-                </div>
+                <MiniCalendar
+                  dateFrom={dateFrom}
+                  dateTo={dateTo}
+                  onChangeFrom={(d) => onChange(setDateFrom)(d)}
+                  onChangeTo={(d) => onChange(setDateTo)(d)}
+                />
               </div>
 
               <div>

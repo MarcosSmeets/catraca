@@ -4,8 +4,9 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import MainLayout from "@/components/features/MainLayout";
 import { TicketFace } from "@/components/features/tickets/TicketPass";
-import Button from "@/components/ui/Button";
-import Badge from "@/components/ui/Badge";
+import Icon from "@/components/ui/Icon";
+import Modal from "@/components/ui/Modal";
+import Input from "@/components/ui/Input";
 import { TicketSkeleton } from "@/components/ui/Skeleton";
 import { formatCurrency, formatDate, type Ticket } from "@/lib/mock-data";
 import { useTicket } from "@/lib/tickets-api";
@@ -20,21 +21,6 @@ interface Props {
   params: Promise<{ id: string }>;
 }
 
-const STATUS_LABELS: Record<string, string> = {
-  VALID: "Válido",
-  USED: "Utilizado",
-  CANCELLED: "Cancelado",
-  EXPIRED: "Expirado",
-};
-
-const STATUS_VARIANTS: Record<string, "vibe" | "status" | "outline"> = {
-  VALID: "vibe",
-  USED: "status",
-  CANCELLED: "outline",
-  EXPIRED: "outline",
-};
-
-/** Returns "EXPIRED" when a VALID ticket's event date has already passed. */
 function effectiveStatus(ticket: Ticket): string {
   if (
     ticket.status === "VALID" &&
@@ -53,11 +39,13 @@ export default function TicketDetailPage({ params }: Props) {
   const { data: myResales } = useMyResaleListings();
   const createListing = useCreateResaleListingMutation();
   const cancelListing = useCancelResaleListingMutation();
+
+  const [resaleOpen, setResaleOpen] = useState(false);
   const [priceReais, setPriceReais] = useState("");
 
   const activeListing = useMemo(
     () => myResales?.find((l) => l.ticketId === ticketId && l.status === "active"),
-    [myResales, ticketId]
+    [myResales, ticketId],
   );
 
   const ev = ticket?.event;
@@ -73,6 +61,7 @@ export default function TicketDetailPage({ params }: Props) {
     try {
       await createListing.mutateAsync({ ticketId, priceCents: cents });
       setPriceReais("");
+      setResaleOpen(false);
       toast.success("Ingresso anunciado na revenda.");
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : "Não foi possível anunciar.");
@@ -83,6 +72,7 @@ export default function TicketDetailPage({ params }: Props) {
     if (!activeListing) return;
     try {
       await cancelListing.mutateAsync(activeListing.id);
+      setResaleOpen(false);
       toast.success("Anúncio cancelado.");
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : "Não foi possível cancelar.");
@@ -91,13 +81,15 @@ export default function TicketDetailPage({ params }: Props) {
 
   function handleShare() {
     if (!ticket) return;
-    if (navigator.share) {
+    if (typeof navigator !== "undefined" && navigator.share) {
       navigator.share({
         title: ev ? `Ingresso — ${ev.homeTeam} vs ${ev.awayTeam}` : "Meu Ingresso",
-        text: ev ? `Meu ingresso para ${ev.homeTeam} vs ${ev.awayTeam}` : "Meu ingresso Catraca",
+        text: ev
+          ? `Meu ingresso para ${ev.homeTeam} vs ${ev.awayTeam}`
+          : "Meu ingresso Catraca",
         url: window.location.href,
       });
-    } else {
+    } else if (typeof navigator !== "undefined") {
       navigator.clipboard.writeText(window.location.href);
       toast.success("Link copiado!");
     }
@@ -106,7 +98,7 @@ export default function TicketDetailPage({ params }: Props) {
   if (isLoading) {
     return (
       <MainLayout>
-        <div className="max-w-2xl mx-auto px-6 py-10">
+        <div style={{ maxWidth: 880, margin: "0 auto", padding: "48px 32px" }}>
           <TicketSkeleton />
         </div>
       </MainLayout>
@@ -116,18 +108,49 @@ export default function TicketDetailPage({ params }: Props) {
   if (!ticket) {
     return (
       <MainLayout>
-        <div className="max-w-2xl mx-auto px-6 py-10 text-center">
-          <p className="font-display font-bold text-xl text-on-surface/30 uppercase">Ingresso não encontrado</p>
+        <div
+          style={{
+            maxWidth: 640,
+            margin: "0 auto",
+            padding: "48px 32px",
+            textAlign: "center",
+            color: "var(--fg-2)",
+          }}
+        >
+          <h1
+            style={{
+              fontFamily: "var(--font-display)",
+              fontSize: 28,
+              textTransform: "uppercase",
+              letterSpacing: "0.02em",
+            }}
+          >
+            Ingresso não encontrado
+          </h1>
+          <Link
+            href="/tickets"
+            style={{
+              display: "inline-block",
+              marginTop: 24,
+              color: "var(--brand-magenta)",
+              fontSize: 13,
+              textDecoration: "none",
+            }}
+          >
+            ← Voltar para meus ingressos
+          </Link>
         </div>
       </MainLayout>
     );
   }
 
   const showQr = ticket.status === "VALID" && effStatus !== "EXPIRED";
+  const isValid = effStatus === "VALID";
 
   return (
     <MainLayout>
       <div style={{ maxWidth: 880, margin: "0 auto", padding: "48px 32px 80px" }}>
+        {/* Breadcrumb */}
         <div
           style={{
             display: "flex",
@@ -146,7 +169,7 @@ export default function TicketDetailPage({ params }: Props) {
           >
             Meus ingressos
           </Link>
-          <span>/</span>
+          <Icon.chevron size={12} />
           <span
             style={{
               color: "var(--fg-1)",
@@ -159,101 +182,182 @@ export default function TicketDetailPage({ params }: Props) {
           </span>
         </div>
 
-        <div className="flex items-center justify-center gap-2 mb-6 flex-wrap">
-          {ev && <Badge label={ev.league} variant="vibe" />}
-          <Badge label={STATUS_LABELS[effStatus]} variant={STATUS_VARIANTS[effStatus]} />
+        {/* Status badges */}
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "center",
+            gap: 10,
+            marginBottom: 18,
+            flexWrap: "wrap",
+          }}
+        >
+          {ev?.league && (
+            <span className="badge badge-magenta-soft">{ev.league}</span>
+          )}
+          {isValid && (
+            <span className="badge badge-success">
+              <Icon.check size={11} /> Válido
+            </span>
+          )}
+          {effStatus === "USED" && <span className="badge">Utilizado</span>}
+          {effStatus === "EXPIRED" && <span className="badge">Expirado</span>}
+          {effStatus === "CANCELLED" && (
+            <span className="badge badge-danger">Cancelado</span>
+          )}
         </div>
 
         {effStatus === "EXPIRED" && (
-          <p className="text-center text-sm text-on-surface/50 font-body mb-4 max-w-md mx-auto">
+          <p
+            style={{
+              textAlign: "center",
+              fontSize: 13,
+              color: "var(--fg-2)",
+              marginBottom: 20,
+              maxWidth: 440,
+              margin: "0 auto 20px",
+            }}
+          >
             Este ingresso não foi utilizado — o evento já aconteceu.
           </p>
         )}
 
-        {ticket.status === "USED" && (
-          <p className="text-center text-xs font-display font-semibold uppercase text-on-surface/40 mb-4">
-            Ingresso utilizado
-          </p>
-        )}
+        {/* Perforated ticket card */}
+        <TicketFace ticket={ticket} showQr={showQr} />
 
-        {ticket.status === "CANCELLED" && (
-          <p className="text-center text-sm text-on-surface/50 font-body mb-4">Ingresso cancelado.</p>
-        )}
-
-        <div className="w-full max-w-[340px] mx-auto">
-          <TicketFace ticket={ticket} showQr={showQr} />
-        </div>
-
+        {/* Info cards */}
         {(seat || ticket.purchasedAt) && (
-          <div className="mt-8 max-w-[340px] mx-auto grid grid-cols-2 gap-4 text-sm border-t border-outline-variant pt-6">
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr",
+              gap: 16,
+              marginTop: 40,
+              maxWidth: 560,
+              marginLeft: "auto",
+              marginRight: "auto",
+            }}
+          >
             {seat && (
-              <div>
-                <p className="text-[10px] font-body uppercase tracking-widest text-on-surface/30 mb-1">Valor pago</p>
-                <p className="font-display font-bold text-on-surface">{formatCurrency(seat.priceCents)}</p>
+              <div className="card" style={{ padding: 20 }}>
+                <div className="t-eyebrow">Valor pago</div>
+                <div
+                  style={{
+                    fontFamily: "var(--font-display)",
+                    fontSize: 28,
+                    marginTop: 4,
+                    letterSpacing: "0.02em",
+                  }}
+                >
+                  {formatCurrency(seat.priceCents)}
+                </div>
               </div>
             )}
-            <div>
-              <p className="text-[10px] font-body uppercase tracking-widest text-on-surface/30 mb-1">Comprado em</p>
-              <p className="font-body text-on-surface">{formatDate(ticket.purchasedAt)}</p>
+            <div className="card" style={{ padding: 20 }}>
+              <div className="t-eyebrow">Comprado em</div>
+              <div
+                style={{
+                  fontFamily: "var(--font-display)",
+                  fontSize: 20,
+                  marginTop: 4,
+                  letterSpacing: "0.02em",
+                }}
+              >
+                {formatDate(ticket.purchasedAt)}
+              </div>
             </div>
           </div>
         )}
 
-        <div className="flex flex-col gap-3 mt-10 max-w-[340px] mx-auto">
-          {ticket.status === "VALID" && effStatus !== "EXPIRED" && (
-            <div className="rounded-sm border border-outline-variant p-4 text-left space-y-3">
-              <p className="text-[10px] font-body uppercase tracking-widest text-on-surface/40">Revenda</p>
-              {activeListing ? (
-                <>
-                  <p className="text-sm font-body text-on-surface/70">
-                    Anunciado por{" "}
-                    <span className="font-display font-bold text-on-surface">
-                      {formatCurrency(activeListing.priceCents)}
-                    </span>
-                  </p>
-                  <Button fullWidth variant="secondary" size="sm" onClick={handleCancelListing}>
-                    Cancelar anúncio
-                  </Button>
-                </>
-              ) : (
-                <div className="space-y-2">
-                  <label className="text-[10px] font-body uppercase tracking-widest text-on-surface/40 block">
-                    Preço (R$)
-                  </label>
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    placeholder="ex: 120,00"
-                    value={priceReais}
-                    onChange={(e) => setPriceReais(e.target.value)}
-                    className="w-full bg-surface px-3 py-2 text-sm font-body rounded-sm border border-outline-variant"
-                  />
-                  <Button
-                    fullWidth
-                    size="sm"
-                    onClick={handleCreateListing}
-                    disabled={createListing.isPending}
-                  >
-                    Anunciar na revenda
-                  </Button>
-                </div>
-              )}
-            </div>
+        {/* Actions */}
+        <div
+          style={{
+            display: "flex",
+            gap: 10,
+            marginTop: 32,
+            justifyContent: "center",
+            flexWrap: "wrap",
+          }}
+        >
+          <button className="btn btn-secondary" onClick={handleShare}>
+            <Icon.share size={16} /> Compartilhar
+          </button>
+          {isValid && (
+            <button
+              className="btn btn-secondary"
+              onClick={() => setResaleOpen(true)}
+            >
+              <Icon.refresh size={16} />
+              {activeListing ? "Gerenciar anúncio" : "Anunciar na revenda"}
+            </button>
           )}
-          <Button fullWidth variant="secondary" onClick={handleShare}>
-            Compartilhar
-          </Button>
         </div>
 
-        <div className="mt-8 text-center">
+        <div style={{ textAlign: "center", marginTop: 24 }}>
           <Link
             href="/tickets"
-            className="text-sm font-body text-on-surface/40 hover:text-on-surface transition-colors underline underline-offset-2"
+            style={{
+              color: "var(--brand-magenta)",
+              fontSize: 13,
+              textDecoration: "none",
+            }}
           >
             ← Voltar para meus ingressos
           </Link>
         </div>
       </div>
+
+      <Modal
+        open={resaleOpen}
+        onClose={() => setResaleOpen(false)}
+        title={activeListing ? "Anúncio ativo" : "Anunciar na revenda"}
+      >
+        {activeListing ? (
+          <div style={{ display: "grid", gap: 16 }}>
+            <p style={{ color: "var(--fg-1)", fontSize: 14, margin: 0 }}>
+              Este ingresso está anunciado por{" "}
+              <span
+                style={{
+                  fontFamily: "var(--font-display)",
+                  color: "var(--fg-0)",
+                }}
+              >
+                {formatCurrency(activeListing.priceCents)}
+              </span>
+              . Cancele o anúncio para voltar a usar o QR.
+            </p>
+            <button
+              className="btn btn-secondary"
+              onClick={handleCancelListing}
+              disabled={cancelListing.isPending}
+            >
+              {cancelListing.isPending ? "Cancelando…" : "Cancelar anúncio"}
+            </button>
+          </div>
+        ) : (
+          <div style={{ display: "grid", gap: 16 }}>
+            <p style={{ color: "var(--fg-1)", fontSize: 14, margin: 0 }}>
+              A Catraca cuida do resto: cobra do comprador, gera um novo QR code e
+              repassa o valor. Você só escolhe o preço.
+            </p>
+            <Input
+              label="Preço (R$)"
+              type="text"
+              inputMode="decimal"
+              placeholder="ex: 120,00"
+              value={priceReais}
+              onChange={(e) => setPriceReais(e.target.value)}
+            />
+            <button
+              className="btn btn-primary"
+              onClick={handleCreateListing}
+              disabled={createListing.isPending}
+            >
+              {createListing.isPending ? "Anunciando…" : "Anunciar ingresso"}
+            </button>
+          </div>
+        )}
+      </Modal>
     </MainLayout>
   );
 }
