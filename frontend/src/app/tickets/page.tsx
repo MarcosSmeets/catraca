@@ -1,32 +1,18 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { TicketQr } from "@/components/features/tickets/TicketQr";
 import MainLayout from "@/components/features/MainLayout";
-import Badge from "@/components/ui/Badge";
+import SportBadge from "@/components/features/SportBadge";
+import Icon from "@/components/ui/Icon";
 import { TicketSkeleton } from "@/components/ui/Skeleton";
 import { formatCurrency, formatDate, type Ticket } from "@/lib/mock-data";
 import { useTickets } from "@/lib/tickets-api";
+import { SPORTS, getSportKey } from "@/lib/sports";
 
-const STATUS_LABELS: Record<string, string> = {
-  VALID: "Válido",
-  USED: "Utilizado",
-  CANCELLED: "Cancelado",
-  EXPIRED: "Expirado",
-};
-
-const STATUS_VARIANTS: Record<string, "vibe" | "status" | "outline"> = {
-  VALID: "vibe",
-  USED: "status",
-  CANCELLED: "outline",
-  EXPIRED: "outline",
-};
-
-/** Returns "EXPIRED" when a VALID ticket's event date has already passed. */
 function effectiveStatus(ticket: Ticket): string {
   if (
     ticket.status === "VALID" &&
@@ -63,198 +49,306 @@ export default function TicketsPage() {
       <Suspense fallback={null}>
         <TicketsPaidToast />
       </Suspense>
-      <div className="max-w-4xl mx-auto px-6 py-10">
-        {/* Header */}
-        <div className="mb-10">
-          <p className="text-xs font-body uppercase tracking-widest text-on-surface/40 mb-1">
-            Sua conta
-          </p>
-          <h1 className="font-display font-black text-3xl md:text-4xl text-on-surface tracking-tight uppercase">
-            Meus ingressos
-          </h1>
-        </div>
+      <div style={{ maxWidth: 1100, margin: "0 auto", padding: "56px 32px 96px" }}>
+        <div className="t-eyebrow">Sua conta</div>
+        <h1
+          style={{
+            fontFamily: "var(--font-display)",
+            fontSize: "clamp(40px, 6vw, 64px)",
+            textTransform: "uppercase",
+            margin: "10px 0 40px",
+            letterSpacing: "0.02em",
+            fontWeight: 500,
+            lineHeight: 0.95,
+          }}
+        >
+          Meus ingressos
+        </h1>
 
-        {/* ── Upcoming ──────────────────────────────────────────────────── */}
-        {isLoading ? (
-          <div className="flex flex-col gap-4">
-            {Array.from({ length: 2 }).map((_, i) => <TicketSkeleton key={i} />)}
-          </div>
-        ) : upcoming.length > 0 && (
-          <section className="mb-10">
-            <h2 className="font-display font-bold text-xs uppercase tracking-widest text-on-surface/40 mb-4">
+        <div style={{ display: "grid", gap: 36 }}>
+          <div>
+            <div className="t-eyebrow" style={{ marginBottom: 16 }}>
               Próximos eventos
-            </h2>
-            <div className="flex flex-col gap-4">
-              {upcoming.map((ticket) => (
-                <TicketCard key={ticket.id} ticket={ticket} showQr />
-              ))}
             </div>
-          </section>
-        )}
-
-        {/* ── Past ──────────────────────────────────────────────────────── */}
-        {!isLoading && past.length > 0 && (
-          <section>
-            <h2 className="font-display font-bold text-xs uppercase tracking-widest text-on-surface/40 mb-4">
-              Histórico
-            </h2>
-            <div className="flex flex-col gap-4">
-              {past.map((ticket) => (
-                <TicketCard key={ticket.id} ticket={ticket} showQr={false} />
-              ))}
-            </div>
-          </section>
-        )}
-
-        {!isLoading && tickets.length === 0 && (
-          <div className="bg-surface-lowest rounded-md p-16 text-center">
-            <p className="font-display font-bold text-xl text-on-surface/20 tracking-tight uppercase">
-              Nenhum ingresso
-            </p>
-            <p className="text-sm text-on-surface/30 font-body mt-2">
-              Compre seu primeiro ingresso e ele aparecerá aqui.
-            </p>
+            {isLoading ? (
+              <div style={{ display: "grid", gap: 14 }}>
+                {Array.from({ length: 2 }).map((_, i) => (
+                  <TicketSkeleton key={i} />
+                ))}
+              </div>
+            ) : upcoming.length === 0 ? (
+              <div
+                style={{
+                  padding: 40,
+                  textAlign: "center",
+                  background: "var(--bg-1)",
+                  borderRadius: 14,
+                  border: "1px dashed var(--line)",
+                  color: "var(--fg-2)",
+                }}
+              >
+                Nenhum ingresso válido no momento.
+              </div>
+            ) : (
+              <div style={{ display: "grid", gap: 14 }}>
+                {upcoming.map((t) => (
+                  <TicketRow key={t.id} ticket={t} featured />
+                ))}
+              </div>
+            )}
           </div>
-        )}
+
+          {past.length > 0 && (
+            <div>
+              <div className="t-eyebrow" style={{ marginBottom: 16 }}>
+                Histórico
+              </div>
+              <div style={{ display: "grid", gap: 14 }}>
+                {past.map((t) => (
+                  <TicketRow key={t.id} ticket={t} />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {!isLoading && tickets.length === 0 && (
+            <div
+              style={{
+                padding: 64,
+                textAlign: "center",
+                background: "var(--bg-1)",
+                borderRadius: 14,
+                border: "1px dashed var(--line)",
+                color: "var(--fg-2)",
+              }}
+            >
+              <Icon.ticket
+                size={40}
+                style={{
+                  margin: "0 auto 16px",
+                  color: "var(--fg-3)",
+                  display: "block",
+                }}
+              />
+              Você ainda não tem ingressos.
+            </div>
+          )}
+        </div>
       </div>
     </MainLayout>
   );
 }
 
-function TicketCard({
-  ticket,
-  showQr,
-}: {
-  ticket: Ticket;
-  showQr: boolean;
-}) {
+function TicketRow({ ticket, featured }: { ticket: Ticket; featured?: boolean }) {
   const ev = ticket.event;
   const seat = ticket.seat;
+  const sportKey = getSportKey(ev?.sport) ?? "futebol";
+  const meta = SPORTS[sportKey];
+  const SportIcon = Icon[meta.icon];
   const effStatus = effectiveStatus(ticket);
-  const initialImage =
-    ev?.imageUrl && ev.imageUrl.startsWith("http")
-      ? ev.imageUrl
-      : "/placeholder-event.svg";
-  const [imgSrc, setImgSrc] = useState(initialImage);
-
-  const qrData = ticket.qrCode || "INVALIDO";
+  const isValid = effStatus === "VALID";
 
   return (
-    <div className="bg-surface-lowest rounded-md overflow-hidden flex flex-col sm:flex-row">
-      {/* Left — event image strip */}
-      <div className="relative w-full sm:w-48 h-36 sm:h-auto bg-surface-dim shrink-0">
-        <Image
-          src={imgSrc}
-          alt={ev ? `${ev.homeTeam} vs ${ev.awayTeam}` : "Ingresso"}
-          fill
-          className={`object-cover ${effStatus === "EXPIRED" ? "opacity-50 grayscale" : ""}`}
-          sizes="(max-width: 640px) 100vw, 192px"
-          onError={() => setImgSrc("/placeholder-event.svg")}
+    <Link
+      href={`/tickets/${ticket.id}`}
+      style={{
+        display: "grid",
+        gridTemplateColumns: "180px 1fr 140px",
+        background: "var(--bg-2)",
+        border: `1px solid ${featured ? "var(--brand-magenta-border)" : "var(--line)"}`,
+        borderRadius: "var(--r-4)",
+        overflow: "hidden",
+        transition: "transform .15s var(--ease), border-color .15s",
+        position: "relative",
+        textDecoration: "none",
+        color: "inherit",
+      }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.transform = "translateY(-2px)";
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.transform = "";
+      }}
+    >
+      <div
+        style={{
+          position: "relative",
+          aspectRatio: "4/3",
+          background: `linear-gradient(135deg, ${meta.soft}, var(--bg-1))`,
+        }}
+      >
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            backgroundImage: `repeating-linear-gradient(135deg, ${meta.color}24 0 2px, transparent 2px 14px)`,
+          }}
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-primary/30 to-primary/60" />
-        {ev && (
-          <div className="absolute bottom-3 left-3">
-            <Badge label={ev.league} variant="vibe" />
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            display: "grid",
+            placeItems: "center",
+            color: meta.color,
+            opacity: 0.28,
+          }}
+        >
+          <SportIcon size={80} stroke={1.3} />
+        </div>
+        {ev?.league && (
+          <div style={{ position: "absolute", bottom: 8, left: 8 }}>
+            <span className="badge badge-magenta-soft">{ev.league}</span>
           </div>
         )}
       </div>
-
-      {/* Middle — info */}
-      <div className="flex-1 p-5 flex flex-col justify-between min-w-0">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Badge
-              label={STATUS_LABELS[effStatus]}
-              variant={STATUS_VARIANTS[effStatus]}
-            />
-          </div>
-          <h3 className="font-display font-bold text-base text-on-surface tracking-tight leading-tight mt-2">
-            {ev ? (
-              <>
-                {ev.homeTeam}{" "}
-                <span className="text-on-surface/40 font-normal">vs</span>{" "}
-                {ev.awayTeam}
-              </>
-            ) : (
-              <span className="text-on-surface/40">Evento</span>
-            )}
-          </h3>
-          {ev && (
-            <p className="text-xs text-on-surface/40 font-body mt-1">
-              {formatDate(ev.startsAt)} · {ev.venueName}, {ev.venueCity}
-            </p>
+      <div
+        style={{
+          padding: "18px 22px",
+          borderLeft: "1px solid var(--line)",
+          minWidth: 0,
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            gap: 10,
+            alignItems: "center",
+            marginBottom: 10,
+            flexWrap: "wrap",
+          }}
+        >
+          {isValid && (
+            <span className="badge badge-success">
+              <Icon.check size={11} /> Válido
+            </span>
+          )}
+          {effStatus === "USED" && <span className="badge">Utilizado</span>}
+          {effStatus === "EXPIRED" && <span className="badge">Expirado</span>}
+          {effStatus === "CANCELLED" && <span className="badge badge-danger">Cancelado</span>}
+          {ev?.sport && <SportBadge sport={ev.sport} />}
+        </div>
+        <div
+          style={{
+            fontFamily: "var(--font-display)",
+            fontSize: 22,
+            textTransform: "uppercase",
+            letterSpacing: "0.02em",
+            lineHeight: 1.1,
+          }}
+        >
+          {ev ? (
+            <>
+              {ev.homeTeam}{" "}
+              <span style={{ color: "var(--fg-2)", fontSize: 14 }}>vs</span>{" "}
+              {ev.awayTeam}
+            </>
+          ) : (
+            <span style={{ color: "var(--fg-2)" }}>Evento</span>
           )}
         </div>
-
-        <div className="mt-4 flex flex-wrap gap-x-8 gap-y-1">
-          {seat && (
-            <>
-              <div>
-                <p className="text-[10px] font-body uppercase tracking-widest text-on-surface/30">
-                  Setor
-                </p>
-                <p className="text-sm font-body font-medium text-on-surface">
-                  {seat.section}
-                </p>
+        {ev && (
+          <div style={{ color: "var(--fg-1)", fontSize: 13, marginTop: 6 }}>
+            {formatDate(ev.startsAt)} · {ev.venueName}, {ev.venueCity}
+          </div>
+        )}
+        {seat && (
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(4, auto)",
+              gap: 28,
+              marginTop: 14,
+              fontSize: 12,
+            }}
+          >
+            <div>
+              <div className="t-eyebrow" style={{ fontSize: 10 }}>
+                Setor
               </div>
-              <div>
-                <p className="text-[10px] font-body uppercase tracking-widest text-on-surface/30">
-                  Fileira
-                </p>
-                <p className="text-sm font-body font-medium text-on-surface">
-                  {seat.row}
-                </p>
+              <div style={{ marginTop: 2, fontWeight: 600 }}>{seat.section}</div>
+            </div>
+            <div>
+              <div className="t-eyebrow" style={{ fontSize: 10 }}>
+                Fileira
               </div>
-              <div>
-                <p className="text-[10px] font-body uppercase tracking-widest text-on-surface/30">
-                  Assento
-                </p>
-                <p className="text-sm font-body font-medium text-on-surface">
-                  {seat.number}
-                </p>
+              <div style={{ marginTop: 2, fontWeight: 600 }}>{seat.row}</div>
+            </div>
+            <div>
+              <div className="t-eyebrow" style={{ fontSize: 10 }}>
+                Assento
               </div>
-              <div>
-                <p className="text-[10px] font-body uppercase tracking-widest text-on-surface/30">
-                  Valor
-                </p>
-                <p className="text-sm font-display font-bold text-on-surface tracking-tight">
-                  {formatCurrency(seat.priceCents)}
-                </p>
+              <div style={{ marginTop: 2, fontWeight: 600 }}>{seat.number}</div>
+            </div>
+            <div>
+              <div className="t-eyebrow" style={{ fontSize: 10 }}>
+                Valor
               </div>
-            </>
-          )}
+              <div
+                style={{
+                  marginTop: 2,
+                  fontWeight: 600,
+                  fontFamily: "var(--font-mono)",
+                }}
+              >
+                {formatCurrency(seat.priceCents)}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+      <div
+        style={{
+          borderLeft: "1px dashed var(--line)",
+          display: "grid",
+          placeItems: "center",
+          padding: 18,
+          background: "var(--bg-1)",
+        }}
+      >
+        <div style={{ textAlign: "center" }}>
+          <div
+            style={{
+              width: 72,
+              height: 72,
+              margin: "0 auto",
+              borderRadius: 8,
+              background: isValid ? "#fff" : "var(--bg-3)",
+              opacity: isValid ? 1 : 0.4,
+              display: "grid",
+              placeItems: "center",
+            }}
+          >
+            {isValid && ticket.qrCode ? (
+              <TicketQr value={ticket.qrCode} size={60} />
+            ) : (
+              <Icon.qr size={40} stroke={1.4} />
+            )}
+          </div>
+          <div
+            style={{
+              fontSize: 9,
+              color: "var(--fg-2)",
+              marginTop: 8,
+              fontFamily: "var(--font-mono)",
+              letterSpacing: "0.08em",
+              textTransform: "uppercase",
+            }}
+          >
+            Apresente na entrada
+          </div>
+          <div
+            style={{
+              fontSize: 11,
+              color: "var(--brand-magenta)",
+              marginTop: 2,
+              fontWeight: 600,
+            }}
+          >
+            Ver detalhe
+          </div>
         </div>
       </div>
-
-      {/* Right — QR code (only for truly upcoming valid tickets) */}
-      {showQr && effStatus === "VALID" && (
-        <div className="sm:border-l border-t sm:border-t-0 border-outline-variant p-5 flex flex-col items-center justify-center gap-2 shrink-0">
-          <div className="w-28 h-28 rounded-sm overflow-hidden flex items-center justify-center">
-            <TicketQr value={qrData} size={112} />
-          </div>
-          <p className="text-[10px] font-body uppercase tracking-widest text-on-surface/30 text-center">
-            Apresente na entrada
-          </p>
-          <Link
-            href={`/tickets/${ticket.id}`}
-            className="text-xs font-body text-on-surface/40 hover:text-on-surface transition-colors underline underline-offset-2 mt-1"
-          >
-            Ver detalhe
-          </Link>
-        </div>
-      )}
-
-      {/* Expired — link to detail without QR */}
-      {effStatus === "EXPIRED" && (
-        <div className="sm:border-l border-t sm:border-t-0 border-outline-variant p-5 flex items-center justify-center shrink-0">
-          <Link
-            href={`/tickets/${ticket.id}`}
-            className="text-xs font-body text-on-surface/40 hover:text-on-surface transition-colors underline underline-offset-2"
-          >
-            Ver detalhe
-          </Link>
-        </div>
-      )}
-    </div>
+    </Link>
   );
 }

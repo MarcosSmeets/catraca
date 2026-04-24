@@ -127,13 +127,34 @@ export default function TicketDetailPage({ params }: Props) {
 
   return (
     <MainLayout>
-      <div className="max-w-2xl mx-auto px-6 py-10">
-        <div className="flex items-center gap-2 mb-6 text-on-surface/40 text-xs font-body">
-          <Link href="/tickets" className="hover:text-on-surface transition-colors">
+      <div style={{ maxWidth: 880, margin: "0 auto", padding: "48px 32px 80px" }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            color: "var(--fg-2)",
+            fontSize: 12,
+            marginBottom: 32,
+            fontFamily: "var(--font-mono)",
+            letterSpacing: "0.06em",
+          }}
+        >
+          <Link
+            href="/tickets"
+            style={{ color: "inherit", textDecoration: "none" }}
+          >
             Meus ingressos
           </Link>
           <span>/</span>
-          <span className="text-on-surface/60 truncate">
+          <span
+            style={{
+              color: "var(--fg-1)",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            }}
+          >
             {ev ? `${ev.homeTeam} vs ${ev.awayTeam}` : ticket.id.slice(0, 8).toUpperCase()}
           </span>
         </div>
