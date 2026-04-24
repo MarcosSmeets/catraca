@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Oswald, Manrope, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import Providers from "./providers";
+import { BottomNav } from "@/components/features/nav/BottomNav";
 
 const oswald = Oswald({
   variable: "--font-oswald",
@@ -28,12 +29,14 @@ export const metadata: Metadata = {
   title: "Catraca — Ingressos Esportivos",
   description:
     "O marketplace de ingressos esportivos do torcedor brasileiro. Futebol, Basquete, Vôlei e mais.",
+  manifest: "/manifest.json",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
+  themeColor: "#0a0a0b",
 };
 
 export default function RootLayout({
@@ -47,7 +50,10 @@ export default function RootLayout({
       className={`${oswald.variable} ${manrope.variable} ${jetbrainsMono.variable}`}
     >
       <body>
-        <Providers>{children}</Providers>
+        <Providers>
+          {children}
+          <BottomNav />
+        </Providers>
       </body>
     </html>
   );

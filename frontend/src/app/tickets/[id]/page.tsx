@@ -16,6 +16,8 @@ import {
   useMyResaleListings,
 } from "@/lib/resale-api";
 import { toast } from "sonner";
+import { TransferModal } from "@/components/features/tickets/TransferModal";
+import { WalletButtons } from "@/components/features/tickets/WalletButtons";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -41,6 +43,7 @@ export default function TicketDetailPage({ params }: Props) {
   const cancelListing = useCancelResaleListingMutation();
 
   const [resaleOpen, setResaleOpen] = useState(false);
+  const [transferOpen, setTransferOpen] = useState(false);
   const [priceReais, setPriceReais] = useState("");
 
   const activeListing = useMemo(
@@ -291,7 +294,21 @@ export default function TicketDetailPage({ params }: Props) {
               {activeListing ? "Gerenciar anúncio" : "Anunciar na revenda"}
             </button>
           )}
+          {isValid && (
+            <button
+              className="btn btn-secondary"
+              onClick={() => setTransferOpen(true)}
+            >
+              <Icon.arrow size={16} /> Transferir
+            </button>
+          )}
         </div>
+
+        {isValid && (
+          <div style={{ maxWidth: 360, margin: "24px auto 0" }}>
+            <WalletButtons ticketId={ticketId} />
+          </div>
+        )}
 
         <div style={{ textAlign: "center", marginTop: 24 }}>
           <Link
@@ -358,6 +375,7 @@ export default function TicketDetailPage({ params }: Props) {
           </div>
         )}
       </Modal>
+      <TransferModal ticketId={ticketId} open={transferOpen} onClose={() => setTransferOpen(false)} />
     </MainLayout>
   );
 }

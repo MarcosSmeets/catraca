@@ -14,6 +14,12 @@ export interface ChangePasswordRequest {
   newPassword: string;
 }
 
+export interface UpdatePreferencesRequest {
+  favoriteTeamId?: string | null;
+  city?: string | null;
+  phone?: string | null;
+}
+
 async function fetchProfile(): Promise<User> {
   const token = useAuthStore.getState().accessToken;
   return apiFetch<User>("/me/profile", { accessToken: token });
@@ -22,6 +28,15 @@ async function fetchProfile(): Promise<User> {
 async function updateProfile(data: UpdateProfileRequest): Promise<User> {
   const token = useAuthStore.getState().accessToken;
   return apiFetch<User>("/me/profile", {
+    method: "PATCH",
+    body: JSON.stringify(data),
+    accessToken: token,
+  });
+}
+
+async function updatePreferences(data: UpdatePreferencesRequest): Promise<void> {
+  const token = useAuthStore.getState().accessToken;
+  return apiFetch<void>("/users/me/preferences", {
     method: "PATCH",
     body: JSON.stringify(data),
     accessToken: token,
@@ -57,5 +72,15 @@ export function useUpdateProfile() {
 export function useChangePassword() {
   return useMutation({
     mutationFn: changePassword,
+  });
+}
+
+export function useUpdatePreferences() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: updatePreferences,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["profile"] });
+    },
   });
 }

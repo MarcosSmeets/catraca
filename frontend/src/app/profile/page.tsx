@@ -11,6 +11,9 @@ import { PerfilDados } from "@/components/profile/PerfilDados";
 import { PerfilPedidos } from "@/components/profile/PerfilPedidos";
 import { PerfilMetodos } from "@/components/profile/PerfilMetodos";
 import { PerfilNotifs } from "@/components/profile/PerfilNotifs";
+import { PerfilDependentes } from "@/components/profile/PerfilDependentes";
+import { PerfilSeguranca } from "@/components/profile/PerfilSeguranca";
+import { PerfilPrivacidade } from "@/components/profile/PerfilPrivacidade";
 
 const MONTHS = [
   "Jan",
@@ -67,7 +70,10 @@ export default function ProfilePage() {
         {tab === "dados" && <PerfilDados paidOrders={stats.paidOrders} />}
         {tab === "pedidos" && <PerfilPedidos />}
         {tab === "metodos" && <PerfilMetodos />}
+        {tab === "dependentes" && <PerfilDependentes />}
         {tab === "notifs" && <PerfilNotifs />}
+        {tab === "seguranca" && <PerfilSeguranca />}
+        {tab === "privacidade" && <PerfilPrivacidade />}
       </div>
     </MainLayout>
   );

@@ -2,7 +2,14 @@
 
 import { Icon } from "@/components/ui/Icon";
 
-export type ProfileTab = "dados" | "pedidos" | "metodos" | "notifs";
+export type ProfileTab =
+  | "dados"
+  | "pedidos"
+  | "metodos"
+  | "dependentes"
+  | "notifs"
+  | "seguranca"
+  | "privacidade";
 
 interface TabDef {
   key: ProfileTab;
@@ -14,7 +21,10 @@ const TABS: TabDef[] = [
   { key: "dados", label: "Dados pessoais", icon: "user" },
   { key: "pedidos", label: "Pedidos", icon: "ticket" },
   { key: "metodos", label: "Pagamento", icon: "lock" },
+  { key: "dependentes", label: "Dependentes", icon: "heart" },
   { key: "notifs", label: "Notificações", icon: "spark" },
+  { key: "seguranca", label: "Segurança", icon: "shield" },
+  { key: "privacidade", label: "Privacidade", icon: "lock" },
 ];
 
 export function ProfileTabs({ active, onChange }: { active: ProfileTab; onChange: (t: ProfileTab) => void }) {

@@ -11,6 +11,7 @@ export interface RegisterRequest {
   email: string;
   password: string;
   cpf: string;
+  referralCode?: string;
 }
 
 export interface AuthResponse {
