@@ -5,6 +5,7 @@ import { useState } from "react";
 import MainLayout from "@/components/features/MainLayout";
 import EventCard from "@/components/features/EventCard";
 import SportBadge from "@/components/features/SportBadge";
+import { MatchdayHero } from "@/components/features/matchday/MatchdayHero";
 import Icon from "@/components/ui/Icon";
 import { EventCardSkeleton } from "@/components/ui/Skeleton";
 import { useDefaultOrgEvents } from "@/lib/events-api";
@@ -47,6 +48,7 @@ export default function HomePage() {
 
   return (
     <MainLayout>
+      <MatchdayHero />
       {/* ── HERO ───────────────────────────────────────────────────────── */}
       <section
         style={{
