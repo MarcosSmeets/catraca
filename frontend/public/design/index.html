@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Catraca — Projeto</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="shared/tokens.css">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  body { min-height: 100vh; display: flex; flex-direction: column; }
+  .hero {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    padding: 80px 32px;
+    background:
+      radial-gradient(900px 400px at 50% -10%, oklch(0.64 0.22 5 / 0.18), transparent 70%),
+      radial-gradient(700px 400px at 10% 100%, oklch(0.74 0.18 145 / 0.08), transparent 70%),
+      radial-gradient(700px 400px at 90% 100%, oklch(0.76 0.17 65 / 0.08), transparent 70%);
+  }
+  .wrap { max-width: 980px; width: 100%; }
+  .eyebrow-row { display: inline-flex; align-items: center; gap: 10px; color: var(--fg-2); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; margin-bottom: 20px; }
+  .eyebrow-row .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--brand-magenta); box-shadow: 0 0 10px var(--brand-magenta); }
+  h1 { font-family: var(--font-display); font-weight: 500; font-size: clamp(56px, 9vw, 120px); line-height: 0.9; letter-spacing: 0.01em; text-transform: uppercase; margin: 0; }
+  h1 em { font-style: normal; color: var(--brand-magenta); }
+  .subtitle { font-size: 18px; color: var(--fg-1); max-width: 640px; line-height: 1.5; margin: 24px 0 48px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+  @media (max-width: 720px) { h1 { font-size: 56px; } }
+  .card-link {
+    position: relative;
+    display: block;
+    padding: 32px;
+    border-radius: var(--r-4);
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    cursor: pointer;
+    text-decoration: none;
+    color: inherit;
+    transition: transform .2s var(--ease), border-color .2s var(--ease), background .2s var(--ease);
+    overflow: hidden;
+  }
+  .card-link:hover { transform: translateY(-3px); border-color: var(--brand-magenta-border); background: var(--bg-3); }
+  .card-link .k { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg-2); }
+  .card-link .t { font-family: var(--font-display); font-size: 42px; text-transform: uppercase; letter-spacing: 0.02em; margin-top: 8px; line-height: 1; }
+  .card-link .d { font-size: 14px; color: var(--fg-1); margin-top: 14px; max-width: 380px; }
+  .card-link .arrow { position: absolute; right: 22px; top: 22px; color: var(--fg-2); transition: color .2s, transform .2s; }
+  .card-link:hover .arrow { color: var(--brand-magenta); transform: translate(3px,-3px); }
+  .card-link .preview { margin-top: 28px; height: 110px; border-radius: var(--r-3); border: 1px solid var(--line); background: var(--bg-1); display: grid; place-items: center; color: var(--fg-2); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; overflow: hidden; position: relative; }
+
+  /* logo preview */
+  .lm-preview svg { width: 48px; height: 48px; }
+
+  /* decorative stripes */
+  .card-link .stripes { position: absolute; inset: 0; background-image: repeating-linear-gradient(135deg, oklch(1 0 0 / 0.02) 0 2px, transparent 2px 16px); pointer-events: none; }
+
+  footer { padding: 24px 32px; border-top: 1px solid var(--line); color: var(--fg-2); font-size: 12px; font-family: var(--font-mono); display: flex; justify-content: space-between; letter-spacing: 0.08em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+  <div class="hero">
+    <div class="wrap">
+      <div class="eyebrow-row">
+        <span class="dot"></span>
+        Catraca &middot; Design refresh &middot; v1
+      </div>
+      <h1>Ingressos<br>pra quem <em>vive</em><br>o esporte.</h1>
+      <p class="subtitle">
+        Refresh completo do Catraca — tickets para futebol, basquete, vôlei e futsal,
+        com revenda segura e ingresso digital. Um sistema de design e um protótipo
+        clicável de todas as telas principais.
+      </p>
+      <div class="cards">
+        <a class="card-link" href="design-system.html">
+          <div class="stripes"></div>
+          <div class="arrow">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+          </div>
+          <div class="k">01 &middot; Foundations</div>
+          <div class="t">Design System</div>
+          <div class="d">Tokens, tipografia, cor, logo refresh, badges por esporte, botões, cards, estados de assento.</div>
+          <div class="preview lm-preview">
+            <span style="display:flex; align-items:center; gap: 28px;">
+              <svg width="44" height="44" viewBox="0 0 32 32" fill="none">
+                <rect x="14" y="22" width="4" height="8" rx="1.5" fill="var(--fg-0)"/>
+                <circle cx="16" cy="16" r="3" fill="var(--brand-magenta)"/>
+                <rect x="15" y="4" width="2" height="9" rx="1" fill="var(--fg-0)"/>
+                <rect x="15" y="4" width="2" height="9" rx="1" fill="var(--fg-0)" transform="rotate(120 16 16)"/>
+                <rect x="15" y="4" width="2" height="9" rx="1" fill="var(--fg-0)" transform="rotate(240 16 16)"/>
+                <circle cx="16" cy="5" r="1.3" fill="var(--fg-0)"/>
+                <circle cx="6.5" cy="21.5" r="1.3" fill="var(--fg-0)"/>
+                <circle cx="25.5" cy="21.5" r="1.3" fill="var(--fg-0)"/>
+              </svg>
+              <span style="display: flex; gap: 6px;">
+                <i style="width:28px;height:28px;border-radius:50%;background:var(--brand-magenta)"></i>
+                <i style="width:28px;height:28px;border-radius:50%;background:var(--sport-futebol)"></i>
+                <i style="width:28px;height:28px;border-radius:50%;background:var(--sport-basquete)"></i>
+                <i style="width:28px;height:28px;border-radius:50%;background:var(--sport-volei)"></i>
+                <i style="width:28px;height:28px;border-radius:50%;background:var(--sport-futsal)"></i>
+              </span>
+            </span>
+          </div>
+        </a>
+        <a class="card-link" href="prototype.html">
+          <div class="stripes"></div>
+          <div class="arrow">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+          </div>
+          <div class="k">02 &middot; Screens</div>
+          <div class="t">Protótipo</div>
+          <div class="d">9 telas navegáveis: home, explorar, detalhe, mapa de assentos, carrinho, meus ingressos, ingresso QR, revenda, login.</div>
+          <div class="preview">
+            <span style="display:flex; gap: 6px;">
+              <i style="width:40px;height:64px;border-radius:6px;background:var(--bg-3);border:1px solid var(--line);display:grid;place-items:center;color:var(--brand-magenta);font-family:var(--font-display);font-size:10px">CTR</i>
+              <i style="width:40px;height:64px;border-radius:6px;background:var(--sport-futebol-soft);border:1px solid var(--line)"></i>
+              <i style="width:40px;height:64px;border-radius:6px;background:var(--sport-basquete-soft);border:1px solid var(--line)"></i>
+              <i style="width:40px;height:64px;border-radius:6px;background:var(--sport-volei-soft);border:1px solid var(--line)"></i>
+              <i style="width:40px;height:64px;border-radius:6px;background:var(--sport-futsal-soft);border:1px solid var(--line)"></i>
+              <i style="width:40px;height:64px;border-radius:6px;background:var(--bg-3);border:1px solid var(--line);display:grid;place-items:center;font-family:var(--font-mono);font-size:9px;color:var(--fg-2)">QR</i>
+            </span>
+          </div>
+        </a>
+        <a class="card-link" href="redesign.html">
+          <div class="stripes"></div>
+          <div class="arrow">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+          </div>
+          <div class="k">03 &middot; Conta &amp; admin</div>
+          <div class="t">Redesign</div>
+          <div class="d">Login e cadastro públicos, perfil, painel admin (dashboard, organizações, estádios, eventos, validação de ingresso).</div>
+          <div class="preview" style="display:flex;align-items:center;justify-content:center;gap:10px;font-family:var(--font-mono);font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:var(--fg-2)">
+            <span style="padding:8px 12px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--bg-3)">Público</span>
+            <span style="padding:8px 12px;border-radius:var(--r-pill);border:1px solid var(--brand-magenta-border);background:var(--brand-magenta-soft);color:var(--brand-magenta)">Admin</span>
+          </div>
+        </a>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <span>© 2026 Catraca &middot; Design refresh</span>
+    <span>Dark · Magenta · Multi-sport</span>
+  </footer>
+</body>
+</html>
