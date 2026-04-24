@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import Icon from "./Icon";
 
 export interface FilterSelectOption {
   value: string;
@@ -15,13 +16,7 @@ interface FilterSelectProps {
   size?: "sm" | "md";
 }
 
-export default function FilterSelect({
-  label,
-  value,
-  onChange,
-  options,
-  size = "md",
-}: FilterSelectProps) {
+export default function FilterSelect({ label, value, onChange, options, size = "md" }: FilterSelectProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const selected = options.find((o) => o.value === value);
@@ -30,9 +25,7 @@ export default function FilterSelect({
   useEffect(() => {
     if (!open) return;
     function onPointerDown(e: PointerEvent) {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
     }
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") setOpen(false);
@@ -45,61 +38,57 @@ export default function FilterSelect({
     };
   }, [open]);
 
-  const triggerPadding = size === "sm" ? "px-3 py-1.5" : "px-4 py-2.5";
-  const textSize = size === "sm" ? "text-xs" : "text-sm";
+  const height = size === "sm" ? 34 : 40;
+  const fontSize = size === "sm" ? "var(--t-sm)" : "var(--t-md)";
 
   return (
-    <div ref={rootRef} className="relative">
-      {label && (
-        <label className="block text-xs font-display font-semibold uppercase tracking-tight text-on-surface/50 mb-2">
-          {label}
-        </label>
-      )}
+    <div ref={rootRef} className="relative w-full">
+      {label ? <label className="field-label">{label}</label> : null}
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={[
-          "w-full flex items-center justify-between gap-2 bg-surface-lowest",
-          triggerPadding,
-          textSize,
-          "font-body text-on-surface rounded-sm border",
-          isActive ? "border-accent" : "border-outline-variant",
-          "focus:outline-none transition-colors duration-150 cursor-pointer",
-        ].join(" ")}
+        style={{
+          width: "100%",
+          height,
+          padding: "0 14px",
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 8,
+          background: "var(--bg-1)",
+          border: `1px solid ${isActive ? "var(--brand-magenta-border)" : "var(--line)"}`,
+          borderRadius: "var(--r-3)",
+          color: "var(--fg-0)",
+          fontSize,
+          fontFamily: "var(--font-sans)",
+          cursor: "pointer",
+          transition: "border-color var(--dur-2) var(--ease)",
+        }}
       >
-        <span className={isActive ? "font-semibold" : ""}>{selected?.label}</span>
-        <svg
-          width="12"
-          height="12"
-          viewBox="0 0 12 12"
-          fill="none"
-          className={[
-            "shrink-0 text-on-surface/50 transition-transform duration-200",
-            open ? "rotate-180" : "",
-          ].join(" ")}
-          aria-hidden="true"
-        >
-          <path
-            d="M2 4l4 4 4-4"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+        <span style={{ fontWeight: isActive ? 600 : 400 }}>{selected?.label}</span>
+        <Icon.chevronDown size={14} style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform 0.2s" }} />
       </button>
 
-      {open && (
+      {open ? (
         <ul
           role="listbox"
-          className={[
-            "absolute z-50 left-0 right-0 mt-1",
-            "bg-surface-lowest border border-outline-variant rounded-sm",
-            "shadow-[0_4px_16px_rgba(0,0,0,0.08)]",
-            "py-1 max-h-60 overflow-y-auto",
-          ].join(" ")}
+          style={{
+            position: "absolute",
+            zIndex: 50,
+            left: 0,
+            right: 0,
+            marginTop: 4,
+            background: "var(--bg-2)",
+            border: "1px solid var(--line-strong)",
+            borderRadius: "var(--r-3)",
+            padding: 4,
+            boxShadow: "var(--shadow-2)",
+            maxHeight: 260,
+            overflowY: "auto",
+            listStyle: "none",
+          }}
         >
           {options.map((opt) => {
             const isSelected = opt.value === value;
@@ -111,30 +100,33 @@ export default function FilterSelect({
                     onChange(opt.value);
                     setOpen(false);
                   }}
-                  className={[
-                    "w-full flex items-center gap-2.5",
-                    size === "sm" ? "px-3 py-1.5 text-xs" : "px-4 py-2 text-sm",
-                    "font-body text-left transition-colors duration-100",
-                    isSelected
-                      ? "text-on-surface font-semibold bg-surface"
-                      : "text-on-surface/70 hover:bg-surface hover:text-on-surface",
-                  ].join(" ")}
+                  style={{
+                    width: "100%",
+                    textAlign: "left",
+                    padding: size === "sm" ? "6px 10px" : "8px 12px",
+                    fontSize,
+                    fontFamily: "var(--font-sans)",
+                    color: isSelected ? "var(--fg-0)" : "var(--fg-1)",
+                    fontWeight: isSelected ? 600 : 400,
+                    background: isSelected ? "var(--bg-3)" : "transparent",
+                    border: 0,
+                    borderRadius: "var(--r-2)",
+                    cursor: "pointer",
+                  }}
+                  onMouseEnter={(e) => {
+                    if (!isSelected) e.currentTarget.style.background = "var(--bg-3)";
+                  }}
+                  onMouseLeave={(e) => {
+                    if (!isSelected) e.currentTarget.style.background = "transparent";
+                  }}
                 >
-                  <span
-                    className={[
-                      "shrink-0 text-[8px] leading-none",
-                      isSelected ? "opacity-100" : "opacity-0",
-                    ].join(" ")}
-                  >
-                    ■
-                  </span>
                   {opt.label}
                 </button>
               </li>
             );
           })}
         </ul>
-      )}
+      ) : null}
     </div>
   );
 }

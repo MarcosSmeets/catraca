@@ -14,7 +14,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
             retry: 1,
           },
         },
-      })
+      }),
   );
 
   return (
@@ -22,14 +22,15 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       {children}
       <Toaster
         position="bottom-right"
+        theme="dark"
         toastOptions={{
-          classNames: {
-            toast:
-              "!bg-surface-lowest !border !border-outline-variant !rounded-sm !font-body !text-sm !text-on-surface",
-            title: "!font-semibold",
-            success: "!text-on-surface",
-            error: "!text-error",
-            info: "!text-on-surface",
+          style: {
+            background: "var(--bg-2)",
+            border: "1px solid var(--line-strong)",
+            color: "var(--fg-0)",
+            borderRadius: "var(--r-3)",
+            fontFamily: "var(--font-sans)",
+            fontSize: "var(--t-sm)",
           },
         }}
       />

@@ -9,29 +9,47 @@ export default function MainLayout({ children }: MainLayoutProps) {
   return (
     <>
       <Navbar />
-      <main className="pt-16 min-h-screen bg-surface">{children}</main>
-      <footer className="bg-surface-lowest border-t border-outline-variant mt-auto">
-        <div className="max-w-7xl mx-auto px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-xs font-body text-on-surface/30">
-            © {new Date().getFullYear()} Catraca. Todos os direitos reservados.
+      <main style={{ minHeight: "100vh", background: "var(--bg-0)" }}>{children}</main>
+      <footer
+        style={{
+          borderTop: "1px solid var(--line)",
+          background: "var(--bg-0)",
+          marginTop: "auto",
+        }}
+      >
+        <div
+          className="mx-auto flex max-w-[1280px] flex-col items-center justify-between gap-4 px-6 sm:flex-row sm:px-8"
+          style={{ padding: "32px 28px" }}
+        >
+          <p
+            style={{
+              fontFamily: "var(--font-mono)",
+              fontSize: 11,
+              color: "var(--fg-3)",
+              letterSpacing: "0.08em",
+              textTransform: "uppercase",
+              margin: 0,
+            }}
+          >
+            © {new Date().getFullYear()} Catraca · Todos os direitos reservados
           </p>
-          <nav className="flex items-center gap-5" aria-label="Links legais">
-            <Link
-              href="/termos"
-              className="text-xs font-body text-on-surface/40 hover:text-on-surface transition-colors duration-150"
-            >
-              Termos de Uso
+          <nav
+            className="flex items-center gap-6"
+            aria-label="Links legais"
+            style={{
+              fontFamily: "var(--font-mono)",
+              fontSize: 11,
+              letterSpacing: "0.08em",
+              textTransform: "uppercase",
+            }}
+          >
+            <Link href="/termos" style={{ color: "var(--fg-2)" }}>
+              Termos
             </Link>
-            <Link
-              href="/privacidade"
-              className="text-xs font-body text-on-surface/40 hover:text-on-surface transition-colors duration-150"
-            >
+            <Link href="/privacidade" style={{ color: "var(--fg-2)" }}>
               Privacidade
             </Link>
-            <a
-              href="mailto:suporte@catraca.com.br"
-              className="text-xs font-body text-on-surface/40 hover:text-on-surface transition-colors duration-150"
-            >
+            <a href="mailto:suporte@catraca.com.br" style={{ color: "var(--fg-2)" }}>
               Suporte
             </a>
           </nav>
