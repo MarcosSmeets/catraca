@@ -57,13 +57,12 @@ interface AddressData {
 }
 
 function getCardElementStyle() {
-  const isDark = typeof document !== "undefined" && document.documentElement.classList.contains("dark");
   return {
     base: {
-      color: isDark ? "#e2e2e2" : "#1a1c1c",
-      fontFamily: "'Inter', system-ui, sans-serif",
+      color: "#e2e2e2",
+      fontFamily: "'Manrope', system-ui, sans-serif",
       fontSize: "14px",
-      "::placeholder": { color: isDark ? "#666" : "#999" },
+      "::placeholder": { color: "#666" },
     },
     invalid: { color: "#ef4444" },
   };
@@ -546,11 +545,19 @@ function CheckoutFormInner({
   return (
     <MainLayout>
       <div className="max-w-5xl mx-auto px-6 py-10">
-        <div className="mb-8">
-          <p className="text-xs font-body uppercase tracking-widest text-on-surface/40 mb-1">
-            Finalizar compra
-          </p>
-          <h1 className="font-display font-black text-3xl md:text-4xl text-on-surface tracking-tight uppercase">
+        <div style={{ marginBottom: 32 }}>
+          <div className="t-eyebrow">Finalizar compra</div>
+          <h1
+            style={{
+              fontFamily: "var(--font-display)",
+              fontSize: "clamp(40px, 6vw, 64px)",
+              textTransform: "uppercase",
+              margin: "10px 0 0",
+              letterSpacing: "0.02em",
+              fontWeight: 500,
+              lineHeight: 0.95,
+            }}
+          >
             Checkout
           </h1>
         </div>
