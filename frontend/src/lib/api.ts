@@ -91,9 +91,12 @@ export async function apiFetch<T>(
       // refresh failed — fall through to throw 401
     }
 
-    // Clear auth and redirect to login
+    // Only bounce to /login if there was an active session that just expired.
+    // Without prior auth, a 401 means a private endpoint was hit by mistake on a
+    // public page — surface it as an error instead of hijacking the navigation.
+    const hadSession = useAuthStore.getState().user !== null;
     useAuthStore.getState().clear();
-    if (typeof window !== "undefined") {
+    if (hadSession && typeof window !== "undefined") {
       window.location.href = `/login?redirect=${encodeURIComponent(window.location.pathname)}`;
     }
     throw new ApiError(401, "Session expired. Please log in again.");

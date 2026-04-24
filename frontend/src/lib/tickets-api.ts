@@ -41,16 +41,20 @@ async function fetchTicket(id: string): Promise<Ticket> {
 }
 
 export function useTickets() {
+  const accessToken = useAuthStore((s) => s.accessToken);
   return useQuery({
     queryKey: ["tickets"],
     queryFn: fetchTickets,
+    enabled: !!accessToken,
   });
 }
 
 export function useTicketsPage(scope: TicketScope, page: number, limit: number) {
+  const accessToken = useAuthStore((s) => s.accessToken);
   return useQuery({
     queryKey: ["tickets-page", scope, page, limit],
     queryFn: () => fetchTicketsPage(scope, page, limit),
+    enabled: !!accessToken,
   });
 }
 
