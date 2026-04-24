@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Catraca — Protótipo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="shared/tokens.css">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  body { min-height: 100vh; }
+  .proto-bar {
+    position: fixed; left: 16px; bottom: 16px; z-index: 200;
+    display: flex; gap: 6px; padding: 8px; border-radius: 999px;
+    background: oklch(0.14 0.008 300 / 0.92); backdrop-filter: blur(14px);
+    border: 1px solid var(--line-strong);
+    box-shadow: var(--shadow-3);
+    font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase;
+  }
+  .proto-bar button { padding: 6px 10px; border-radius: 999px; color: var(--fg-2); }
+  .proto-bar button.active { background: var(--brand-magenta); color: white; }
+  .proto-bar .label { padding: 6px 10px; color: var(--fg-3); }
+</style>
+</head>
+<body>
+  <div id="app"></div>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+  <script type="text/babel" src="shared/shared.jsx"></script>
+  <script type="text/babel" src="screens/screens-1.jsx"></script>
+  <script type="text/babel" src="screens/screens-2.jsx"></script>
+  <script type="text/babel" src="screens/screens-3.jsx"></script>
+  <script type="text/babel" src="screens/screens-4.jsx"></script>
+
+  <script type="text/babel">
+    const KEY = "catraca-proto-state";
+
+    function App() {
+      const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { return {}; } })();
+      const [route, setRoute] = useState(saved.route || { name: "inicio" });
+      const [cart, setCart] = useState(saved.cart || []);
+
+      useEffect(() => {
+        localStorage.setItem(KEY, JSON.stringify({ route, cart }));
+      }, [route, cart]);
+
+      // When route changes scroll to top
+      useEffect(() => { window.scrollTo({ top: 0 }); }, [route.name, route.id]);
+
+      const nav = (name, extra = {}) => setRoute({ name, ...extra });
+
+      const openEvent = (id) => nav("evento", { id });
+      const openTicket = (id) => nav("ticket", { id });
+
+      const addToCart = (seat) => {
+        const ev = EVENTS.find(e => e.id === route.id);
+        setCart(c => [...c, { ...seat, event: ev }]);
+        nav("carrinho");
+      };
+
+      const removeFromCart = (i) => setCart(c => c.filter((_, j) => j !== i));
+
+      const activeNav =
+        route.name === "inicio" ? "inicio" :
+        route.name === "explorar" || route.name === "evento" ? "explorar" :
+        route.name === "revenda" ? "revenda" :
+        route.name === "ingressos" || route.name === "ticket" ? "ingressos" :
+        "";
+
+      const showHeader = route.name !== "login";
+
+      return (
+        <>
+          {showHeader && <Header active={activeNav} onNav={(n) => {
+            if (n === "inicio") nav("inicio");
+            else if (n === "explorar") nav("explorar");
+            else if (n === "revenda") nav("revenda");
+            else if (n === "ingressos") nav("ingressos");
+          }}/>}
+
+          {route.name === "inicio" && <ScreenHome onOpenEvent={openEvent} onNav={nav}/>}
+          {route.name === "explorar" && <ScreenExplorar onOpenEvent={openEvent}/>}
+          {route.name === "evento" && <ScreenEventDetail eventId={route.id} onBack={() => nav("explorar")} onAddToCart={addToCart}/>}
+          {route.name === "carrinho" && <ScreenCart cart={cart} onRemove={removeFromCart} onCheckout={() => nav("checkout")} onNav={nav}/>}
+          {route.name === "checkout" && <ScreenCheckout cart={cart} onNav={nav} onPaid={() => { setCart([]); nav("ingressos"); }}/>}
+          {route.name === "ingressos" && <ScreenMyTickets onOpenTicket={openTicket} onNav={nav}/>}
+          {route.name === "ticket" && <ScreenTicketDetail ticketId={route.id} onBack={() => nav("ingressos")}/>}
+          {route.name === "revenda" && <ScreenResale onOpenEvent={openEvent}/>}
+          {route.name === "login" && <ScreenLogin onLogin={() => nav("inicio")}/>}
+
+          {/* Footer */}
+          {showHeader && (
+            <footer style={{ borderTop: "1px solid var(--line)", padding: "32px", textAlign: "center", color: "var(--fg-3)", fontSize: 11, fontFamily: "var(--font-mono)", letterSpacing: "0.1em", textTransform: "uppercase" }}>
+              <a href="index.html" style={{ color: "inherit", marginRight: 20 }}>← Hub</a>
+              <a href="design-system.html" style={{ color: "inherit" }}>Design System</a>
+              <div style={{ marginTop: 16 }}>© 2026 Catraca · Termos · Privacidade · Suporte</div>
+            </footer>
+          )}
+
+          {/* Screen switcher */}
+          <div className="proto-bar">
+            <span className="label">Protótipo</span>
+            {[
+              ["inicio", "Home"],
+              ["explorar", "Explorar"],
+              ["evento", "Evento"],
+              ["carrinho", "Carrinho"],
+              ["checkout", "Checkout"],
+              ["ingressos", "Ingressos"],
+              ["ticket", "QR"],
+              ["revenda", "Revenda"],
+              ["login", "Login"],
+            ].map(([k, l]) => (
+              <button key={k} className={route.name === k ? "active" : ""}
+                onClick={() => {
+                  if (k === "evento") nav("evento", { id: "flaxflu" });
+                  else if (k === "ticket") nav("ticket", { id: "tk-1" });
+                  else nav(k);
+                }}>{l}</button>
+            ))}
+          </div>
+        </>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("app")).render(<App/>);
+  </script>
+</body>
+</html>

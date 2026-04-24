@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Catraca — Roadmap v2 (pós-redesign)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="shared/tokens.css">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  body { background: var(--bg-0); }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 64px 32px 96px; }
+
+  /* crumb */
+  .crumb { font-family: var(--font-mono); font-size: 11px; color: var(--fg-2); letter-spacing: 0.12em; text-transform: uppercase; display: flex; gap: 10px; }
+  .crumb a { color: var(--fg-2); }
+  .crumb a:hover { color: var(--fg-0); }
+
+  /* hero */
+  .hero { display: grid; grid-template-columns: 1.5fr 1fr; gap: 48px; align-items: end; padding-bottom: 48px; border-bottom: 1px solid var(--line); margin-top: 40px; }
+  h1 { font-family: var(--font-display); font-weight: 500; font-size: clamp(64px, 8vw, 112px); line-height: 0.88; letter-spacing: 0.01em; text-transform: uppercase; margin: 12px 0 0; }
+  h1 em { font-style: normal; color: var(--brand-magenta); }
+  .sub { color: var(--fg-1); font-size: 16px; max-width: 540px; line-height: 1.55; margin: 0; }
+  .legend { display: grid; gap: 14px; font-family: var(--font-mono); font-size: 11px; color: var(--fg-1); letter-spacing: 0.06em; text-transform: uppercase; }
+  .legend .row { display: flex; gap: 10px; align-items: baseline; }
+  .legend .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+  /* updated status */
+  .status-bar { margin-top: 56px; padding: 28px 32px; background: linear-gradient(135deg, oklch(0.72 0.17 150 / 0.1), oklch(0.64 0.22 5 / 0.04)); border: 1px solid oklch(0.72 0.17 150 / 0.25); border-radius: var(--r-4); display: grid; grid-template-columns: auto 1fr auto; gap: 28px; align-items: center; }
+  .status-bar .badge { width: 64px; height: 64px; border-radius: 50%; background: var(--success); color: oklch(0.08 0 0); display: grid; place-items: center; flex-shrink: 0; }
+  .status-bar h3 { font-family: var(--font-display); font-size: 28px; letter-spacing: 0.02em; text-transform: uppercase; margin: 0; font-weight: 500; }
+  .status-bar p { color: var(--fg-1); font-size: 13px; line-height: 1.55; margin: 6px 0 0; max-width: 640px; }
+  .status-bar .stats { display: flex; gap: 32px; }
+  .status-bar .stat .n { font-family: var(--font-display); font-size: 40px; color: var(--success); line-height: 1; letter-spacing: 0.02em; }
+  .status-bar .stat .l { font-family: var(--font-mono); font-size: 10px; color: var(--fg-2); letter-spacing: 0.12em; text-transform: uppercase; margin-top: 6px; }
+
+  /* inventory */
+  .inventory { margin-top: 56px; }
+  .inv-head { display: flex; align-items: baseline; gap: 20px; margin-bottom: 20px; }
+  .inv-head h2 { font-family: var(--font-display); font-size: 40px; text-transform: uppercase; letter-spacing: 0.02em; margin: 0; font-weight: 500; }
+  .inv-head .muted { color: var(--fg-2); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; }
+  .have { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .have .it { padding: 14px 16px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; position: relative; }
+  .have .it .n { font-family: var(--font-mono); font-size: 10px; color: var(--fg-3); letter-spacing: 0.12em; }
+  .have .it .t { font-size: 13px; font-weight: 600; margin-top: 4px; }
+  .have .it .d { font-size: 11px; color: var(--fg-2); margin-top: 4px; line-height: 1.4; }
+  .have .it.done { border-color: oklch(0.72 0.17 150 / 0.5); background: linear-gradient(135deg, oklch(0.72 0.17 150 / 0.08), var(--bg-2)); }
+  .have .it.done .n { color: var(--success); }
+  .have .it.new { border-color: var(--brand-magenta-border); background: linear-gradient(135deg, var(--brand-magenta-soft), var(--bg-2)); }
+  .have .it.new .n { color: var(--brand-magenta); }
+  .have .it.new:after { content: "NOVO"; position: absolute; top: 10px; right: 10px; font-family: var(--font-mono); font-size: 8px; color: var(--brand-magenta); letter-spacing: 0.14em; font-weight: 700; }
+
+  /* section */
+  .section { margin-top: 80px; }
+  .section-head { display: grid; grid-template-columns: auto 1fr auto; gap: 24px; align-items: end; margin-bottom: 28px; }
+  .section-head .num { font-family: var(--font-display); font-size: 108px; line-height: 0.9; letter-spacing: 0.02em; color: var(--bg-4); margin: 0; }
+  .section-head h2 { font-family: var(--font-display); font-size: 56px; text-transform: uppercase; letter-spacing: 0.02em; font-weight: 500; margin: 0; line-height: 0.95; }
+  .section-head .desc { color: var(--fg-1); font-size: 14px; max-width: 420px; line-height: 1.55; text-align: right; }
+
+  /* pills */
+  .pill { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 10px; border-radius: 999px; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; }
+  .p-critical { background: oklch(0.66 0.21 25 / 0.14); color: oklch(0.78 0.18 25); }
+  .p-high     { background: oklch(0.78 0.16 80 / 0.14); color: var(--warn); }
+  .p-medium   { background: oklch(0.72 0.15 240 / 0.14); color: var(--info); }
+  .p-low      { background: oklch(1 0 0 / 0.05); color: var(--fg-2); }
+
+  /* grid */
+  .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
+  .card { background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--r-4); padding: 22px 24px; display: flex; flex-direction: column; position: relative; min-height: 100%; }
+  .card.span-6 { grid-column: span 6; }
+  .card.span-4 { grid-column: span 4; }
+  .card.span-3 { grid-column: span 3; }
+  .card.span-12 { grid-column: span 12; }
+  .card .idx { font-family: var(--font-mono); font-size: 10px; color: var(--fg-3); letter-spacing: 0.14em; }
+  .card h3 { font-family: var(--font-display); font-size: 24px; text-transform: uppercase; letter-spacing: 0.02em; margin: 4px 0 0; font-weight: 500; line-height: 1; }
+  .card .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .card .lede { color: var(--fg-1); font-size: 13px; line-height: 1.55; margin: 6px 0 14px; }
+  .card ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+  .card li { display: flex; gap: 10px; font-size: 12px; color: var(--fg-1); line-height: 1.5; }
+  .card li:before { content: ""; width: 4px; height: 4px; margin-top: 8px; border-radius: 50%; background: var(--brand-magenta); flex-shrink: 0; }
+  .card .ftags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .ftag { font-family: var(--font-mono); font-size: 9px; color: var(--fg-2); background: var(--bg-3); border: 1px solid var(--line); padding: 3px 8px; border-radius: 999px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .card .why { margin-top: auto; padding-top: 14px; border-top: 1px dashed var(--line); display: flex; gap: 18px; font-family: var(--font-mono); font-size: 10px; color: var(--fg-2); letter-spacing: 0.08em; text-transform: uppercase; flex-wrap: wrap; }
+  .card .why b { color: var(--fg-0); font-weight: 600; font-family: var(--font-sans); letter-spacing: 0.02em; text-transform: none; }
+  .card.now { border-color: var(--brand-magenta-border); }
+  .card.now:before { content: "PRÓXIMO"; position: absolute; top: -10px; left: 20px; padding: 2px 10px; background: var(--brand-magenta); color: white; font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.14em; border-radius: 999px; font-weight: 700; }
+
+  /* manifest */
+  .manifest { margin-top: 96px; padding: 40px; background: linear-gradient(135deg, var(--brand-magenta-soft), var(--bg-1)); border: 1px solid var(--brand-magenta-border); border-radius: var(--r-5); }
+  .manifest h2 { font-family: var(--font-display); font-size: 44px; text-transform: uppercase; letter-spacing: 0.02em; font-weight: 500; margin: 0 0 16px; }
+  .manifest p { color: var(--fg-1); font-size: 15px; line-height: 1.6; max-width: 720px; margin: 0 0 24px; }
+  .manifest .count-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+  .manifest .count { padding: 18px 20px; background: oklch(0 0 0 / 0.25); border-radius: 12px; border: 1px solid var(--line); }
+  .manifest .count .n { font-family: var(--font-display); font-size: 44px; line-height: 1; letter-spacing: 0.02em; }
+  .manifest .count .l { font-family: var(--font-mono); font-size: 10px; color: var(--fg-2); letter-spacing: 0.12em; text-transform: uppercase; margin-top: 6px; }
+
+  /* timeline */
+  .timeline { margin-top: 80px; padding: 36px; background: var(--bg-1); border: 1px solid var(--line); border-radius: var(--r-5); }
+  .timeline h2 { font-family: var(--font-display); font-size: 44px; text-transform: uppercase; letter-spacing: 0.02em; margin: 0 0 6px; font-weight: 500; }
+  .timeline .sub { color: var(--fg-2); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 32px; }
+  .tl-row { display: grid; grid-template-columns: 120px 1fr; gap: 24px; padding: 22px 0; border-top: 1px solid var(--line); align-items: start; }
+  .tl-row:first-of-type { border-top: 0; padding-top: 8px; }
+  .tl-row .when { font-family: var(--font-display); font-size: 28px; color: var(--brand-magenta); letter-spacing: 0.02em; text-transform: uppercase; line-height: 1; }
+  .tl-row .when .sm { display: block; font-family: var(--font-mono); font-size: 10px; color: var(--fg-2); letter-spacing: 0.14em; margin-top: 6px; font-weight: 400; text-transform: uppercase; }
+  .tl-items { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tl-item { padding: 10px 14px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; font-size: 12px; display: flex; align-items: center; gap: 10px; }
+  .tl-item .d { width: 6px; height: 6px; border-radius: 50%; }
+  .tl-item.cr .d { background: oklch(0.78 0.18 25); }
+  .tl-item.hi .d { background: var(--warn); }
+  .tl-item.me .d { background: var(--info); }
+  .tl-item.lo .d { background: var(--fg-3); }
+
+  .returnlink { margin-top: 56px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-2); display: flex; gap: 20px; }
+  .returnlink a { color: var(--fg-2); }
+  .returnlink a:hover { color: var(--brand-magenta); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="crumb">
+    <a href="index.html">← Hub</a><span>·</span>
+    <a href="design-system.html">Design System</a><span>·</span>
+    <a href="prototype.html">Protótipo</a><span>·</span>
+    <a href="redesign.html">Redesign</a><span>·</span>
+    <span style="color:var(--fg-0)">Roadmap v2</span>
+  </div>
+
+  <div class="hero">
+    <div>
+      <div class="t-eyebrow" style="color: var(--brand-magenta);">Produto · v1 → v2 · Atualizado</div>
+      <h1>O que ainda<br><em>falta</em> pro<br>Catraca ser real.</h1>
+      <p class="sub" style="margin-top: 28px;">
+        Com o redesign, cobrimos o lado público + painel admin.
+        Restam <b style="color:var(--fg-0)">16 frentes</b> pra fechar o ciclo: fluxos pós-compra,
+        dia-do-jogo, fidelidade, operação na portaria e o lado B do marketplace (clubes e organizadores).
+      </p>
+    </div>
+    <div class="legend">
+      <div class="row"><span class="dot" style="background:oklch(0.72 0.17 150)"></span><span>Entregue — v1 + redesign</span></div>
+      <div class="row"><span class="dot" style="background:oklch(0.78 0.18 25)"></span><span>Crítico — bloqueia receita</span></div>
+      <div class="row"><span class="dot" style="background:oklch(0.78 0.16 80)"></span><span>Alto — diferencial</span></div>
+      <div class="row"><span class="dot" style="background:oklch(0.72 0.15 240)"></span><span>Médio — retenção</span></div>
+      <div class="row"><span class="dot" style="background:oklch(0.58 0.008 300)"></span><span>Baixo — nice-to-have</span></div>
+    </div>
+  </div>
+
+  <!-- STATUS BAR -->
+  <div class="status-bar">
+    <div class="badge">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4 10-10"/></svg>
+    </div>
+    <div>
+      <h3>Redesign entregue · 16 telas novas</h3>
+      <p>Site público: Login, Criar conta, Perfil (dados / pedidos / pagamento / notificações). Painel admin: Login, Dashboard, Organizações, Estádios, Eventos, Validar Ingresso (desktop, mobile, scanner). Isso cobre <b>3 dos 5 blocos críticos</b> do roadmap anterior — avançamos muito.</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="n">09</div><div class="l">Protótipo v1</div></div>
+      <div class="stat"><div class="n">16</div><div class="l">Redesign</div></div>
+      <div class="stat"><div class="n" style="color: var(--brand-magenta);">16</div><div class="l">A fazer</div></div>
+    </div>
+  </div>
+
+  <!-- INVENTORY -->
+  <section class="inventory">
+    <div class="inv-head">
+      <h2>O que já temos</h2>
+      <span class="muted">25 telas entregues · 2 fases</span>
+    </div>
+
+    <div class="t-eyebrow" style="margin: 20px 0 10px;">Fase 1 · Marketplace (protótipo)</div>
+    <div class="have" style="margin-bottom: 20px;">
+      <div class="it done"><div class="n">01 · Home</div><div class="t">Hero + em alta</div></div>
+      <div class="it done"><div class="n">02 · Explorar</div><div class="t">Busca + filtros</div></div>
+      <div class="it done"><div class="n">03 · Evento</div><div class="t">Mapa + assentos</div></div>
+      <div class="it done"><div class="n">04 · Carrinho</div><div class="t">Timer + resumo</div></div>
+      <div class="it done"><div class="n">05 · Checkout</div><div class="t">Pagamento</div></div>
+      <div class="it done"><div class="n">06 · Ingressos</div><div class="t">Próximos + histórico</div></div>
+      <div class="it done"><div class="n">07 · QR Ticket</div><div class="t">Ingresso digital</div></div>
+      <div class="it done"><div class="n">08 · Revenda</div><div class="t">Marketplace P2P</div></div>
+      <div class="it done"><div class="n">09 · Login básico</div><div class="t">Entrada única</div></div>
+    </div>
+
+    <div class="t-eyebrow" style="margin: 20px 0 10px; color: var(--brand-magenta);">Fase 2 · Redesign (recém-entregue)</div>
+    <div class="have">
+      <div class="it new"><div class="n">10 · Login</div><div class="t">Auth split</div><div class="d">Lado claro c/ identidade + form escuro · OAuth</div></div>
+      <div class="it new"><div class="n">11 · Criar conta</div><div class="t">Cadastro com CPF</div><div class="d">Força de senha + esportes favoritos</div></div>
+      <div class="it new"><div class="n">12 · Perfil · Dados</div><div class="t">Informações + segurança</div><div class="d">Completude + 2FA + Torcedor Catraca</div></div>
+      <div class="it new"><div class="n">13 · Perfil · Pedidos</div><div class="t">Histórico de compras</div><div class="d">Filtros por status, esporte, data</div></div>
+      <div class="it new"><div class="n">14 · Perfil · Pagamento</div><div class="t">Cartões salvos + Pix</div><div class="d">Múltiplos métodos, principal</div></div>
+      <div class="it new"><div class="n">15 · Perfil · Notifs</div><div class="t">Email / push / SMS</div><div class="d">4 grupos configuráveis</div></div>
+      <div class="it new"><div class="n">16 · Admin Login</div><div class="t">Acesso restrito</div><div class="d">Estado de erro + audit msg</div></div>
+      <div class="it new"><div class="n">17 · Admin Dash</div><div class="t">KPIs + gráficos</div><div class="d">Receita, revenda, top eventos, estádios</div></div>
+      <div class="it new"><div class="n">18 · Organizações</div><div class="t">Multi-tenant</div><div class="d">Stripe Billing integrado</div></div>
+      <div class="it new"><div class="n">19 · Estádios</div><div class="t">Infraestrutura</div><div class="d">6 arenas · filtros · capacidade</div></div>
+      <div class="it new"><div class="n">20 · Eventos admin</div><div class="t">Catálogo</div><div class="d">Contadores + filtros + gerenciar</div></div>
+      <div class="it new"><div class="n">21 · Validar desktop</div><div class="t">Portaria web</div><div class="d">Form + últimas validações + taxa</div></div>
+      <div class="it new"><div class="n">22 · Validar mobile</div><div class="t">Operador com celular</div><div class="d">CTA scanner + fallback manual</div></div>
+      <div class="it new"><div class="n">23 · Scanner QR</div><div class="t">Câmera fullscreen</div><div class="d">Retículo + lanterna + háptico</div></div>
+      <div class="it new"><div class="n">24 · Shell admin</div><div class="t">Sidebar + topbar</div><div class="d">⌘K search · notificações</div></div>
+      <div class="it new"><div class="n">25 · Auth shell</div><div class="t">Design system auth</div><div class="d">Reusável p/ qualquer flow</div></div>
+    </div>
+  </section>
+
+  <!-- SECTION 1: PRÓXIMOS CRÍTICOS -->
+  <section class="section">
+    <div class="section-head">
+      <div class="num">01</div>
+      <h2>Próximos passos críticos</h2>
+      <div class="desc">Com a base pronta, estes são os 4 que desbloqueiam receita e operação imediata.</div>
+    </div>
+
+    <div class="grid">
+      <div class="card span-6 now">
+        <div class="head">
+          <div>
+            <div class="idx">01.01 · Pós-compra</div>
+            <h3>Confirmação & Pix com QR</h3>
+          </div>
+          <span class="pill p-critical">Crítico</span>
+        </div>
+        <div class="ftags"><span class="ftag">Checkout</span><span class="ftag">Pix</span><span class="ftag">Wallet</span><span class="ftag">ICS</span></div>
+        <p class="lede">Temos checkout, falta a tela de Pix (QR + copia-cola + countdown 5min + polling de status) e a celebração pós-compra com "adicionar à agenda" e wallet.</p>
+        <ul>
+          <li>QR Pix + código copia-cola + status ao vivo</li>
+          <li>Deeplink para abrir no app do banco</li>
+          <li>"Pedido confirmado" com animação + resumo</li>
+          <li>CTA: Apple/Google Wallet + .ics para agenda</li>
+          <li>Compartilhar "eu vou!" nas redes</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> % conversão checkout</span><span><b>Impacto:</b> receita</span></div>
+      </div>
+
+      <div class="card span-6 now">
+        <div class="head">
+          <div>
+            <div class="idx">01.02 · Suporte</div>
+            <h3>Reembolso & cancelamento</h3>
+          </div>
+          <span class="pill p-critical">Crítico</span>
+        </div>
+        <div class="ftags"><span class="ftag">Reembolso</span><span class="ftag">Disputas</span><span class="ftag">Extrato</span><span class="ftag">NF</span></div>
+        <p class="lede">Jogo adiado, problema no QR, chargeback — precisa de fluxo claro do lado do torcedor <b>e</b> do admin. Lá no admin já há dashboard, mas falta aba de pedidos com ações.</p>
+        <ul>
+          <li>Usuário: solicitar reembolso (motivo + evidência)</li>
+          <li>Tracking: solicitado → analisando → estornado</li>
+          <li>Admin: aba de pedidos + ações (reembolsar, cancelar, reemitir)</li>
+          <li>Extrato financeiro + nota fiscal</li>
+          <li>Reembolso automático quando evento cancelado</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> tempo médio de reembolso</span><span><b>Impacto:</b> confiança</span></div>
+      </div>
+
+      <div class="card span-6">
+        <div class="head">
+          <div>
+            <div class="idx">01.03 · Organizador</div>
+            <h3>Editor de evento (wizard)</h3>
+          </div>
+          <span class="pill p-critical">Crítico</span>
+        </div>
+        <div class="ftags"><span class="ftag">B2B</span><span class="ftag">Wizard</span><span class="ftag">Mapa de setores</span><span class="ftag">Lotes</span></div>
+        <p class="lede">A listagem de eventos já está no admin, mas o botão "Novo evento" não leva a lugar nenhum. Wizard completo com data/setores/preços/lotes/cortesias.</p>
+        <ul>
+          <li>Step 1: básico (clubes, data, estádio, esporte)</li>
+          <li>Step 2: editor visual de mapa + setores</li>
+          <li>Step 3: lotes (1º, 2º, 3º) com cronograma</li>
+          <li>Step 4: meia-entrada, códigos promocionais, cortesias</li>
+          <li>Step 5: revisão + publicar / salvar rascunho</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> eventos ativos</span><span><b>Impacto:</b> habilita oferta</span></div>
+      </div>
+
+      <div class="card span-6">
+        <div class="head">
+          <div>
+            <div class="idx">01.04 · Legal</div>
+            <h3>LGPD & segurança da conta</h3>
+          </div>
+          <span class="pill p-critical">Crítico</span>
+        </div>
+        <div class="ftags"><span class="ftag">LGPD</span><span class="ftag">2FA</span><span class="ftag">Sessões</span><span class="ftag">Dependentes</span></div>
+        <p class="lede">Perfil tem dados e 2FA flag, mas falta: central de privacidade (exportar/excluir), dependentes para meia-entrada, gestão de sessões ativas, logs de auditoria.</p>
+        <ul>
+          <li>Central de privacidade (exportar / excluir conta)</li>
+          <li>Dependentes (filhos, idosos) com documento</li>
+          <li>2FA por SMS / app autenticador (fluxo completo)</li>
+          <li>Sessões ativas + "sair de todos os dispositivos"</li>
+          <li>Termos + política aceitos com versionamento</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> compliance · tempo de exclusão</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: DIA DO JOGO -->
+  <section class="section">
+    <div class="section-head">
+      <div class="num">02</div>
+      <h2>Dia do jogo</h2>
+      <div class="desc">O momento em que o torcedor mais usa o app. É aqui que a experiência vira marca.</div>
+    </div>
+
+    <div class="grid">
+      <div class="card span-6">
+        <div class="head">
+          <div><div class="idx">02.01 · Match day</div><h3>Modo dia-do-jogo</h3></div>
+          <span class="pill p-high">Alto</span>
+        </div>
+        <div class="ftags"><span class="ftag">Countdown</span><span class="ftag">Rota</span><span class="ftag">Portão</span><span class="ftag">Clima</span></div>
+        <p class="lede">24h antes do jogo, o home vira assistente: contagem regressiva, rota, setor + portão recomendado, QR rápido na primeira tela.</p>
+        <ul>
+          <li>Contagem regressiva grande</li>
+          <li>"Apresente na catraca" — QR em 1 toque</li>
+          <li>Rota (Waze / Google Maps deeplink)</li>
+          <li>Portão recomendado + mapa da arena</li>
+          <li>Clima + status da partida</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> tempo de entrada</span><span><b>Impacto:</b> NPS</span></div>
+      </div>
+
+      <div class="card span-6">
+        <div class="head">
+          <div><div class="idx">02.02 · Transfer</div><h3>Transferir ingresso grátis</h3></div>
+          <span class="pill p-high">Alto</span>
+        </div>
+        <div class="ftags"><span class="ftag">Enviar</span><span class="ftag">Grupos</span><span class="ftag">Split</span></div>
+        <p class="lede">Comprou 4 e quer dividir com amigos. Hoje só tem revenda paga — falta transferência gratuita nominal.</p>
+        <ul>
+          <li>Enviar via link, SMS, WhatsApp, contato</li>
+          <li>Convidado aceita e cria conta se precisar</li>
+          <li>QR reemitido no nome do novo titular</li>
+          <li>Grupo: split de pagamento</li>
+          <li>Histórico de enviados / recebidos</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> transferências/mês</span><span><b>Impacto:</b> viralidade</span></div>
+      </div>
+
+      <div class="card span-6">
+        <div class="head">
+          <div><div class="idx">02.03 · Add-ons</div><h3>Serviços na arena</h3></div>
+          <span class="pill p-high">Alto</span>
+        </div>
+        <div class="ftags"><span class="ftag">Estacionamento</span><span class="ftag">F&B</span><span class="ftag">Merch</span><span class="ftag">Upgrade</span></div>
+        <p class="lede">Venda casada: vaga, lanche, camisa. Ticket médio sobe 30–50% com add-on bem feito.</p>
+        <ul>
+          <li>Estacionamento (vaga por setor)</li>
+          <li>F&B in-seat: pedido chega no assento</li>
+          <li>Loja oficial integrada</li>
+          <li>Upgrade (camarote, meet & greet)</li>
+          <li>Programa de pontos em todas as compras</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> ticket médio</span><span><b>Impacto:</b> receita +30–50%</span></div>
+      </div>
+
+      <div class="card span-6">
+        <div class="head">
+          <div><div class="idx">02.04 · Wallet</div><h3>Apple / Google Wallet</h3></div>
+          <span class="pill p-high">Alto</span>
+        </div>
+        <p class="lede">No dia, torcedor quer abrir a Wallet — não o app. Integração com .pkpass e Google Wallet, com atualização ao vivo.</p>
+        <ul>
+          <li>Botão "Add to Wallet" em pedido + QR</li>
+          <li>Push automático ao chegar na arena</li>
+          <li>Pass atualiza portão / status ao vivo</li>
+          <li>Funciona offline</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> % ingressos na Wallet</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3: FIDELIDADE -->
+  <section class="section">
+    <div class="section-head">
+      <div class="num">03</div>
+      <h2>Engajamento & fidelidade</h2>
+      <div class="desc">Transformar comprador ocasional em torcedor recorrente. Receita recorrente = LTV 5-10×.</div>
+    </div>
+
+    <div class="grid">
+      <div class="card span-6">
+        <div class="head">
+          <div><div class="idx">03.01 · Temporada</div><h3>Pacote de jogos / cadeira cativa</h3></div>
+          <span class="pill p-high">Alto</span>
+        </div>
+        <div class="ftags"><span class="ftag">Assinatura</span><span class="ftag">Cadeira cativa</span><span class="ftag">Sócio-torcedor</span></div>
+        <p class="lede">Modelo mais rentável do ticketing: pacote da temporada, cadeira cativa anual, integração com sócio-torcedor.</p>
+        <ul>
+          <li>Pacote temporada (todos os jogos em casa)</li>
+          <li>Mini-pacote (clássicos, Libertadores)</li>
+          <li>Cadeira cativa com renovação automática</li>
+          <li>Integração com sócio-torcedor existentes</li>
+          <li>Desconto por volume + 10× no cartão</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> receita recorrente</span><span><b>Impacto:</b> LTV 5–10×</span></div>
+      </div>
+
+      <div class="card span-6">
+        <div class="head">
+          <div><div class="idx">03.02 · Alertas</div><h3>Favoritos & alertas de preço</h3></div>
+          <span class="pill p-high">Alto</span>
+        </div>
+        <div class="ftags"><span class="ftag">Wishlist</span><span class="ftag">Push</span><span class="ftag">Digest</span></div>
+        <p class="lede">Perfil tem "esportes favoritos" salvos, mas falta a lógica que conecta isso a alertas reais.</p>
+        <ul>
+          <li>Favoritar evento, time, arena</li>
+          <li>"Abriu a venda para…"</li>
+          <li>Revenda abaixo do preço-alvo</li>
+          <li>Digest semanal do seu time</li>
+          <li>Inbox de notificações in-app</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> DAU · conversão push</span></div>
+      </div>
+
+      <div class="card span-4">
+        <div class="head">
+          <div><div class="idx">03.03 · Perfil</div><h3>Passaporte do torcedor</h3></div>
+          <span class="pill p-medium">Médio</span>
+        </div>
+        <p class="lede">Já mostramos "12 ingressos · 8 jogos · 4 clubes" no perfil. Falta virar mural de conquistas.</p>
+        <ul>
+          <li>Mural de jogos + arenas visitadas</li>
+          <li>Badges (5 clássicos, 10 arenas)</li>
+          <li>Resumo anual "Catraca Wrapped"</li>
+          <li>Comparar com amigos</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> compartilhamentos</span></div>
+      </div>
+
+      <div class="card span-4">
+        <div class="head">
+          <div><div class="idx">03.04 · Agenda</div><h3>Calendário do torcedor</h3></div>
+          <span class="pill p-medium">Médio</span>
+        </div>
+        <p class="lede">View de calendário com todos os jogos dos seus interesses. Sync Google Calendar / Apple.</p>
+        <ul>
+          <li>Todos os seus interesses em um mês</li>
+          <li>Sync iCal / Google Calendar</li>
+          <li>"Seu time joga essa semana"</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> retorno ao app</span></div>
+      </div>
+
+      <div class="card span-4">
+        <div class="head">
+          <div><div class="idx">03.05 · Growth</div><h3>Indique & ganhe</h3></div>
+          <span class="pill p-medium">Médio</span>
+        </div>
+        <p class="lede">Programa de indicação: crédito pra você e pro amigo. CAC orgânico nos grupos de WhatsApp.</p>
+        <ul>
+          <li>Link/código único por usuário</li>
+          <li>Dashboard de indicados + créditos</li>
+          <li>Crédito aplicado no checkout</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> CAC orgânico</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 4: ORGANIZADOR / OPS -->
+  <section class="section">
+    <div class="section-head">
+      <div class="num">04</div>
+      <h2>Lado B: organizador & operação</h2>
+      <div class="desc">Admin tem base pronta, mas faltam os fluxos profundos: criar evento, vender de verdade, operar no dia.</div>
+    </div>
+
+    <div class="grid">
+      <div class="card span-6">
+        <div class="head">
+          <div><div class="idx">04.01 · Financeiro</div><h3>Repasse do organizador</h3></div>
+          <span class="pill p-high">Alto</span>
+        </div>
+        <div class="ftags"><span class="ftag">Split</span><span class="ftag">NF</span><span class="ftag">Conciliação</span></div>
+        <p class="lede">Dashboard mostra receita, mas não existe a ponta: onde cai o dinheiro, quando, e em que conta.</p>
+        <ul>
+          <li>Split automático por evento</li>
+          <li>Calendário de repasses (D+1, D+30, evento+7)</li>
+          <li>Notas fiscais emitidas automaticamente</li>
+          <li>Extrato com conciliação por pedido</li>
+          <li>Múltiplas contas bancárias por organização</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> tempo até recebimento</span></div>
+      </div>
+
+      <div class="card span-6">
+        <div class="head">
+          <div><div class="idx">04.02 · Ops ao vivo</div><h3>Controle de portaria</h3></div>
+          <span class="pill p-high">Alto</span>
+        </div>
+        <div class="ftags"><span class="ftag">Heatmap</span><span class="ftag">Filas</span><span class="ftag">Multi-portão</span></div>
+        <p class="lede">Validar individual já existe. Falta a visão agregada — painel de controle em tempo real durante o jogo.</p>
+        <ul>
+          <li>Heatmap ao vivo por portão + setor</li>
+          <li>Média de tempo por scan</li>
+          <li>Alertas de fila / gargalo</li>
+          <li>Abrir portões extras remotamente</li>
+          <li>Timeline completa do evento</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> tempo médio de entrada</span></div>
+      </div>
+
+      <div class="card span-6">
+        <div class="head">
+          <div><div class="idx">04.03 · Segurança</div><h3>Anti-cambismo & fraude</h3></div>
+          <span class="pill p-high">Alto</span>
+        </div>
+        <div class="ftags"><span class="ftag">KYC</span><span class="ftag">Rate limit</span><span class="ftag">Teto preço</span></div>
+        <p class="lede">Cambismo é o risco #1 da categoria. Controles invisíveis que protegem torcedor e clube.</p>
+        <ul>
+          <li>Limite de ingressos por CPF por evento</li>
+          <li>Nominal + obrigatório mostrar doc</li>
+          <li>Teto de revenda (ex: até 150%)</li>
+          <li>KYC leve para vendedores</li>
+          <li>Detecção de bots + rate limit</li>
+          <li>Auditoria de tentativas suspeitas</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> revenda abusiva</span></div>
+      </div>
+
+      <div class="card span-6">
+        <div class="head">
+          <div><div class="idx">04.04 · Equipe</div><h3>Usuários & papéis (RBAC)</h3></div>
+          <span class="pill p-medium">Médio</span>
+        </div>
+        <div class="ftags"><span class="ftag">Multi-user</span><span class="ftag">Roles</span><span class="ftag">Convites</span></div>
+        <p class="lede">Hoje só existe "platform_admin". Organização real tem time: financeiro, operação, marketing, portaria.</p>
+        <ul>
+          <li>Convidar usuários por email</li>
+          <li>Papéis: owner, admin, financeiro, portaria, read-only</li>
+          <li>Escopo por organização / evento</li>
+          <li>Logs de ações por usuário</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> usuários ativos por org</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 5: COMPLEMENTARES -->
+  <section class="section">
+    <div class="section-head">
+      <div class="num">05</div>
+      <h2>Complementares</h2>
+      <div class="desc">Não bloqueiam mas completam a marca e a experiência. Ordem decrescente de prioridade.</div>
+    </div>
+
+    <div class="grid">
+      <div class="card span-4">
+        <div class="head"><div><div class="idx">05.01</div><h3>Versão mobile web / PWA</h3></div><span class="pill p-high">Alto</span></div>
+        <p class="lede">80%+ do tráfego será mobile. Todas as telas do redesign precisam de versão mobile nativa — não só responsiva.</p>
+        <ul>
+          <li>Nav inferior (home, explorar, ingressos, conta)</li>
+          <li>Seat map em fullscreen com pinch-zoom</li>
+          <li>Filtros em bottom sheet</li>
+          <li>PWA instalável + push nativo</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> retenção mobile</span></div>
+      </div>
+
+      <div class="card span-4">
+        <div class="head"><div><div class="idx">05.02</div><h3>Acessibilidade</h3></div><span class="pill p-high">Alto</span></div>
+        <p class="lede">PCD, cadeirante, acompanhante, autismo. Setor dedicado com compra simplificada.</p>
+        <ul>
+          <li>Seleção de tipo de cadeira</li>
+          <li>Setor inclusivo destacado no mapa</li>
+          <li>Acompanhante gratuito</li>
+          <li>Audiodescrição / libras em alguns eventos</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> % conversão PCD</span></div>
+      </div>
+
+      <div class="card span-4">
+        <div class="head"><div><div class="idx">05.03</div><h3>Central de ajuda</h3></div><span class="pill p-medium">Médio</span></div>
+        <p class="lede">FAQ, chat com suporte, status do pedido, disputa de revenda.</p>
+        <ul>
+          <li>Busca na base de conhecimento</li>
+          <li>Chat (humano + IA)</li>
+          <li>Tickets abertos + histórico</li>
+        </ul>
+      </div>
+
+      <div class="card span-3">
+        <div class="head"><div><div class="idx">05.04</div><h3>Página da arena</h3></div><span class="pill p-medium">Médio</span></div>
+        <p class="lede">SEO + info. Cada arena com todos os jogos, fotos 360°, como chegar.</p>
+      </div>
+
+      <div class="card span-3">
+        <div class="head"><div><div class="idx">05.05</div><h3>Página do clube</h3></div><span class="pill p-medium">Médio</span></div>
+        <p class="lede">Hub do clube: próximos jogos, pacotes, cadeira cativa, link pra loja.</p>
+      </div>
+
+      <div class="card span-3">
+        <div class="head"><div><div class="idx">05.06</div><h3>Site institucional</h3></div><span class="pill p-medium">Médio</span></div>
+        <p class="lede">Home institucional, landing B2B "vender pela Catraca", cases, imprensa, careers.</p>
+      </div>
+
+      <div class="card span-3">
+        <div class="head"><div><div class="idx">05.07</div><h3>Descoberta social</h3></div><span class="pill p-low">Baixo</span></div>
+        <p class="lede">"Quem vai?", check-in no jogo, stories pós-jogo. Social leve para engajamento.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TIMELINE -->
+  <section class="timeline">
+    <h2>Sugestão de cronograma</h2>
+    <div class="sub">Priorização por desbloqueio de receita e risco operacional</div>
+
+    <div class="tl-row">
+      <div class="when">Q2/26<span class="sm">Abr–Jun</span></div>
+      <div class="tl-items">
+        <div class="tl-item cr"><span class="d"></span>Pix com QR + confirmação</div>
+        <div class="tl-item cr"><span class="d"></span>Reembolso & cancelamento</div>
+        <div class="tl-item cr"><span class="d"></span>LGPD &amp; 2FA completos</div>
+        <div class="tl-item cr"><span class="d"></span>Editor de evento (wizard)</div>
+        <div class="tl-item hi"><span class="d"></span>Mobile web / PWA</div>
+      </div>
+    </div>
+
+    <div class="tl-row">
+      <div class="when">Q3/26<span class="sm">Jul–Set</span></div>
+      <div class="tl-items">
+        <div class="tl-item hi"><span class="d"></span>Modo dia-do-jogo</div>
+        <div class="tl-item hi"><span class="d"></span>Transferir ingresso</div>
+        <div class="tl-item hi"><span class="d"></span>Apple/Google Wallet</div>
+        <div class="tl-item hi"><span class="d"></span>Pacote de temporada</div>
+        <div class="tl-item hi"><span class="d"></span>Repasse do organizador</div>
+        <div class="tl-item hi"><span class="d"></span>Anti-cambismo &amp; fraude</div>
+      </div>
+    </div>
+
+    <div class="tl-row">
+      <div class="when">Q4/26<span class="sm">Out–Dez</span></div>
+      <div class="tl-items">
+        <div class="tl-item hi"><span class="d"></span>Favoritos &amp; alertas</div>
+        <div class="tl-item hi"><span class="d"></span>Add-ons (estacionamento + F&amp;B)</div>
+        <div class="tl-item hi"><span class="d"></span>Controle de portaria ao vivo</div>
+        <div class="tl-item hi"><span class="d"></span>Acessibilidade PCD</div>
+        <div class="tl-item me"><span class="d"></span>Usuários &amp; RBAC</div>
+      </div>
+    </div>
+
+    <div class="tl-row">
+      <div class="when">2027<span class="sm">H1</span></div>
+      <div class="tl-items">
+        <div class="tl-item me"><span class="d"></span>Passaporte do torcedor</div>
+        <div class="tl-item me"><span class="d"></span>Calendário &amp; digest</div>
+        <div class="tl-item me"><span class="d"></span>Indique &amp; ganhe</div>
+        <div class="tl-item me"><span class="d"></span>Central de ajuda</div>
+        <div class="tl-item me"><span class="d"></span>Páginas arena/clube</div>
+        <div class="tl-item me"><span class="d"></span>Site institucional</div>
+        <div class="tl-item lo"><span class="d"></span>Descoberta social</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MANIFEST -->
+  <section class="manifest">
+    <div class="t-eyebrow" style="color: var(--brand-magenta);">Resumo executivo — pós redesign</div>
+    <h2>Do esqueleto<br>à plataforma.</h2>
+    <p>
+      Com 25 telas entregues (protótipo + redesign), já temos o esqueleto público e o admin multi-tenant.
+      Para fechar o ciclo faltam <b style="color:var(--fg-0)">16 frentes</b>: 4 críticas (fecham receita e
+      compliance), 8 de alto impacto (dia-do-jogo e fidelidade), e 4 complementares.
+      O foco do Q2 são os críticos — tudo o mais pode ir em paralelo conforme time comporta.
+    </p>
+    <div class="count-row">
+      <div class="count"><div class="n" style="color: var(--success);">25</div><div class="l">Entregues</div></div>
+      <div class="count"><div class="n" style="color: oklch(0.78 0.18 25);">4</div><div class="l">Crítico</div></div>
+      <div class="count"><div class="n" style="color: var(--warn);">8</div><div class="l">Alto</div></div>
+      <div class="count"><div class="n" style="color: var(--info);">3</div><div class="l">Médio</div></div>
+      <div class="count"><div class="n" style="color: var(--fg-2);">1</div><div class="l">Baixo</div></div>
+    </div>
+  </section>
+
+  <div class="returnlink">
+    <a href="index.html">← Hub</a>
+    <a href="design-system.html">Design System</a>
+    <a href="prototype.html">Protótipo</a>
+    <a href="redesign.html">Redesign</a>
+  </div>
+</div>
+</body>
+</html>
