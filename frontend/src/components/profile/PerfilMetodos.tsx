@@ -227,28 +227,6 @@ export function PerfilMetodos() {
         </div>
       </div>
 
-      <div className="card" style={{ padding: 22, display: "flex", alignItems: "center", gap: 18 }}>
-        <div
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: 10,
-            background: "var(--success-soft)",
-            color: "var(--success)",
-            display: "grid",
-            placeItems: "center",
-            flexShrink: 0,
-          }}
-        >
-          <Icon.qr size={22} />
-        </div>
-        <div style={{ flex: 1 }}>
-          <div style={{ fontWeight: 700, fontSize: 14 }}>Pix ativado na sua conta</div>
-          <div style={{ fontSize: 12, color: "var(--fg-2)", marginTop: 2 }}>
-            Pague instantaneamente em qualquer compra. Chave: CPF cadastrado.
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

@@ -25,6 +25,24 @@ function formatCpf(raw: string) {
     .replace(/(\d{3})(\d{1,2})$/, "$1-$2");
 }
 
+function formatBirthDate(raw: string) {
+  const digits = raw.replace(/\D/g, "").slice(0, 8);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+}
+
+function birthDateToIso(display: string): string | null {
+  const m = display.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (!m) return null;
+  const [, d, mo, y] = m;
+  const iso = `${y}-${mo}-${d}`;
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return null;
+  if (parsed.getFullYear() < 1900 || parsed > new Date()) return null;
+  return iso;
+}
+
 export function PerfilDependentes() {
   const { data: dependents = [], isLoading } = useDependents();
   const create = useCreateDependent();
@@ -41,15 +59,20 @@ export function PerfilDependentes() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const cpfDigits = form.cpf.replace(/\D/g, "");
-    if (!form.name.trim() || cpfDigits.length !== 11 || !form.birthDate) {
-      toast.error("Preencha todos os campos.");
+    if (!form.name.trim() || cpfDigits.length !== 11) {
+      toast.error("Preencha nome e CPF corretamente.");
+      return;
+    }
+    const iso = birthDateToIso(form.birthDate);
+    if (!iso) {
+      toast.error("Data de nascimento inválida. Use dd/mm/aaaa.");
       return;
     }
     try {
       await create.mutateAsync({
         name: form.name.trim(),
         cpf: cpfDigits,
-        birthDate: form.birthDate,
+        birthDate: iso,
         relationship: form.relationship,
       });
       toast.success("Dependente cadastrado.");
@@ -125,10 +148,13 @@ export function PerfilDependentes() {
             <div>
               <label className="field-label">Data de nascimento</label>
               <input
-                type="date"
                 className="input"
                 value={form.birthDate}
-                onChange={(e) => setForm((f) => ({ ...f, birthDate: e.target.value }))}
+                placeholder="dd/mm/aaaa"
+                inputMode="numeric"
+                onChange={(e) => setForm((f) => ({ ...f, birthDate: formatBirthDate(e.target.value) }))}
+                style={{ fontFamily: "var(--font-mono)" }}
+                maxLength={10}
               />
             </div>
             <div>
