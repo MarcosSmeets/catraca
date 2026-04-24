@@ -170,6 +170,32 @@ type User struct {
 	StripeConnectChargesEnabled bool               `json:"stripe_connect_charges_enabled"`
 }
 
+type UserFavoriteSport struct {
+	UserID    uuid.UUID `json:"user_id"`
+	Sport     string    `json:"sport"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+type UserNotificationPref struct {
+	UserID       uuid.UUID `json:"user_id"`
+	GroupKey     string    `json:"group_key"`
+	ChannelEmail bool      `json:"channel_email"`
+	ChannelPush  bool      `json:"channel_push"`
+	ChannelSms   bool      `json:"channel_sms"`
+	UpdatedAt    time.Time `json:"updated_at"`
+}
+
+type UserPaymentMethod struct {
+	ID        uuid.UUID `json:"id"`
+	UserID    uuid.UUID `json:"user_id"`
+	Brand     string    `json:"brand"`
+	Last4     string    `json:"last4"`
+	ExpMonth  int16     `json:"exp_month"`
+	ExpYear   int16     `json:"exp_year"`
+	IsPrimary bool      `json:"is_primary"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
 type Venue struct {
 	ID             uuid.UUID          `json:"id"`
 	Name           string             `json:"name"`

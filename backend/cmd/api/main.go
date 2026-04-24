@@ -33,6 +33,7 @@ import (
 	reservationuc "github.com/marcos-smeets/catraca/backend/internal/usecase/reservation"
 	ticketuc "github.com/marcos-smeets/catraca/backend/internal/usecase/ticket"
 	useruc "github.com/marcos-smeets/catraca/backend/internal/usecase/user"
+	profileuc "github.com/marcos-smeets/catraca/backend/internal/usecase/profile"
 	resaleuc "github.com/marcos-smeets/catraca/backend/internal/usecase/resale"
 	"github.com/marcos-smeets/catraca/backend/internal/worker"
 )
@@ -78,6 +79,9 @@ func main() {
 	resaleHoldRepo := pginfra.NewResaleListingHoldRepository(pool)
 	stripeWebhookInboxRepo := pginfra.NewStripeWebhookInboxRepository(pool)
 	adminMetricsRepo := pginfra.NewAdminMetricsRepository(pool)
+	paymentMethodRepo := pginfra.NewUserPaymentMethodRepository(pool)
+	notificationPrefRepo := pginfra.NewUserNotificationPrefRepository(pool)
+	favoriteSportRepo := pginfra.NewUserFavoriteSportRepository(pool)
 
 	// --- Seed demo data (idempotent) ---
 	if cfg.AppSeed {
@@ -130,6 +134,10 @@ func main() {
 	reserveResaleHoldUC := resaleuc.NewReserveResaleListingUseCase(resaleListingRepo, resaleHoldRepo)
 	releaseResaleHoldUC := resaleuc.NewReleaseResaleListingHoldUseCase(resaleHoldRepo)
 	createResaleCheckoutUC := resaleuc.NewCreateResaleCheckoutUseCase(orderRepo, resaleListingRepo, resaleHoldRepo, paymentGateway)
+
+	paymentMethodsUC := profileuc.NewPaymentMethodsUseCase(paymentMethodRepo)
+	notificationsUC := profileuc.NewNotificationsUseCase(notificationPrefRepo)
+	favoriteSportsUC := profileuc.NewFavoriteSportsUseCase(favoriteSportRepo)
 
 	// --- Workers ---
 	stripePaymentProcessor := worker.NewStripePaymentProcessor(orderRepo, reservationRepo, seatRepo, ticketRepo, resaleListingRepo, orgRepo, seatLocker, sseHub, paymentGateway)
@@ -187,6 +195,12 @@ func main() {
 		StripeEnabled:           paymentGateway.IsConfigured(),
 		CheckoutSuccessURL:      cfg.StripeCheckoutSuccessURL,
 		CheckoutCancelURL:       cfg.StripeCheckoutCancelURL,
+	})
+
+	profileHandler := httphandler.NewProfileHandler(httphandler.ProfileDeps{
+		PaymentMethodsUC: paymentMethodsUC,
+		NotificationsUC:  notificationsUC,
+		FavoriteSportsUC: favoriteSportsUC,
 	})
 
 	// --- Router ---
@@ -292,6 +306,18 @@ func main() {
 		// Tickets
 		r.Get("/me/tickets", userHandler.ListTickets)
 		r.Get("/me/tickets/{id}", userHandler.GetTicket)
+
+		// Profile extensions: payment methods, notifications, favorite sports
+		r.Get("/me/payment-methods", profileHandler.ListPaymentMethods)
+		r.Post("/me/payment-methods", profileHandler.CreatePaymentMethod)
+		r.Delete("/me/payment-methods/{id}", profileHandler.DeletePaymentMethod)
+		r.Post("/me/payment-methods/{id}/primary", profileHandler.SetPrimaryPaymentMethod)
+
+		r.Get("/me/notifications", profileHandler.ListNotificationPrefs)
+		r.Put("/me/notifications/{group}", profileHandler.UpdateNotificationPref)
+
+		r.Get("/me/favorite-sports", profileHandler.ListFavoriteSports)
+		r.Put("/me/favorite-sports", profileHandler.UpdateFavoriteSports)
 	})
 
 	// Admin routes
