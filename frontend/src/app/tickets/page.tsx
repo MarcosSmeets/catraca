@@ -1,17 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { TicketQr } from "@/components/features/tickets/TicketQr";
 import MainLayout from "@/components/features/MainLayout";
 import SportBadge from "@/components/features/SportBadge";
 import Icon from "@/components/ui/Icon";
+import Pagination from "@/components/ui/Pagination";
 import { TicketSkeleton } from "@/components/ui/Skeleton";
 import { formatCurrency, formatDate, type Ticket } from "@/lib/mock-data";
-import { useTickets } from "@/lib/tickets-api";
+import { useTickets, useTicketsPage } from "@/lib/tickets-api";
 import { SPORTS, getSportKey } from "@/lib/sports";
+
+const HISTORY_PAGE_SIZE = 10;
 
 function effectiveStatus(ticket: Ticket): string {
   if (
@@ -42,7 +45,15 @@ function TicketsPaidToast() {
 export default function TicketsPage() {
   const { data: tickets = [], isLoading } = useTickets();
   const upcoming = tickets.filter((t) => effectiveStatus(t) === "VALID");
-  const past = tickets.filter((t) => effectiveStatus(t) !== "VALID");
+
+  const [pastPage, setPastPage] = useState(1);
+  const { data: pastData, isLoading: pastLoading } = useTicketsPage(
+    "past",
+    pastPage,
+    HISTORY_PAGE_SIZE,
+  );
+  const past = pastData?.tickets ?? [];
+  const pastTotal = pastData?.total ?? 0;
 
   return (
     <MainLayout>
@@ -98,20 +109,37 @@ export default function TicketsPage() {
             )}
           </div>
 
-          {past.length > 0 && (
+          {pastTotal > 0 && (
             <div>
               <div className="t-eyebrow" style={{ marginBottom: 16 }}>
                 Histórico
               </div>
-              <div style={{ display: "grid", gap: 14 }}>
-                {past.map((t) => (
-                  <TicketRow key={t.id} ticket={t} />
-                ))}
-              </div>
+              {pastLoading ? (
+                <div style={{ display: "grid", gap: 14 }}>
+                  {Array.from({ length: 3 }).map((_, i) => (
+                    <TicketSkeleton key={i} />
+                  ))}
+                </div>
+              ) : (
+                <div style={{ display: "grid", gap: 14 }}>
+                  {past.map((t) => (
+                    <TicketRow key={t.id} ticket={t} />
+                  ))}
+                </div>
+              )}
+              <Pagination
+                page={pastPage}
+                total={pastTotal}
+                limit={HISTORY_PAGE_SIZE}
+                onPageChange={(p) => {
+                  setPastPage(p);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+              />
             </div>
           )}
 
-          {!isLoading && tickets.length === 0 && (
+          {!isLoading && !pastLoading && tickets.length === 0 && pastTotal === 0 && (
             <div
               style={{
                 padding: 64,

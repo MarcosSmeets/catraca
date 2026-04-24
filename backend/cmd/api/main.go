@@ -123,6 +123,7 @@ func main() {
 	listOrdersUC := orderuc.NewListOrdersUseCase(orderRepo)
 
 	listTicketsUC := ticketuc.NewListTicketsUseCase(ticketRepo)
+	listTicketsPaginatedUC := ticketuc.NewListTicketsPaginatedUseCase(ticketRepo)
 	getTicketUC := ticketuc.NewGetTicketUseCase(ticketRepo)
 	scanTicketUC := ticketuc.NewScanTicketUseCase(ticketRepo)
 
@@ -191,6 +192,7 @@ func main() {
 		GetOrderUC:              getOrderUC,
 		ListOrdersUC:            listOrdersUC,
 		ListTicketsUC:           listTicketsUC,
+		ListTicketsPaginatedUC:  listTicketsPaginatedUC,
 		GetTicketUC:             getTicketUC,
 		StripeEnabled:           paymentGateway.IsConfigured(),
 		CheckoutSuccessURL:      cfg.StripeCheckoutSuccessURL,
@@ -305,6 +307,7 @@ func main() {
 
 		// Tickets
 		r.Get("/me/tickets", userHandler.ListTickets)
+		r.Get("/me/tickets/page", userHandler.ListTicketsPaginated)
 		r.Get("/me/tickets/{id}", userHandler.GetTicket)
 
 		// Profile extensions: payment methods, notifications, favorite sports
