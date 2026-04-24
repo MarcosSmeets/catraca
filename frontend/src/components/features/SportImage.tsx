@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import Icon from "@/components/ui/Icon";
-import { SPORTS, type SportKey } from "@/lib/sports";
+import { SPORTS, getSportKey, type SportKey } from "@/lib/sports";
 
 interface SportImageProps {
-  sport?: SportKey;
+  sport?: SportKey | string;
   label?: string;
   aspect?: string;
   radius?: number;
@@ -19,7 +19,8 @@ export default function SportImage({
   children,
   className,
 }: SportImageProps) {
-  const meta = SPORTS[sport];
+  const key = getSportKey(sport) ?? "futebol";
+  const meta = SPORTS[key];
   const color = meta?.color ?? "var(--brand-magenta)";
   const soft = meta?.soft ?? "var(--bg-3)";
   const SportIcon = meta ? Icon[meta.icon] : null;

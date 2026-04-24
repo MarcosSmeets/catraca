@@ -41,14 +41,14 @@ function priceTier(cents: number, sport?: string): "budget" | "mid" | "premium" 
 }
 
 const TIER_FILL: Record<string, string> = {
-  budget: "#22c55e",
-  mid: "#eab308",
-  premium: "#f97316",
+  budget: "var(--seat-available)",
+  mid: "var(--seat-available)",
+  premium: "var(--seat-premium)",
 };
 const TIER_FILL_HOVER: Record<string, string> = {
-  budget: "#16a34a",
-  mid: "#ca8a04",
-  premium: "#ea580c",
+  budget: "var(--seat-available)",
+  mid: "var(--seat-available)",
+  premium: "var(--seat-premium)",
 };
 const TIER_LABEL: Record<string, string> = {
   budget: "Melhor custo",
@@ -287,8 +287,8 @@ export default function StadiumMap({
               const price = info?.minPriceCents ?? 0;
               const tier = price > 0 ? priceTier(price, sport) : "budget";
               const isSoldOut = available === 0;
-              const fill = isSoldOut ? "#d1d5db" : TIER_FILL[tier];
-              const hoverFill = isSoldOut ? "#d1d5db" : TIER_FILL_HOVER[tier];
+              const fill = isSoldOut ? "var(--seat-unavailable)" : TIER_FILL[tier];
+              const hoverFill = isSoldOut ? "var(--seat-unavailable)" : TIER_FILL_HOVER[tier];
               const isHovered = hoverCard?.section === name;
               const labelFontSize = shape.labelFontSize ?? 10;
               const displayName = name.length > 18 ? `${name.slice(0, 17)}…` : name;
@@ -374,7 +374,7 @@ export default function StadiumMap({
                       cx={shape.labelX + 32}
                       cy={shape.labelY - 12}
                       r={4}
-                      fill="#4ade80"
+                      fill="var(--seat-available)"
                       className="pointer-events-none"
                       opacity={0.9}
                       transform={
@@ -435,15 +435,15 @@ export default function StadiumMap({
 function FootballPitchSVG() {
   return (
     <>
-      <rect x="128" y="132" width="304" height="216" fill="#166534" rx="3" />
-      <rect x="128" y="132" width="304" height="216" fill="none" stroke="#15803d" strokeWidth="1.5" rx="3" />
-      <line x1="128" y1="240" x2="432" y2="240" stroke="#15803d" strokeWidth="1.5" />
-      <circle cx="280" cy="240" r="34" fill="none" stroke="#15803d" strokeWidth="1.5" />
-      <circle cx="280" cy="240" r="3" fill="#15803d" />
-      <rect x="182" y="132" width="196" height="46" fill="none" stroke="#15803d" strokeWidth="1.5" />
-      <rect x="182" y="302" width="196" height="46" fill="none" stroke="#15803d" strokeWidth="1.5" />
-      <rect x="230" y="132" width="100" height="20" fill="none" stroke="#15803d" strokeWidth="1.5" />
-      <rect x="230" y="328" width="100" height="20" fill="none" stroke="#15803d" strokeWidth="1.5" />
+      <rect x="128" y="132" width="304" height="216" fill="oklch(0.42 0.1 145)" rx="3" />
+      <rect x="128" y="132" width="304" height="216" fill="none" stroke="oklch(0.6 0.1 145)" strokeWidth="1.5" rx="3" />
+      <line x1="128" y1="240" x2="432" y2="240" stroke="oklch(0.6 0.1 145)" strokeWidth="1.5" />
+      <circle cx="280" cy="240" r="34" fill="none" stroke="oklch(0.6 0.1 145)" strokeWidth="1.5" />
+      <circle cx="280" cy="240" r="3" fill="oklch(0.6 0.1 145)" />
+      <rect x="182" y="132" width="196" height="46" fill="none" stroke="oklch(0.6 0.1 145)" strokeWidth="1.5" />
+      <rect x="182" y="302" width="196" height="46" fill="none" stroke="oklch(0.6 0.1 145)" strokeWidth="1.5" />
+      <rect x="230" y="132" width="100" height="20" fill="none" stroke="oklch(0.6 0.1 145)" strokeWidth="1.5" />
+      <rect x="230" y="328" width="100" height="20" fill="none" stroke="oklch(0.6 0.1 145)" strokeWidth="1.5" />
       <text x="280" y="244" textAnchor="middle" fill="rgba(255,255,255,0.25)" fontSize="9" fontWeight="700" letterSpacing="3" fontFamily="inherit">
         CAMPO
       </text>
@@ -949,7 +949,7 @@ function SeatGrid({
       {/* Legend */}
       <div className="flex flex-wrap gap-4" role="list" aria-label="Legenda">
         {[
-          { color: "#22c55e", label: "Disponível" },
+          { color: "var(--seat-available)", label: "Disponível" },
           { isPrimary: true, label: "Selecionado" },
           { color: "#9ca3af", label: "Indisponível" },
         ].map((item) => (
@@ -1025,10 +1025,10 @@ function SeatButton({
         aria-pressed={isSelected}
         style={
           isSelected
-            ? undefined
+            ? { background: "transparent" }
             : isAvailable
-            ? { background: "#22c55e" }
-            : { background: "#d1d5db", opacity: isReserved ? 0.6 : 0.4 }
+            ? { background: "transparent" }
+            : { background: "transparent", opacity: isReserved ? 0.6 : 0.4 }
         }
         className={[
           // Larger invisible tap area for touch accessibility
@@ -1042,19 +1042,17 @@ function SeatButton({
       >
         {/* Visual dot */}
         <span
-          style={
-            isSelected
-              ? undefined
+          style={{
+            background: isSelected
+              ? "var(--seat-selected)"
               : isAvailable
-              ? { background: "#22c55e" }
-              : { background: "#d1d5db", opacity: isReserved ? 0.6 : 0.4 }
-          }
-          className={[
-            "block w-4 h-4 rounded-full transition-all duration-100",
-            isSelected ? "bg-accent scale-125 shadow-sm shadow-accent/40" : "",
-          ]
-            .filter(Boolean)
-            .join(" ")}
+              ? "var(--seat-available)"
+              : "var(--seat-unavailable)",
+            opacity: !isAvailable && !isSelected ? (isReserved ? 0.6 : 0.4) : 1,
+            transform: isSelected ? "scale(1.25)" : undefined,
+            boxShadow: isSelected ? "0 0 0 2px oklch(1 0 0 / 0.4) inset" : undefined,
+          }}
+          className="block w-4 h-4 rounded-full transition-all duration-100"
         />
       </button>
       {/* Per-seat price tooltip on hover */}
