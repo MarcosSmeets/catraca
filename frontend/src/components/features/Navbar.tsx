@@ -11,6 +11,7 @@ import Icon from "@/components/ui/Icon";
 const navLinks = [
   { href: "/", label: "Início" },
   { href: "/search", label: "Explorar" },
+  { href: "/packages", label: "Cadeira cativa" },
   { href: "/revenda", label: "Revenda" },
   { href: "/tickets", label: "Meus Ingressos" },
 ] as const;

@@ -562,38 +562,66 @@ function CheckoutFormInner({
           </h1>
         </div>
 
-        <div className="flex items-center gap-3 mb-10">
-          {(["payment", "confirm"] as const).map((s, idx) => {
-            const isActive = step === s;
-            const isDone = (step === "confirm" && s === "payment") || false;
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 14,
+            marginBottom: 40,
+            padding: 18,
+            background: "var(--bg-2)",
+            border: "1px solid var(--line)",
+            borderRadius: 14,
+          }}
+        >
+          {(["cart", "payment", "confirm"] as const).map((s, idx, arr) => {
+            const currentIdx = step === "payment" ? 1 : 2;
+            const isActive = (s === "payment" && step === "payment") || (s === "confirm" && step === "confirm");
+            const isDone = idx < currentIdx;
+            const label = s === "cart" ? "Carrinho" : s === "payment" ? "Pagamento" : "Confirmação";
             return (
-              <div key={s} className="flex items-center gap-3">
-                <div className="flex items-center gap-2">
+              <div key={s} style={{ display: "flex", alignItems: "center", gap: 14, flex: idx === arr.length - 1 ? "0" : "1" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                   <div
-                    className={[
-                      "w-6 h-6 rounded-sm flex items-center justify-center text-xs font-display font-bold transition-colors duration-200",
-                      isDone || isActive
-                        ? "bg-accent text-on-accent"
-                        : "bg-surface-dim text-on-surface/30",
-                    ]
-                      .filter(Boolean)
-                      .join(" ")}
                     aria-current={isActive ? "step" : undefined}
+                    style={{
+                      width: 28,
+                      height: 28,
+                      borderRadius: "50%",
+                      display: "grid",
+                      placeItems: "center",
+                      fontFamily: "var(--font-display)",
+                      fontSize: 13,
+                      fontWeight: 600,
+                      background: isDone || isActive ? "var(--brand-magenta)" : "var(--bg-3)",
+                      color: isDone || isActive ? "white" : "var(--fg-3)",
+                      transition: "background 0.2s",
+                    }}
                   >
                     {isDone ? "✓" : idx + 1}
                   </div>
                   <span
-                    className={[
-                      "text-xs font-display font-semibold uppercase tracking-tight",
-                      isActive ? "text-on-surface" : "text-on-surface/30",
-                    ]
-                      .filter(Boolean)
-                      .join(" ")}
+                    style={{
+                      fontFamily: "var(--font-mono)",
+                      fontSize: 11,
+                      letterSpacing: "0.08em",
+                      textTransform: "uppercase",
+                      color: isActive ? "var(--fg-0)" : isDone ? "var(--fg-1)" : "var(--fg-3)",
+                      fontWeight: 600,
+                    }}
                   >
-                    {s === "payment" ? "Pagamento" : "Confirmação"}
+                    {label}
                   </span>
                 </div>
-                {idx < 1 && <div className="w-8 h-px bg-outline-variant" />}
+                {idx < arr.length - 1 && (
+                  <div
+                    style={{
+                      flex: 1,
+                      height: 2,
+                      background: isDone ? "var(--brand-magenta)" : "var(--line)",
+                    }}
+                  />
+                )}
               </div>
             );
           })}
@@ -602,7 +630,7 @@ function CheckoutFormInner({
         <div className="flex flex-col lg:flex-row gap-8">
           <div className="flex-1 min-w-0">
             <div className="flex flex-col gap-8" style={{ display: step === "payment" ? undefined : "none" }}>
-                <section className="bg-surface-lowest rounded-md p-6">
+                <section className="catraca-section">
                   <h2 className="font-display font-bold text-sm uppercase tracking-tight text-on-surface mb-5">
                     Dados do comprador
                   </h2>
@@ -644,7 +672,7 @@ function CheckoutFormInner({
                   </div>
                 </section>
 
-                <section className="bg-surface-lowest rounded-md p-6">
+                <section className="catraca-section">
                   <h2 className="font-display font-bold text-sm uppercase tracking-tight text-on-surface mb-5">
                     Endereço de cobrança
                   </h2>
@@ -686,7 +714,7 @@ function CheckoutFormInner({
                   </div>
                 </section>
 
-                <section className="bg-surface-lowest rounded-md p-6">
+                <section className="catraca-section">
                   <h2 className="font-display font-bold text-sm uppercase tracking-tight text-on-surface mb-5">
                     Forma de pagamento
                   </h2>
@@ -820,7 +848,7 @@ function CheckoutFormInner({
               </div>
 
             <div className="flex flex-col gap-6" style={{ display: step === "confirm" ? undefined : "none" }}>
-                <section className="bg-surface-lowest rounded-md p-6">
+                <section className="catraca-section">
                   <h2 className="font-display font-bold text-sm uppercase tracking-tight text-on-surface mb-4">
                     Revisão do pedido
                   </h2>
@@ -871,7 +899,7 @@ function CheckoutFormInner({
           </div>
 
           <aside className="w-full lg:w-72 shrink-0">
-            <div className="bg-surface-lowest rounded-md p-6 sticky top-20">
+            <div className="catraca-section sticky top-20">
               <h3 className="font-display font-bold text-xs uppercase tracking-tight text-on-surface/50 mb-4">
                 Pedido
               </h3>

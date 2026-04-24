@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import MainLayout from "@/components/features/MainLayout";
+import SportBadge from "@/components/features/SportBadge";
+import { TicketQr } from "@/components/features/tickets/TicketQr";
 import Button from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { apiFetch } from "@/lib/api";
@@ -13,6 +15,7 @@ import { useTickets } from "@/lib/tickets-api";
 import { downloadIcs } from "@/lib/ics";
 import { share } from "@/lib/share";
 import { formatCurrency, formatDate, type Order } from "@/lib/mock-data";
+import { getSportKey } from "@/lib/sports";
 
 type Phase = "loading" | "paid" | "timeout" | "missing";
 
@@ -28,6 +31,8 @@ export default function CheckoutSuccessPage() {
   );
   const firstTicket = orderTickets[0];
   const event = firstTicket?.event;
+  const sportKey = event ? getSportKey(event.sport) : undefined;
+  const [qrIndex, setQrIndex] = useState(0);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -80,14 +85,21 @@ export default function CheckoutSuccessPage() {
     toast.success("Arquivo .ics baixado.");
   }
 
-  async function handleShare() {
+  async function handleShare(channel?: string) {
     if (!event) return;
     const url = typeof window !== "undefined" ? window.location.origin : "";
-    const result = await share({
-      title: "Eu vou!",
-      text: `Comprei ingresso pra ${event.homeTeam} × ${event.awayTeam} na Catraca.`,
-      url,
-    });
+    const text = `Comprei ingresso pra ${event.homeTeam} × ${event.awayTeam} na Catraca.`;
+
+    if (channel === "copy") {
+      await navigator.clipboard.writeText(`${text} ${url}`);
+      toast.success("Link copiado.");
+      return;
+    }
+    if (channel === "whatsapp") {
+      window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, "_blank");
+      return;
+    }
+    const result = await share({ title: "Eu vou!", text, url });
     if (result === "copied") toast.success("Link copiado.");
     else if (result === "shared") toast.success("Compartilhado.");
     else toast.error("Não foi possível compartilhar.");
@@ -100,12 +112,8 @@ export default function CheckoutSuccessPage() {
           <h1 className="font-display font-black text-2xl uppercase tracking-tight text-on-surface mb-4">
             Nenhum pedido em andamento
           </h1>
-          <p className="text-sm font-body text-on-surface/50 mb-8">
-            Abra esta página após concluir o pagamento, ou acesse seus pedidos no perfil.
-          </p>
           <div className="flex flex-col gap-3">
             <Button fullWidth onClick={() => router.push("/tickets")}>Meus ingressos</Button>
-            <Button fullWidth variant="secondary" onClick={() => router.push("/profile")}>Meus pedidos</Button>
           </div>
         </div>
       </MainLayout>
@@ -135,20 +143,34 @@ export default function CheckoutSuccessPage() {
           <h1 className="font-display font-black text-2xl uppercase tracking-tight text-on-surface mb-4">
             Ainda processando
           </h1>
-          <p className="text-sm font-body text-on-surface/50 mb-8">
-            O pagamento pode levar um pouco mais. Acompanhe em &quot;Meus pedidos&quot;.
-          </p>
-          <div className="flex flex-col gap-3">
-            <Button fullWidth onClick={() => router.push("/tickets")}>Meus ingressos</Button>
-          </div>
+          <Button fullWidth onClick={() => router.push("/tickets")}>Meus ingressos</Button>
         </div>
       </MainLayout>
     );
   }
 
+  const currentTicket = orderTickets[qrIndex] ?? firstTicket;
+  const orderRef = `CTR-${order.id.slice(-8).toUpperCase()}`;
+  const sportSoft =
+    sportKey === "futebol"
+      ? "var(--sport-futebol-soft)"
+      : sportKey === "basquete"
+        ? "var(--sport-basquete-soft)"
+        : sportKey === "volei"
+          ? "var(--sport-volei-soft)"
+          : "var(--brand-magenta-soft)";
+  const sportColor =
+    sportKey === "futebol"
+      ? "var(--sport-futebol)"
+      : sportKey === "basquete"
+        ? "var(--sport-basquete)"
+        : sportKey === "volei"
+          ? "var(--sport-volei)"
+          : "var(--brand-magenta)";
+
   return (
     <MainLayout>
-      <div style={{ maxWidth: 980, margin: "0 auto", padding: "48px 24px 96px" }}>
+      <div style={{ maxWidth: 1100, margin: "0 auto", padding: "48px 24px 96px" }}>
         {/* Hero */}
         <div
           style={{
@@ -187,12 +209,13 @@ export default function CheckoutSuccessPage() {
             </div>
             <div>
               <div className="t-eyebrow" style={{ color: "var(--success)" }}>
-                Pagamento confirmado
+                Pagamento confirmado ·{" "}
+                {new Date(order.createdAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
               </div>
               <h1
                 style={{
                   fontFamily: "var(--font-display)",
-                  fontSize: "clamp(36px, 6vw, 64px)",
+                  fontSize: "clamp(40px, 6vw, 68px)",
                   textTransform: "uppercase",
                   margin: "6px 0 6px",
                   letterSpacing: "0.02em",
@@ -200,146 +223,517 @@ export default function CheckoutSuccessPage() {
                   lineHeight: 0.9,
                 }}
               >
-                Pedido confirmado
+                Você vai pro{" "}
+                <span style={{ color: "var(--brand-magenta)" }}>
+                  {event?.venueName ?? "jogo"}
+                </span>
+                .
               </h1>
               <p style={{ color: "var(--fg-1)", fontSize: 15, margin: 0 }}>
                 {orderTickets.length}{" "}
-                {orderTickets.length === 1 ? "ingresso emitido" : "ingressos emitidos"} · Pedido{" "}
-                <b style={{ fontFamily: "var(--font-mono)", color: "var(--fg-0)" }}>
-                  #{order.id.slice(-8).toUpperCase()}
-                </b>
+                {orderTickets.length === 1 ? "ingresso emitido" : "ingressos emitidos"}. Pedido{" "}
+                <b style={{ fontFamily: "var(--font-mono)", color: "var(--fg-0)" }}>{orderRef}</b>.
               </p>
             </div>
           </div>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 340px", gap: 24 }}>
-          {/* Ticket preview */}
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 380px", gap: 24 }}>
           <div>
+            {/* Ticket card */}
             {event && (
               <div
                 style={{
-                  padding: 24,
                   background: "var(--bg-2)",
                   border: "1px solid var(--line)",
                   borderRadius: 14,
+                  overflow: "hidden",
                   marginBottom: 20,
                 }}
               >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16 }}>
-                  <div>
-                    <div className="t-eyebrow" style={{ color: "var(--fg-2)" }}>
-                      {event.league}
-                    </div>
-                    <h2
+                <div
+                  style={{
+                    padding: "22px 26px",
+                    background: `linear-gradient(90deg, ${sportSoft}, var(--bg-2))`,
+                    borderBottom: "1px dashed var(--line)",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 14,
+                  }}
+                >
+                  <span
+                    style={{ width: 4, height: 40, borderRadius: 2, background: sportColor }}
+                  />
+                  <div style={{ flex: 1 }}>
+                    {sportKey && <SportBadge sport={sportKey} />}
+                    <div
                       style={{
                         fontFamily: "var(--font-display)",
-                        fontSize: 28,
+                        fontSize: 26,
                         textTransform: "uppercase",
                         letterSpacing: "0.02em",
-                        fontWeight: 500,
-                        margin: "6px 0 8px",
+                        marginTop: 6,
                         lineHeight: 1,
                       }}
                     >
                       {event.homeTeam} × {event.awayTeam}
-                    </h2>
-                    <div style={{ color: "var(--fg-1)", fontSize: 13 }}>
-                      {event.venueName}, {event.venueCity} · {formatDate(event.startsAt)}
+                    </div>
+                    <div
+                      style={{
+                        fontSize: 12,
+                        color: "var(--fg-2)",
+                        marginTop: 4,
+                        fontFamily: "var(--font-mono)",
+                      }}
+                    >
+                      {event.league}
+                    </div>
+                  </div>
+                  <div style={{ textAlign: "right" }}>
+                    <div
+                      style={{
+                        fontFamily: "var(--font-display)",
+                        fontSize: 34,
+                        color: "var(--brand-magenta)",
+                        letterSpacing: "0.02em",
+                        lineHeight: 1,
+                      }}
+                    >
+                      {new Date(event.startsAt).toLocaleDateString("pt-BR", {
+                        day: "2-digit",
+                        month: "2-digit",
+                      })}
+                    </div>
+                    <div
+                      style={{
+                        fontSize: 11,
+                        color: "var(--fg-2)",
+                        fontFamily: "var(--font-mono)",
+                        marginTop: 4,
+                      }}
+                    >
+                      {formatDate(event.startsAt).split(",")[0]}
                     </div>
                   </div>
                 </div>
 
                 <div
                   style={{
-                    marginTop: 20,
-                    paddingTop: 16,
-                    borderTop: "1px dashed var(--line)",
+                    padding: "20px 26px",
                     display: "grid",
-                    gap: 8,
+                    gridTemplateColumns: "repeat(4, 1fr)",
+                    gap: 20,
                   }}
                 >
-                  {orderTickets.map((t) => (
-                    <div
-                      key={t.id}
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        fontSize: 13,
-                      }}
-                    >
-                      <span style={{ color: "var(--fg-1)" }}>
-                        Setor <b style={{ color: "var(--fg-0)" }}>{t.seat?.section ?? "—"}</b>
-                        {t.seat?.row && t.seat?.number ? (
-                          <>
-                            {" "}
-                            · Fila {t.seat.row}, Assento {t.seat.number}
-                          </>
-                        ) : null}
-                      </span>
-                      <span style={{ fontFamily: "var(--font-mono)", color: "var(--fg-0)" }}>
-                        {t.seat ? formatCurrency(t.seat.priceCents) : ""}
-                      </span>
-                    </div>
-                  ))}
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      marginTop: 8,
-                      paddingTop: 8,
-                      borderTop: "1px solid var(--line)",
-                    }}
-                  >
-                    <span style={{ fontWeight: 600, fontSize: 14 }}>Total</span>
-                    <span style={{ fontWeight: 700, fontSize: 14, fontFamily: "var(--font-mono)" }}>
-                      {formatCurrency(order.totalCents)}
-                    </span>
-                  </div>
+                  <Field
+                    k="Arena"
+                    v={event.venueName}
+                    s={`${event.venueCity}`}
+                    accent
+                  />
+                  <Field
+                    k="Setor"
+                    v={firstTicket?.seat?.section ?? "—"}
+                    s={
+                      firstTicket?.seat
+                        ? `Fila ${firstTicket.seat.row} · Assento ${firstTicket.seat.number}${orderTickets.length > 1 ? ` (+${orderTickets.length - 1})` : ""}`
+                        : ""
+                    }
+                  />
+                  <Field k="Portões" v="Abrem 2h antes" s="Chegue cedo" accent />
+                  <Field k="Pedido" v={orderRef} s={`${formatCurrency(order.totalCents)} · Cartão`} />
                 </div>
               </div>
             )}
 
-            <Link
-              href="/tickets"
-              className="btn btn-primary btn-lg"
-              style={{ width: "100%", justifyContent: "center" }}
-            >
-              Ver meus ingressos <Icon.arrow size={16} />
-            </Link>
+            {/* Add to wallet / calendar */}
+            <Section title="Adicione onde você preferir">
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12 }}>
+                <WalletTile
+                  label="Apple Wallet"
+                  sub="Abre automático ao chegar na arena"
+                  bg="white"
+                  fg="oklch(0.1 0 0)"
+                  onClick={() =>
+                    window.open(`/api/tickets/${firstTicket?.id}/apple-pass`, "_blank")
+                  }
+                  icon={
+                    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
+                      <path
+                        fill="currentColor"
+                        d="M17.05 12.04c.02 2.97 2.59 3.96 2.62 3.97-.02.07-.41 1.39-1.35 2.75-.81 1.17-1.64 2.33-2.96 2.35-1.3.03-1.71-.77-3.19-.77-1.48 0-1.94.74-3.17.8-1.27.05-2.24-1.26-3.05-2.43-1.67-2.4-2.94-6.79-1.23-9.75.85-1.47 2.37-2.4 4.02-2.42 1.25-.03 2.43.84 3.19.84.76 0 2.2-1.04 3.7-.89.63.03 2.4.25 3.54 1.92-.09.06-2.11 1.23-2.12 3.63ZM14.59 5.09c.7-.85 1.16-2.03 1.03-3.21-1 .04-2.21.66-2.93 1.51-.65.75-1.21 1.95-1.06 3.1 1.11.09 2.25-.56 2.96-1.4Z"
+                      />
+                    </svg>
+                  }
+                />
+                <WalletTile
+                  label="Google Wallet"
+                  sub="Sincroniza com seu telefone Android"
+                  bg="var(--info)"
+                  fg="white"
+                  onClick={() =>
+                    window.open(`/api/tickets/${firstTicket?.id}/google-pass`, "_blank")
+                  }
+                  icon={
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M21 8H3a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2zM3 8l9 6 9-6" />
+                    </svg>
+                  }
+                />
+                <WalletTile
+                  label="Adicionar à agenda"
+                  sub="Lembrete 24h e 1h antes"
+                  bg="var(--bg-3)"
+                  fg="var(--fg-0)"
+                  onClick={handleAddToCalendar}
+                  icon={<Icon.calendar size={22} />}
+                />
+              </div>
+            </Section>
+
+            {/* Share */}
+            <Section title="Compartilhe que você vai">
+              <div
+                style={{
+                  padding: 22,
+                  background: "var(--bg-2)",
+                  border: "1px solid var(--line)",
+                  borderRadius: 14,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 18,
+                  flexWrap: "wrap",
+                }}
+              >
+                <div
+                  style={{
+                    width: 56,
+                    height: 56,
+                    borderRadius: 12,
+                    background: "var(--brand-magenta-soft)",
+                    color: "var(--brand-magenta)",
+                    display: "grid",
+                    placeItems: "center",
+                    flexShrink: 0,
+                  }}
+                >
+                  <Icon.share size={26} />
+                </div>
+                <div style={{ flex: "1 1 220px" }}>
+                  <div
+                    style={{
+                      fontFamily: "var(--font-display)",
+                      fontSize: 20,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.02em",
+                    }}
+                  >
+                    Chama os amigos
+                  </div>
+                  <div style={{ fontSize: 12, color: "var(--fg-2)", marginTop: 4 }}>
+                    Veja quem mais da sua rede já comprou pra esse jogo.
+                  </div>
+                </div>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => handleShare("whatsapp")}
+                  >
+                    WhatsApp
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => handleShare("copy")}
+                  >
+                    Copiar link
+                  </button>
+                </div>
+              </div>
+            </Section>
+
+            {/* Next steps */}
+            <Section title="No dia do jogo">
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12 }}>
+                <NextStepCard
+                  n="01"
+                  title="Ative o modo dia-do-jogo"
+                  sub="QR rápido, rota e portão recomendado."
+                  href="/"
+                />
+                <NextStepCard
+                  n="02"
+                  title="Quer transferir?"
+                  sub="Envia grátis pra quem vai com você."
+                  href={firstTicket ? `/tickets/${firstTicket.id}` : undefined}
+                />
+                <NextStepCard
+                  n="03"
+                  title="Torcedor Catraca"
+                  sub="Suas conquistas aparecem no passaporte."
+                  href="/profile/passaporte"
+                />
+              </div>
+            </Section>
           </div>
 
-          {/* Actions sidebar */}
-          <div style={{ display: "grid", gap: 10, alignContent: "start" }}>
-            <ActionCard
-              icon={<Icon.calendar size={18} />}
-              title="Adicionar à agenda"
-              description="Baixe um .ics compatível com Google, Apple e Outlook."
-              onClick={handleAddToCalendar}
-            />
-            <ActionCard
-              icon={<Icon.share size={18} />}
-              title="Eu vou!"
-              description="Compartilhe nas redes ou copie o link."
-              onClick={handleShare}
-            />
-            <ActionCard
-              icon={<Icon.ticket size={18} />}
-              title="Apple Wallet"
-              description="Em breve — vamos enviar por e-mail quando estiver disponível."
-              disabled
-            />
-            <ActionCard
-              icon={<Icon.ticket size={18} />}
-              title="Google Wallet"
-              description="Em breve — vamos enviar por e-mail quando estiver disponível."
-              disabled
-            />
-          </div>
+          {/* QR aside */}
+          <aside>
+            <div
+              style={{
+                padding: 24,
+                background: "var(--bg-2)",
+                border: "1px solid var(--line)",
+                borderRadius: 14,
+                textAlign: "center",
+                position: "sticky",
+                top: 88,
+              }}
+            >
+              <div className="t-eyebrow">Apresente na catraca</div>
+              {currentTicket ? (
+                <div
+                  style={{
+                    marginTop: 18,
+                    padding: 16,
+                    background: "white",
+                    borderRadius: 12,
+                    display: "inline-block",
+                  }}
+                >
+                  <TicketQr value={currentTicket.qrCode} size={180} />
+                </div>
+              ) : (
+                <div
+                  style={{
+                    marginTop: 18,
+                    width: 180,
+                    height: 180,
+                    background: "var(--bg-3)",
+                    borderRadius: 12,
+                    margin: "18px auto 0",
+                  }}
+                />
+              )}
+              {currentTicket && (
+                <div
+                  style={{
+                    fontFamily: "var(--font-mono)",
+                    fontSize: 12,
+                    letterSpacing: "0.08em",
+                    color: "var(--fg-1)",
+                    marginTop: 16,
+                    wordBreak: "break-all",
+                  }}
+                >
+                  {currentTicket.qrCode}
+                </div>
+              )}
+              {orderTickets.length > 1 && (
+                <div style={{ fontSize: 11, color: "var(--fg-3)", marginTop: 6 }}>
+                  {qrIndex + 1} de {orderTickets.length} ·{" "}
+                  <button
+                    type="button"
+                    onClick={() => setQrIndex((i) => (i + 1) % orderTickets.length)}
+                    className="btn btn-ghost btn-sm"
+                    style={{ padding: "2px 6px", fontSize: 11, color: "var(--brand-magenta)" }}
+                  >
+                    próximo →
+                  </button>
+                </div>
+              )}
+
+              <Link
+                href="/tickets"
+                className="btn btn-primary"
+                style={{ width: "100%", marginTop: 18, justifyContent: "center" }}
+              >
+                <Icon.ticket size={15} /> Ver meus ingressos
+              </Link>
+              <Link
+                href={`/orders/${order.id}`}
+                className="btn btn-secondary btn-sm"
+                style={{ width: "100%", marginTop: 8, justifyContent: "center" }}
+              >
+                Baixar nota fiscal (PDF)
+              </Link>
+            </div>
+          </aside>
         </div>
       </div>
     </MainLayout>
+  );
+}
+
+function Field({ k, v, s, accent }: { k: string; v: string; s: string; accent?: boolean }) {
+  return (
+    <div>
+      <div className="t-eyebrow" style={{ fontSize: 9 }}>
+        {k}
+      </div>
+      <div
+        style={{
+          fontSize: 14,
+          fontWeight: 600,
+          marginTop: 4,
+          color: accent ? "var(--brand-magenta)" : "var(--fg-0)",
+        }}
+      >
+        {v}
+      </div>
+      {s && (
+        <div
+          style={{
+            fontSize: 11,
+            color: "var(--fg-2)",
+            marginTop: 2,
+            fontFamily: "var(--font-mono)",
+          }}
+        >
+          {s}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section style={{ marginBottom: 20 }}>
+      <h2
+        style={{
+          fontFamily: "var(--font-display)",
+          fontSize: 20,
+          textTransform: "uppercase",
+          letterSpacing: "0.02em",
+          fontWeight: 500,
+          margin: "0 0 14px",
+        }}
+      >
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+function WalletTile({
+  label,
+  sub,
+  bg,
+  fg,
+  icon,
+  onClick,
+}: {
+  label: string;
+  sub: string;
+  bg: string;
+  fg: string;
+  icon: React.ReactNode;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      style={{
+        padding: "18px",
+        background: bg,
+        color: fg,
+        border: "1px solid var(--line)",
+        borderRadius: 14,
+        textAlign: "left",
+        cursor: "pointer",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        {icon}
+        <div
+          style={{
+            fontWeight: 700,
+            fontSize: 13,
+            textTransform: "uppercase",
+            letterSpacing: "0.04em",
+          }}
+        >
+          {label}
+        </div>
+      </div>
+      <div style={{ fontSize: 11, opacity: 0.8, marginTop: 10, lineHeight: 1.4 }}>{sub}</div>
+    </button>
+  );
+}
+
+function NextStepCard({
+  n,
+  title,
+  sub,
+  href,
+}: {
+  n: string;
+  title: string;
+  sub: string;
+  href?: string;
+}) {
+  const content = (
+    <>
+      <div
+        style={{
+          fontFamily: "var(--font-display)",
+          fontSize: 40,
+          color: "var(--bg-4)",
+          letterSpacing: "0.02em",
+          lineHeight: 1,
+        }}
+      >
+        {n}
+      </div>
+      <div
+        style={{
+          fontFamily: "var(--font-display)",
+          fontSize: 18,
+          textTransform: "uppercase",
+          letterSpacing: "0.02em",
+          marginTop: 8,
+          color: "var(--fg-0)",
+        }}
+      >
+        {title}
+      </div>
+      <div style={{ fontSize: 12, color: "var(--fg-2)", marginTop: 6, lineHeight: 1.5 }}>{sub}</div>
+      {href && (
+        <div
+          style={{
+            color: "var(--brand-magenta)",
+            fontSize: 11,
+            fontWeight: 700,
+            marginTop: 12,
+            fontFamily: "var(--font-mono)",
+            letterSpacing: "0.12em",
+            textTransform: "uppercase",
+          }}
+        >
+          Abrir →
+        </div>
+      )}
+    </>
+  );
+  const style: React.CSSProperties = {
+    padding: 20,
+    background: "var(--bg-2)",
+    border: "1px solid var(--line)",
+    borderRadius: 14,
+    textDecoration: "none",
+    color: "inherit",
+    display: "block",
+  };
+  return href ? (
+    <Link href={href} style={style}>
+      {content}
+    </Link>
+  ) : (
+    <div style={style}>{content}</div>
   );
 }
 
@@ -347,7 +741,7 @@ function Confetti() {
   const colors = ["var(--brand-magenta)", "var(--sport-futebol)", "var(--warn)", "var(--info)"];
   return (
     <div style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
-      {Array.from({ length: 24 }).map((_, i) => (
+      {Array.from({ length: 28 }).map((_, i) => (
         <span
           key={i}
           aria-hidden
@@ -365,58 +759,5 @@ function Confetti() {
         />
       ))}
     </div>
-  );
-}
-
-function ActionCard({
-  icon,
-  title,
-  description,
-  onClick,
-  disabled,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-  onClick?: () => void;
-  disabled?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      style={{
-        display: "grid",
-        gridTemplateColumns: "32px 1fr",
-        gap: 12,
-        alignItems: "flex-start",
-        padding: 14,
-        background: "var(--bg-2)",
-        border: "1px solid var(--line)",
-        borderRadius: 12,
-        textAlign: "left",
-        cursor: disabled ? "not-allowed" : "pointer",
-        opacity: disabled ? 0.5 : 1,
-      }}
-    >
-      <div
-        style={{
-          width: 32,
-          height: 32,
-          borderRadius: 8,
-          background: "var(--bg-3)",
-          display: "grid",
-          placeItems: "center",
-          color: "var(--brand-magenta)",
-        }}
-      >
-        {icon}
-      </div>
-      <div>
-        <div style={{ fontWeight: 600, fontSize: 13, color: "var(--fg-0)" }}>{title}</div>
-        <div style={{ fontSize: 11, color: "var(--fg-2)", marginTop: 2, lineHeight: 1.45 }}>{description}</div>
-      </div>
-    </button>
   );
 }

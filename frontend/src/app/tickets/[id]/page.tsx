@@ -18,6 +18,8 @@ import {
 import { toast } from "sonner";
 import { TransferModal } from "@/components/features/tickets/TransferModal";
 import { WalletButtons } from "@/components/features/tickets/WalletButtons";
+import { RefundModal } from "@/components/features/refunds/RefundModal";
+import { useRefundForOrder } from "@/lib/refund-api";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -44,7 +46,9 @@ export default function TicketDetailPage({ params }: Props) {
 
   const [resaleOpen, setResaleOpen] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
+  const [refundOpen, setRefundOpen] = useState(false);
   const [priceReais, setPriceReais] = useState("");
+  const { data: existingRefund } = useRefundForOrder(ticket?.orderId);
 
   const activeListing = useMemo(
     () => myResales?.find((l) => l.ticketId === ticketId && l.status === "active"),
@@ -302,7 +306,38 @@ export default function TicketDetailPage({ params }: Props) {
               <Icon.arrow size={16} /> Transferir
             </button>
           )}
+          {isValid && !existingRefund && (
+            <button
+              type="button"
+              className="btn btn-ghost"
+              style={{ color: "var(--danger)" }}
+              onClick={() => setRefundOpen(true)}
+            >
+              Solicitar reembolso
+            </button>
+          )}
         </div>
+
+        {existingRefund && (
+          <div
+            style={{
+              maxWidth: 480,
+              margin: "20px auto 0",
+              padding: 14,
+              background: "var(--bg-2)",
+              border: "1px solid var(--line)",
+              borderRadius: 10,
+              fontSize: 13,
+              textAlign: "center",
+              color: "var(--fg-1)",
+            }}
+          >
+            Reembolso em andamento — {existingRefund.status.toLowerCase()}.{" "}
+            <Link href={`/orders/${ticket.orderId}`} style={{ color: "var(--brand-magenta)" }}>
+              Ver status →
+            </Link>
+          </div>
+        )}
 
         {isValid && (
           <div style={{ maxWidth: 360, margin: "24px auto 0" }}>
@@ -376,6 +411,9 @@ export default function TicketDetailPage({ params }: Props) {
         )}
       </Modal>
       <TransferModal ticketId={ticketId} open={transferOpen} onClose={() => setTransferOpen(false)} />
+      {ticket?.orderId && (
+        <RefundModal orderId={ticket.orderId} open={refundOpen} onClose={() => setRefundOpen(false)} />
+      )}
     </MainLayout>
   );
 }
