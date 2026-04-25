@@ -1,9 +1,9 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { Icon } from "@/components/ui/Icon";
-import { SPORTS, type SportKey } from "@/lib/sports";
-
-const SPORT_KEYS: SportKey[] = ["futebol", "basquete", "volei", "futsal"];
+import { getSportMeta, type SportKey } from "@/lib/sports";
+import { listPublicSports } from "@/lib/admin-api";
 
 export function SportFavoriteGrid({
   selected,
@@ -12,12 +12,33 @@ export function SportFavoriteGrid({
   selected: SportKey[];
   onToggle: (sport: SportKey) => void;
 }) {
+  const { data: sports = [] } = useQuery({
+    queryKey: ["catalog-sports", "public"],
+    queryFn: listPublicSports,
+    staleTime: 60_000,
+  });
+
+  if (sports.length === 0) {
+    return (
+      <p style={{ color: "var(--fg-2)", fontSize: 13, margin: 0 }}>Carregando esportes…</p>
+    );
+  }
+
+  const cols = Math.min(Math.max(sports.length, 1), 4);
+
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
-      {SPORT_KEYS.map((k) => {
-        const sp = SPORTS[k];
+    <div style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 8 }}>
+      {sports.map((s) => {
+        const k = s.slug as SportKey;
+        const meta = getSportMeta(k) ?? {
+          label: s.label,
+          color: "var(--brand-magenta)",
+          soft: "var(--bg-3)",
+          icon: "spark" as const,
+        };
         const active = selected.includes(k);
-        const SportIcon = Icon[sp.icon as keyof typeof Icon] ?? Icon.spark;
+        const iconKey = (s.icon || meta.icon) as keyof typeof Icon;
+        const SportIcon = Icon[iconKey] ?? Icon.spark;
         return (
           <button
             key={k}
@@ -27,7 +48,7 @@ export function SportFavoriteGrid({
             style={{
               padding: "12px 6px 10px",
               textAlign: "center",
-              background: active ? sp.soft : "var(--bg-1)",
+              background: active ? meta.soft : "var(--bg-1)",
               border: `1px solid ${active ? "transparent" : "var(--line)"}`,
               borderRadius: 10,
               cursor: "pointer",
@@ -36,18 +57,18 @@ export function SportFavoriteGrid({
               color: "inherit",
             }}
           >
-            <SportIcon size={22} style={{ color: active ? sp.color : "var(--fg-2)" }} />
+            <SportIcon size={22} style={{ color: active ? meta.color : "var(--fg-2)" }} />
             <div
               style={{
                 fontSize: 10,
                 marginTop: 6,
-                color: active ? sp.color : "var(--fg-2)",
+                color: active ? meta.color : "var(--fg-2)",
                 fontWeight: 600,
                 letterSpacing: "0.06em",
                 textTransform: "uppercase",
               }}
             >
-              {sp.label}
+              {s.label}
             </div>
             {active && (
               <span
@@ -58,7 +79,7 @@ export function SportFavoriteGrid({
                   width: 14,
                   height: 14,
                   borderRadius: "50%",
-                  background: sp.color,
+                  background: meta.color,
                   display: "grid",
                   placeItems: "center",
                 }}

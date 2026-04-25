@@ -29,11 +29,21 @@ type Event struct {
 	DeletedAt         pgtype.Timestamptz `json:"deleted_at"`
 }
 
+type League struct {
+	ID        uuid.UUID `json:"id"`
+	SportID   uuid.UUID `json:"sport_id"`
+	Slug      string    `json:"slug"`
+	Label     string    `json:"label"`
+	Active    bool      `json:"active"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
 type Order struct {
 	ID                uuid.UUID   `json:"id"`
 	UserID            uuid.UUID   `json:"user_id"`
 	TotalCents        int64       `json:"total_cents"`
-	StripePaymentID   string      `json:"stripe_payment_id"`
+	GatewayPaymentID  string      `json:"gateway_payment_id"`
 	Status            string      `json:"status"`
 	CreatedAt         time.Time   `json:"created_at"`
 	UpdatedAt         time.Time   `json:"updated_at"`
@@ -49,6 +59,7 @@ type Order struct {
 	Kind              string      `json:"kind"`
 	ResaleListingID   pgtype.UUID `json:"resale_listing_id"`
 	SellerPayoutCents pgtype.Int8 `json:"seller_payout_cents"`
+	Gateway           string      `json:"gateway"`
 }
 
 type OrderReservation struct {
@@ -57,16 +68,36 @@ type OrderReservation struct {
 }
 
 type Organization struct {
-	ID                   uuid.UUID          `json:"id"`
-	Name                 string             `json:"name"`
-	Slug                 string             `json:"slug"`
-	StripeCustomerID     string             `json:"stripe_customer_id"`
-	StripeSubscriptionID string             `json:"stripe_subscription_id"`
-	SubscriptionStatus   string             `json:"subscription_status"`
-	CurrentPeriodEnd     pgtype.Timestamptz `json:"current_period_end"`
-	CreatedAt            time.Time          `json:"created_at"`
-	UpdatedAt            time.Time          `json:"updated_at"`
-	DeletedAt            pgtype.Timestamptz `json:"deleted_at"`
+	ID                    uuid.UUID          `json:"id"`
+	Name                  string             `json:"name"`
+	Slug                  string             `json:"slug"`
+	GatewayCustomerID     string             `json:"gateway_customer_id"`
+	GatewaySubscriptionID string             `json:"gateway_subscription_id"`
+	SubscriptionStatus    string             `json:"subscription_status"`
+	CurrentPeriodEnd      pgtype.Timestamptz `json:"current_period_end"`
+	CreatedAt             time.Time          `json:"created_at"`
+	UpdatedAt             time.Time          `json:"updated_at"`
+	DeletedAt             pgtype.Timestamptz `json:"deleted_at"`
+}
+
+type PaymentProcessedWebhookEvent struct {
+	GatewayEventID string    `json:"gateway_event_id"`
+	InboxID        uuid.UUID `json:"inbox_id"`
+	CreatedAt      time.Time `json:"created_at"`
+	Gateway        string    `json:"gateway"`
+}
+
+type PaymentWebhookInbox struct {
+	ID             uuid.UUID          `json:"id"`
+	CreatedAt      time.Time          `json:"created_at"`
+	RawBody        []byte             `json:"raw_body"`
+	Signature      string             `json:"signature"`
+	Status         string             `json:"status"`
+	GatewayEventID pgtype.Text        `json:"gateway_event_id"`
+	EventType      pgtype.Text        `json:"event_type"`
+	ErrorMessage   pgtype.Text        `json:"error_message"`
+	ProcessedAt    pgtype.Timestamptz `json:"processed_at"`
+	Gateway        string             `json:"gateway"`
 }
 
 type ResaleListingHold struct {
@@ -112,22 +143,29 @@ type Section struct {
 	UpdatedAt time.Time   `json:"updated_at"`
 }
 
-type StripeProcessedWebhookEvent struct {
-	StripeEventID string    `json:"stripe_event_id"`
-	InboxID       uuid.UUID `json:"inbox_id"`
-	CreatedAt     time.Time `json:"created_at"`
+type Sport struct {
+	ID         uuid.UUID   `json:"id"`
+	Slug       string      `json:"slug"`
+	Label      string      `json:"label"`
+	Icon       string      `json:"icon"`
+	ColorToken pgtype.Text `json:"color_token"`
+	Active     bool        `json:"active"`
+	CreatedAt  time.Time   `json:"created_at"`
+	UpdatedAt  time.Time   `json:"updated_at"`
 }
 
-type StripeWebhookInbox struct {
-	ID              uuid.UUID          `json:"id"`
-	CreatedAt       time.Time          `json:"created_at"`
-	RawBody         []byte             `json:"raw_body"`
-	StripeSignature string             `json:"stripe_signature"`
-	Status          string             `json:"status"`
-	StripeEventID   pgtype.Text        `json:"stripe_event_id"`
-	EventType       pgtype.Text        `json:"event_type"`
-	ErrorMessage    pgtype.Text        `json:"error_message"`
-	ProcessedAt     pgtype.Timestamptz `json:"processed_at"`
+type Team struct {
+	ID        uuid.UUID   `json:"id"`
+	SportID   uuid.UUID   `json:"sport_id"`
+	LeagueID  pgtype.UUID `json:"league_id"`
+	Slug      string      `json:"slug"`
+	Name      string      `json:"name"`
+	ShortName pgtype.Text `json:"short_name"`
+	City      pgtype.Text `json:"city"`
+	LogoUrl   pgtype.Text `json:"logo_url"`
+	Active    bool        `json:"active"`
+	CreatedAt time.Time   `json:"created_at"`
+	UpdatedAt time.Time   `json:"updated_at"`
 }
 
 type Ticket struct {
@@ -155,24 +193,31 @@ type TicketResaleListing struct {
 }
 
 type User struct {
-	ID                          uuid.UUID          `json:"id"`
-	Name                        string             `json:"name"`
-	Email                       string             `json:"email"`
-	PasswordHash                string             `json:"password_hash"`
-	CpfHash                     string             `json:"cpf_hash"`
-	Phone                       string             `json:"phone"`
-	Role                        string             `json:"role"`
-	CreatedAt                   time.Time          `json:"created_at"`
-	UpdatedAt                   time.Time          `json:"updated_at"`
-	DeletedAt                   pgtype.Timestamptz `json:"deleted_at"`
-	OrganizationID              pgtype.UUID        `json:"organization_id"`
-	StripeConnectAccountID      string             `json:"stripe_connect_account_id"`
-	StripeConnectChargesEnabled bool               `json:"stripe_connect_charges_enabled"`
+	ID                       uuid.UUID          `json:"id"`
+	Name                     string             `json:"name"`
+	Email                    string             `json:"email"`
+	PasswordHash             string             `json:"password_hash"`
+	CpfHash                  string             `json:"cpf_hash"`
+	Phone                    string             `json:"phone"`
+	Role                     string             `json:"role"`
+	CreatedAt                time.Time          `json:"created_at"`
+	UpdatedAt                time.Time          `json:"updated_at"`
+	DeletedAt                pgtype.Timestamptz `json:"deleted_at"`
+	OrganizationID           pgtype.UUID        `json:"organization_id"`
+	GatewaySubaccountID      string             `json:"gateway_subaccount_id"`
+	GatewaySubaccountEnabled bool               `json:"gateway_subaccount_enabled"`
+	AsaasCustomerID          pgtype.Text        `json:"asaas_customer_id"`
 }
 
 type UserFavoriteSport struct {
 	UserID    uuid.UUID `json:"user_id"`
 	Sport     string    `json:"sport"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+type UserFavoriteTeam struct {
+	UserID    uuid.UUID `json:"user_id"`
+	TeamID    uuid.UUID `json:"team_id"`
 	CreatedAt time.Time `json:"created_at"`
 }
 
@@ -186,14 +231,16 @@ type UserNotificationPref struct {
 }
 
 type UserPaymentMethod struct {
-	ID        uuid.UUID `json:"id"`
-	UserID    uuid.UUID `json:"user_id"`
-	Brand     string    `json:"brand"`
-	Last4     string    `json:"last4"`
-	ExpMonth  int16     `json:"exp_month"`
-	ExpYear   int16     `json:"exp_year"`
-	IsPrimary bool      `json:"is_primary"`
-	CreatedAt time.Time `json:"created_at"`
+	ID                   uuid.UUID   `json:"id"`
+	UserID               uuid.UUID   `json:"user_id"`
+	Brand                string      `json:"brand"`
+	Last4                string      `json:"last4"`
+	ExpMonth             int16       `json:"exp_month"`
+	ExpYear              int16       `json:"exp_year"`
+	IsPrimary            bool        `json:"is_primary"`
+	CreatedAt            time.Time   `json:"created_at"`
+	AsaasCustomerID      pgtype.Text `json:"asaas_customer_id"`
+	AsaasCreditCardToken pgtype.Text `json:"asaas_credit_card_token"`
 }
 
 type Venue struct {

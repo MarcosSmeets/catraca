@@ -18,10 +18,15 @@ import (
 type CatalogHandler struct {
 	sportRepo  repository.SportRepository
 	leagueRepo repository.LeagueRepository
+	teamRepo   repository.TeamRepository
 }
 
-func NewCatalogHandler(sportRepo repository.SportRepository, leagueRepo repository.LeagueRepository) *CatalogHandler {
-	return &CatalogHandler{sportRepo: sportRepo, leagueRepo: leagueRepo}
+func NewCatalogHandler(
+	sportRepo repository.SportRepository,
+	leagueRepo repository.LeagueRepository,
+	teamRepo repository.TeamRepository,
+) *CatalogHandler {
+	return &CatalogHandler{sportRepo: sportRepo, leagueRepo: leagueRepo, teamRepo: teamRepo}
 }
 
 type sportDTO struct {
@@ -31,6 +36,40 @@ type sportDTO struct {
 	Icon       string `json:"icon"`
 	ColorToken string `json:"colorToken,omitempty"`
 	Active     bool   `json:"active"`
+}
+
+type teamDTO struct {
+	ID         string  `json:"id"`
+	SportID    string  `json:"sportId"`
+	SportSlug  string  `json:"sportSlug"`
+	LeagueID   *string `json:"leagueId,omitempty"`
+	LeagueSlug string  `json:"leagueSlug,omitempty"`
+	Slug       string  `json:"slug"`
+	Name       string  `json:"name"`
+	ShortName  string  `json:"shortName,omitempty"`
+	City       string  `json:"city,omitempty"`
+	LogoURL    string  `json:"logoUrl,omitempty"`
+	Active     bool    `json:"active"`
+}
+
+func toTeamDTO(t *entity.Team) teamDTO {
+	d := teamDTO{
+		ID:         t.ID.String(),
+		SportID:    t.SportID.String(),
+		SportSlug:  t.SportSlug,
+		LeagueSlug: t.LeagueSlug,
+		Slug:       t.Slug,
+		Name:       t.Name,
+		ShortName:  t.ShortName,
+		City:       t.City,
+		LogoURL:    t.LogoURL,
+		Active:     t.Active,
+	}
+	if t.LeagueID != nil {
+		s := t.LeagueID.String()
+		d.LeagueID = &s
+	}
+	return d
 }
 
 type leagueDTO struct {
@@ -354,4 +393,245 @@ func (h *CatalogHandler) AdminPatchLeague(w http.ResponseWriter, r *http.Request
 		return
 	}
 	writeJSON(w, http.StatusOK, toLeagueDTO(l))
+}
+
+// ─── Teams ──────────────────────────────────────────────────────────────────
+
+func (h *CatalogHandler) buildTeamFilter(r *http.Request) (repository.TeamFilter, error) {
+	filter := repository.TeamFilter{}
+	if v := strings.TrimSpace(r.URL.Query().Get("sportId")); v != "" {
+		id, err := uuid.Parse(v)
+		if err != nil {
+			return filter, errors.New("invalid sportId")
+		}
+		filter.SportID = &id
+	}
+	if v := strings.TrimSpace(r.URL.Query().Get("sport")); v != "" {
+		filter.SportSlug = &v
+	}
+	if v := strings.TrimSpace(r.URL.Query().Get("leagueId")); v != "" {
+		id, err := uuid.Parse(v)
+		if err != nil {
+			return filter, errors.New("invalid leagueId")
+		}
+		filter.LeagueID = &id
+	}
+	if v := strings.TrimSpace(r.URL.Query().Get("league")); v != "" {
+		filter.LeagueSlug = &v
+	}
+	return filter, nil
+}
+
+// Public — list active teams.
+func (h *CatalogHandler) ListTeamsPublic(w http.ResponseWriter, r *http.Request) {
+	filter, err := h.buildTeamFilter(r)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	filter.OnlyActive = true
+	teams, err := h.teamRepo.List(r.Context(), filter)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to list teams")
+		return
+	}
+	out := make([]teamDTO, 0, len(teams))
+	for _, t := range teams {
+		out = append(out, toTeamDTO(t))
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"teams": out})
+}
+
+func (h *CatalogHandler) AdminListTeams(w http.ResponseWriter, r *http.Request) {
+	if !h.requirePlatformAdmin(w, r) {
+		return
+	}
+	filter, err := h.buildTeamFilter(r)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	teams, err := h.teamRepo.List(r.Context(), filter)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to list teams")
+		return
+	}
+	out := make([]teamDTO, 0, len(teams))
+	for _, t := range teams {
+		out = append(out, toTeamDTO(t))
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"teams": out})
+}
+
+type createTeamRequest struct {
+	SportID   string  `json:"sportId"`
+	LeagueID  *string `json:"leagueId"`
+	Slug      string  `json:"slug"`
+	Name      string  `json:"name"`
+	ShortName string  `json:"shortName"`
+	City      string  `json:"city"`
+	LogoURL   string  `json:"logoUrl"`
+}
+
+func (h *CatalogHandler) AdminCreateTeam(w http.ResponseWriter, r *http.Request) {
+	if !h.requirePlatformAdmin(w, r) {
+		return
+	}
+	var body createTeamRequest
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON body")
+		return
+	}
+	sportID, err := uuid.Parse(strings.TrimSpace(body.SportID))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid sportId")
+		return
+	}
+	sport, err := h.sportRepo.GetByID(r.Context(), sportID)
+	if err != nil {
+		if errors.Is(err, repository.ErrNotFound) {
+			writeError(w, http.StatusBadRequest, "sport not found")
+			return
+		}
+		writeError(w, http.StatusInternalServerError, "failed to load sport")
+		return
+	}
+	var leagueID *uuid.UUID
+	leagueSlug := ""
+	if body.LeagueID != nil && strings.TrimSpace(*body.LeagueID) != "" {
+		lid, err := uuid.Parse(strings.TrimSpace(*body.LeagueID))
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "invalid leagueId")
+			return
+		}
+		l, err := h.leagueRepo.GetByID(r.Context(), lid)
+		if err != nil {
+			if errors.Is(err, repository.ErrNotFound) {
+				writeError(w, http.StatusBadRequest, "league not found")
+				return
+			}
+			writeError(w, http.StatusInternalServerError, "failed to load league")
+			return
+		}
+		if l.SportID != sport.ID {
+			writeError(w, http.StatusBadRequest, "league does not belong to sport")
+			return
+		}
+		leagueID = &l.ID
+		leagueSlug = l.Slug
+	}
+	body.Slug = normalizeSlug(body.Slug)
+	body.Name = strings.TrimSpace(body.Name)
+	if !slugRegex.MatchString(body.Slug) {
+		writeError(w, http.StatusBadRequest, "invalid slug")
+		return
+	}
+	if body.Name == "" {
+		writeError(w, http.StatusBadRequest, "name is required")
+		return
+	}
+	t := &entity.Team{
+		SportID:    sport.ID,
+		SportSlug:  sport.Slug,
+		LeagueID:   leagueID,
+		LeagueSlug: leagueSlug,
+		Slug:       body.Slug,
+		Name:       body.Name,
+		ShortName:  strings.TrimSpace(body.ShortName),
+		City:       strings.TrimSpace(body.City),
+		LogoURL:    strings.TrimSpace(body.LogoURL),
+		Active:     true,
+	}
+	if err := h.teamRepo.Create(r.Context(), t); err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to create team")
+		return
+	}
+	writeJSON(w, http.StatusCreated, toTeamDTO(t))
+}
+
+type patchTeamRequest struct {
+	LeagueID  *string `json:"leagueId"`
+	Name      *string `json:"name"`
+	ShortName *string `json:"shortName"`
+	City      *string `json:"city"`
+	LogoURL   *string `json:"logoUrl"`
+	Active    *bool   `json:"active"`
+}
+
+func (h *CatalogHandler) AdminPatchTeam(w http.ResponseWriter, r *http.Request) {
+	if !h.requirePlatformAdmin(w, r) {
+		return
+	}
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid team id")
+		return
+	}
+	t, err := h.teamRepo.GetByID(r.Context(), id)
+	if err != nil {
+		if errors.Is(err, repository.ErrNotFound) {
+			writeError(w, http.StatusNotFound, "team not found")
+			return
+		}
+		writeError(w, http.StatusInternalServerError, "failed to load team")
+		return
+	}
+	var body patchTeamRequest
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON body")
+		return
+	}
+	if body.LeagueID != nil {
+		v := strings.TrimSpace(*body.LeagueID)
+		if v == "" {
+			t.LeagueID = nil
+			t.LeagueSlug = ""
+		} else {
+			lid, err := uuid.Parse(v)
+			if err != nil {
+				writeError(w, http.StatusBadRequest, "invalid leagueId")
+				return
+			}
+			l, err := h.leagueRepo.GetByID(r.Context(), lid)
+			if err != nil {
+				if errors.Is(err, repository.ErrNotFound) {
+					writeError(w, http.StatusBadRequest, "league not found")
+					return
+				}
+				writeError(w, http.StatusInternalServerError, "failed to load league")
+				return
+			}
+			if l.SportID != t.SportID {
+				writeError(w, http.StatusBadRequest, "league does not belong to team's sport")
+				return
+			}
+			t.LeagueID = &l.ID
+			t.LeagueSlug = l.Slug
+		}
+	}
+	if body.Name != nil {
+		v := strings.TrimSpace(*body.Name)
+		if v == "" {
+			writeError(w, http.StatusBadRequest, "name cannot be empty")
+			return
+		}
+		t.Name = v
+	}
+	if body.ShortName != nil {
+		t.ShortName = strings.TrimSpace(*body.ShortName)
+	}
+	if body.City != nil {
+		t.City = strings.TrimSpace(*body.City)
+	}
+	if body.LogoURL != nil {
+		t.LogoURL = strings.TrimSpace(*body.LogoURL)
+	}
+	if body.Active != nil {
+		t.Active = *body.Active
+	}
+	if err := h.teamRepo.Update(r.Context(), t); err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to update team")
+		return
+	}
+	writeJSON(w, http.StatusOK, toTeamDTO(t))
 }

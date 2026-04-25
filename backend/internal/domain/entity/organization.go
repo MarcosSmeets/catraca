@@ -21,8 +21,8 @@ type Organization struct {
 	ID                   uuid.UUID
 	Name                 string
 	Slug                 string
-	StripeCustomerID     string
-	StripeSubscriptionID string
+	GatewayCustomerID     string
+	GatewaySubscriptionID string
 	SubscriptionStatus   string
 	CurrentPeriodEnd     *time.Time
 	CreatedAt            time.Time

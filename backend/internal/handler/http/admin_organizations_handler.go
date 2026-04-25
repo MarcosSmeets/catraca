@@ -12,36 +12,36 @@ import (
 	"github.com/marcos-smeets/catraca/backend/internal/domain/entity"
 	"github.com/marcos-smeets/catraca/backend/internal/domain/repository"
 	authmw "github.com/marcos-smeets/catraca/backend/internal/handler/middleware"
-	stripeinfra "github.com/marcos-smeets/catraca/backend/internal/infra/stripe"
+	asaasinfra "github.com/marcos-smeets/catraca/backend/internal/infra/asaas"
 	orguc "github.com/marcos-smeets/catraca/backend/internal/usecase/organization"
 )
 
 type AdminOrganizationsHandler struct {
-	orgRepo                 repository.OrganizationRepository
-	userRepo                repository.UserRepository
-	subscriptionCheckoutUC  *orguc.CreateSubscriptionCheckoutUseCase
+	orgRepo            repository.OrganizationRepository
+	userRepo           repository.UserRepository
+	createSubscription *orguc.CreateSubscriptionUseCase
 }
 
 func NewAdminOrganizationsHandler(
 	orgRepo repository.OrganizationRepository,
 	userRepo repository.UserRepository,
-	subscriptionCheckoutUC *orguc.CreateSubscriptionCheckoutUseCase,
+	createSubscription *orguc.CreateSubscriptionUseCase,
 ) *AdminOrganizationsHandler {
 	return &AdminOrganizationsHandler{
-		orgRepo:                orgRepo,
-		userRepo:               userRepo,
-		subscriptionCheckoutUC: subscriptionCheckoutUC,
+		orgRepo:            orgRepo,
+		userRepo:           userRepo,
+		createSubscription: createSubscription,
 	}
 }
 
 type adminOrgItemDTO struct {
-	ID                   string  `json:"id"`
-	Name                 string  `json:"name"`
-	Slug                 string  `json:"slug"`
-	SubscriptionStatus   string  `json:"subscriptionStatus"`
-	StripeCustomerID       string  `json:"stripeCustomerId,omitempty"`
-	StripeSubscriptionID string  `json:"stripeSubscriptionId,omitempty"`
-	CurrentPeriodEnd     *string `json:"currentPeriodEnd,omitempty"`
+	ID                    string  `json:"id"`
+	Name                  string  `json:"name"`
+	Slug                  string  `json:"slug"`
+	SubscriptionStatus    string  `json:"subscriptionStatus"`
+	GatewayCustomerID     string  `json:"gatewayCustomerId,omitempty"`
+	GatewaySubscriptionID string  `json:"gatewaySubscriptionId,omitempty"`
+	CurrentPeriodEnd      *string `json:"currentPeriodEnd,omitempty"`
 }
 
 type adminOrgListResponse struct {
@@ -83,12 +83,12 @@ func (h *AdminOrganizationsHandler) List(w http.ResponseWriter, r *http.Request)
 	}
 	for _, o := range items {
 		item := adminOrgItemDTO{
-			ID:                   o.ID.String(),
-			Name:                 o.Name,
-			Slug:                 o.Slug,
-			SubscriptionStatus:   o.SubscriptionStatus,
-			StripeCustomerID:     o.StripeCustomerID,
-			StripeSubscriptionID: o.StripeSubscriptionID,
+			ID:                    o.ID.String(),
+			Name:                  o.Name,
+			Slug:                  o.Slug,
+			SubscriptionStatus:    o.SubscriptionStatus,
+			GatewayCustomerID:     o.GatewayCustomerID,
+			GatewaySubscriptionID: o.GatewaySubscriptionID,
 		}
 		if o.CurrentPeriodEnd != nil {
 			s := o.CurrentPeriodEnd.UTC().Format("2006-01-02T15:04:05Z")
@@ -182,15 +182,17 @@ func (h *AdminOrganizationsHandler) Patch(w http.ResponseWriter, r *http.Request
 }
 
 type subscriptionCheckoutResponse struct {
-	URL string `json:"url"`
+	SubscriptionID string `json:"subscriptionId"`
+	Status         string `json:"status"`
+	NextDueDate    string `json:"nextDueDate"`
 }
 
 func (h *AdminOrganizationsHandler) PostSubscriptionCheckout(w http.ResponseWriter, r *http.Request) {
 	if !h.requirePlatformAdmin(w, r) {
 		return
 	}
-	if h.subscriptionCheckoutUC == nil {
-		writeError(w, http.StatusServiceUnavailable, "subscription checkout is not configured")
+	if h.createSubscription == nil {
+		writeError(w, http.StatusServiceUnavailable, "subscription is not configured")
 		return
 	}
 	orgID, err := uuid.Parse(chi.URLParam(r, "id"))
@@ -199,32 +201,41 @@ func (h *AdminOrganizationsHandler) PostSubscriptionCheckout(w http.ResponseWrit
 		return
 	}
 	claims := authmw.GetUserClaims(r.Context())
-	email := ""
-	if claims != nil {
-		email = strings.TrimSpace(claims.Email)
+	if claims == nil {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
 	}
-	url, err := h.subscriptionCheckoutUC.Execute(r.Context(), orguc.CreateSubscriptionCheckoutInput{
+	out, err := h.createSubscription.Execute(r.Context(), orguc.CreateSubscriptionInput{
 		OrganizationID: orgID,
-		CustomerEmail:  email,
+		OperatorUserID: claims.UserID,
+		CustomerEmail:  strings.TrimSpace(claims.Email),
+		RemoteIP:       clientIP(r),
 	})
 	if err != nil {
-		if errors.Is(err, orguc.ErrSubscriptionCheckoutNotConfigured) {
-			writeError(w, http.StatusServiceUnavailable, "subscription checkout is not configured")
+		if errors.Is(err, orguc.ErrSubscriptionNotConfigured) {
+			writeError(w, http.StatusServiceUnavailable, "subscription is not configured")
 			return
 		}
-		var stripeSessErr *stripeinfra.CheckoutSessionError
-		if errors.As(err, &stripeSessErr) {
-			writeError(w, http.StatusBadRequest, stripeSessErr.Message)
+		var apiErr *asaasinfra.APIError
+		if errors.As(err, &apiErr) {
+			writeError(w, http.StatusBadRequest, apiErr.Message)
 			return
 		}
 		if errors.Is(err, repository.ErrNotFound) {
 			writeError(w, http.StatusNotFound, "organization not found")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "failed to start subscription checkout")
+		writeError(w, http.StatusInternalServerError, "failed to create subscription")
 		return
 	}
-	writeJSON(w, http.StatusOK, subscriptionCheckoutResponse{URL: url})
+	resp := subscriptionCheckoutResponse{
+		SubscriptionID: out.SubscriptionID,
+		Status:         out.Status,
+	}
+	if !out.NextDueDate.IsZero() {
+		resp.NextDueDate = out.NextDueDate.Format("2006-01-02")
+	}
+	writeJSON(w, http.StatusOK, resp)
 }
 
 type addOrgMemberRequest struct {

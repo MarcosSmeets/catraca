@@ -60,7 +60,7 @@ export default function TermosPage() {
             <p>
               Os ingressos estão sujeitos à disponibilidade. Ao confirmar uma compra, você autoriza
               o débito do valor total (ingresso + taxa de serviço) no meio de pagamento informado.
-              O processamento de pagamentos é realizado via Stripe, plataforma certificada PCI DSS.
+              O processamento de pagamentos é realizado via Asaas, instituição autorizada pelo Banco Central do Brasil.
             </p>
           </section>
 

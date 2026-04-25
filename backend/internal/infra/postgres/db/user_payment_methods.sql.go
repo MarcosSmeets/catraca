@@ -9,6 +9,7 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const clearPrimaryUserPaymentMethod = `-- name: ClearPrimaryUserPaymentMethod :exec
@@ -34,19 +35,21 @@ func (q *Queries) CountUserPaymentMethods(ctx context.Context, userID uuid.UUID)
 }
 
 const createUserPaymentMethod = `-- name: CreateUserPaymentMethod :one
-INSERT INTO user_payment_methods (id, user_id, brand, last4, exp_month, exp_year, is_primary)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, user_id, brand, last4, exp_month, exp_year, is_primary, created_at
+INSERT INTO user_payment_methods (id, user_id, brand, last4, exp_month, exp_year, is_primary, asaas_customer_id, asaas_credit_card_token)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+RETURNING id, user_id, brand, last4, exp_month, exp_year, is_primary, created_at, asaas_customer_id, asaas_credit_card_token
 `
 
 type CreateUserPaymentMethodParams struct {
-	ID        uuid.UUID `json:"id"`
-	UserID    uuid.UUID `json:"user_id"`
-	Brand     string    `json:"brand"`
-	Last4     string    `json:"last4"`
-	ExpMonth  int16     `json:"exp_month"`
-	ExpYear   int16     `json:"exp_year"`
-	IsPrimary bool      `json:"is_primary"`
+	ID                   uuid.UUID   `json:"id"`
+	UserID               uuid.UUID   `json:"user_id"`
+	Brand                string      `json:"brand"`
+	Last4                string      `json:"last4"`
+	ExpMonth             int16       `json:"exp_month"`
+	ExpYear              int16       `json:"exp_year"`
+	IsPrimary            bool        `json:"is_primary"`
+	AsaasCustomerID      pgtype.Text `json:"asaas_customer_id"`
+	AsaasCreditCardToken pgtype.Text `json:"asaas_credit_card_token"`
 }
 
 func (q *Queries) CreateUserPaymentMethod(ctx context.Context, arg CreateUserPaymentMethodParams) (UserPaymentMethod, error) {
@@ -58,6 +61,8 @@ func (q *Queries) CreateUserPaymentMethod(ctx context.Context, arg CreateUserPay
 		arg.ExpMonth,
 		arg.ExpYear,
 		arg.IsPrimary,
+		arg.AsaasCustomerID,
+		arg.AsaasCreditCardToken,
 	)
 	var i UserPaymentMethod
 	err := row.Scan(
@@ -69,6 +74,8 @@ func (q *Queries) CreateUserPaymentMethod(ctx context.Context, arg CreateUserPay
 		&i.ExpYear,
 		&i.IsPrimary,
 		&i.CreatedAt,
+		&i.AsaasCustomerID,
+		&i.AsaasCreditCardToken,
 	)
 	return i, err
 }
@@ -88,8 +95,32 @@ func (q *Queries) DeleteUserPaymentMethod(ctx context.Context, arg DeleteUserPay
 	return err
 }
 
+const getPrimaryUserPaymentMethod = `-- name: GetPrimaryUserPaymentMethod :one
+SELECT id, user_id, brand, last4, exp_month, exp_year, is_primary, created_at, asaas_customer_id, asaas_credit_card_token FROM user_payment_methods
+WHERE user_id = $1 AND is_primary
+LIMIT 1
+`
+
+func (q *Queries) GetPrimaryUserPaymentMethod(ctx context.Context, userID uuid.UUID) (UserPaymentMethod, error) {
+	row := q.db.QueryRow(ctx, getPrimaryUserPaymentMethod, userID)
+	var i UserPaymentMethod
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Brand,
+		&i.Last4,
+		&i.ExpMonth,
+		&i.ExpYear,
+		&i.IsPrimary,
+		&i.CreatedAt,
+		&i.AsaasCustomerID,
+		&i.AsaasCreditCardToken,
+	)
+	return i, err
+}
+
 const getUserPaymentMethod = `-- name: GetUserPaymentMethod :one
-SELECT id, user_id, brand, last4, exp_month, exp_year, is_primary, created_at FROM user_payment_methods
+SELECT id, user_id, brand, last4, exp_month, exp_year, is_primary, created_at, asaas_customer_id, asaas_credit_card_token FROM user_payment_methods
 WHERE id = $1 AND user_id = $2
 `
 
@@ -110,12 +141,14 @@ func (q *Queries) GetUserPaymentMethod(ctx context.Context, arg GetUserPaymentMe
 		&i.ExpYear,
 		&i.IsPrimary,
 		&i.CreatedAt,
+		&i.AsaasCustomerID,
+		&i.AsaasCreditCardToken,
 	)
 	return i, err
 }
 
 const listUserPaymentMethods = `-- name: ListUserPaymentMethods :many
-SELECT id, user_id, brand, last4, exp_month, exp_year, is_primary, created_at FROM user_payment_methods
+SELECT id, user_id, brand, last4, exp_month, exp_year, is_primary, created_at, asaas_customer_id, asaas_credit_card_token FROM user_payment_methods
 WHERE user_id = $1
 ORDER BY is_primary DESC, created_at DESC
 `
@@ -138,6 +171,8 @@ func (q *Queries) ListUserPaymentMethods(ctx context.Context, userID uuid.UUID) 
 			&i.ExpYear,
 			&i.IsPrimary,
 			&i.CreatedAt,
+			&i.AsaasCustomerID,
+			&i.AsaasCreditCardToken,
 		); err != nil {
 			return nil, err
 		}

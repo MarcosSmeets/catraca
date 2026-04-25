@@ -1,59 +1,43 @@
-import { useMutation } from "@tanstack/react-query";
 import { apiFetch } from "./api";
 import { useAuthStore } from "@/store/auth";
 
-export interface CreatePaymentIntentRequest {
-  reservationIds: string[];
-  method: "card" | "pix";
+export type PaymentMethod = "PIX" | "CREDIT_CARD";
+
+export interface PaymentCardInput {
+  holderName: string;
+  number: string;
+  expiryMonth: string;
+  expiryYear: string;
+  ccv: string;
 }
 
-export interface PaymentIntentResponse {
-  clientSecret: string;
-  paymentIntentId: string;
-  amount: number;
-  pixQrCode?: string;
-  pixKey?: string;
+export interface CreatePaymentRequest {
+  method: PaymentMethod;
+  installments?: number;
+  savedCardId?: string;
+  card?: PaymentCardInput;
 }
 
-export interface ConfirmPaymentRequest {
-  paymentIntentId: string;
+export interface CreatePaymentResponse {
+  paymentId: string;
+  status: string;
+  method: PaymentMethod;
+  amountCents: number;
+  pixEncodedImage?: string;
+  pixPayload?: string;
+  pixExpirationDate?: string;
+  cardBrand?: string;
+  cardLast4?: string;
 }
 
-export interface ConfirmPaymentResponse {
-  status: "succeeded" | "requires_action" | "processing";
-  orderId?: string;
-}
-
-async function createPaymentIntent(
-  data: CreatePaymentIntentRequest
-): Promise<PaymentIntentResponse> {
+export async function createPayment(
+  orderId: string,
+  body: CreatePaymentRequest
+): Promise<CreatePaymentResponse> {
   const token = useAuthStore.getState().accessToken;
-  return apiFetch<PaymentIntentResponse>("/payments/intent", {
+  return apiFetch<CreatePaymentResponse>(`/orders/${orderId}/payment`, {
     method: "POST",
-    body: JSON.stringify(data),
+    body: JSON.stringify(body),
     accessToken: token,
-  });
-}
-
-async function confirmPayment(
-  data: ConfirmPaymentRequest
-): Promise<ConfirmPaymentResponse> {
-  const token = useAuthStore.getState().accessToken;
-  return apiFetch<ConfirmPaymentResponse>("/payments/confirm", {
-    method: "POST",
-    body: JSON.stringify(data),
-    accessToken: token,
-  });
-}
-
-export function useCreatePaymentIntent() {
-  return useMutation({
-    mutationFn: createPaymentIntent,
-  });
-}
-
-export function useConfirmPayment() {
-  return useMutation({
-    mutationFn: confirmPayment,
   });
 }

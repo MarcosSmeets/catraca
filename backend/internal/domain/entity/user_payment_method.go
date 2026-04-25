@@ -16,14 +16,16 @@ var (
 )
 
 type UserPaymentMethod struct {
-	ID        uuid.UUID
-	UserID    uuid.UUID
-	Brand     string
-	Last4     string
-	ExpMonth  int16
-	ExpYear   int16
-	IsPrimary bool
-	CreatedAt time.Time
+	ID                   uuid.UUID
+	UserID               uuid.UUID
+	Brand                string
+	Last4                string
+	ExpMonth             int16
+	ExpYear              int16
+	IsPrimary            bool
+	AsaasCustomerID      string
+	AsaasCreditCardToken string
+	CreatedAt            time.Time
 }
 
 func NewUserPaymentMethod(userID uuid.UUID, brand, last4 string, expMonth, expYear int16, isPrimary bool) (*UserPaymentMethod, error) {

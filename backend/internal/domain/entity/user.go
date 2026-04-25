@@ -35,8 +35,9 @@ type User struct {
 	Phone                        string
 	Role                         UserRole
 	OrganizationID               *uuid.UUID
-	StripeConnectAccountID       string
-	StripeConnectChargesEnabled  bool
+	GatewaySubaccountID          string
+	GatewaySubaccountEnabled     bool
+	AsaasCustomerID              string
 	CreatedAt                    time.Time
 	UpdatedAt                    time.Time
 	DeletedAt                    *time.Time

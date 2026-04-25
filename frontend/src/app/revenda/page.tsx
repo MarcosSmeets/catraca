@@ -39,7 +39,7 @@ export default function RevendaMarketplacePage() {
           }}
         >
           Ingressos anunciados por titulares. O pagamento é feito pela Catraca
-          (Stripe); o repasse ao vendedor é tratado pela plataforma.
+          (Asaas); o repasse ao vendedor é tratado pela plataforma.
         </p>
 
         {isLoading && <SeatMapSkeleton />}

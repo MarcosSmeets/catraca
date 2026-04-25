@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/marcos-smeets/catraca/backend/internal/domain/entity"
@@ -67,13 +68,15 @@ func (r *UserPaymentMethodRepository) Create(ctx context.Context, m *entity.User
 		}
 	}
 	_, err = q.CreateUserPaymentMethod(ctx, pgdb.CreateUserPaymentMethodParams{
-		ID:        m.ID,
-		UserID:    m.UserID,
-		Brand:     m.Brand,
-		Last4:     m.Last4,
-		ExpMonth:  m.ExpMonth,
-		ExpYear:   m.ExpYear,
-		IsPrimary: m.IsPrimary,
+		ID:                   m.ID,
+		UserID:               m.UserID,
+		Brand:                m.Brand,
+		Last4:                m.Last4,
+		ExpMonth:             m.ExpMonth,
+		ExpYear:              m.ExpYear,
+		IsPrimary:            m.IsPrimary,
+		AsaasCustomerID:      pgtype.Text{String: m.AsaasCustomerID, Valid: m.AsaasCustomerID != ""},
+		AsaasCreditCardToken: pgtype.Text{String: m.AsaasCreditCardToken, Valid: m.AsaasCreditCardToken != ""},
 	})
 	if err != nil {
 		return fmt.Errorf("UserPaymentMethodRepository.Create: insert: %w", err)
@@ -121,13 +124,15 @@ func (r *UserPaymentMethodRepository) Count(ctx context.Context, userID uuid.UUI
 
 func dbPaymentMethodToEntity(row pgdb.UserPaymentMethod) *entity.UserPaymentMethod {
 	return &entity.UserPaymentMethod{
-		ID:        row.ID,
-		UserID:    row.UserID,
-		Brand:     row.Brand,
-		Last4:     row.Last4,
-		ExpMonth:  row.ExpMonth,
-		ExpYear:   row.ExpYear,
-		IsPrimary: row.IsPrimary,
-		CreatedAt: row.CreatedAt,
+		ID:                   row.ID,
+		UserID:               row.UserID,
+		Brand:                row.Brand,
+		Last4:                row.Last4,
+		ExpMonth:             row.ExpMonth,
+		ExpYear:              row.ExpYear,
+		IsPrimary:            row.IsPrimary,
+		AsaasCustomerID:      row.AsaasCustomerID.String,
+		AsaasCreditCardToken: row.AsaasCreditCardToken.String,
+		CreatedAt:            row.CreatedAt,
 	}
 }

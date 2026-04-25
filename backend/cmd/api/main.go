@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"strings"
 	"syscall"
 	"time"
 
@@ -15,26 +14,26 @@ import (
 	"github.com/google/uuid"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
-	stripelib "github.com/stripe/stripe-go/v76"
 	"golang.org/x/sync/errgroup"
 
 	"github.com/marcos-smeets/catraca/backend/internal/config"
+	"github.com/marcos-smeets/catraca/backend/internal/domain/service"
 	httphandler "github.com/marcos-smeets/catraca/backend/internal/handler/http"
 	"github.com/marcos-smeets/catraca/backend/internal/handler/http/sse"
 	authmw "github.com/marcos-smeets/catraca/backend/internal/handler/middleware"
+	asaasinfra "github.com/marcos-smeets/catraca/backend/internal/infra/asaas"
 	jwtinfra "github.com/marcos-smeets/catraca/backend/internal/infra/jwt"
 	pginfra "github.com/marcos-smeets/catraca/backend/internal/infra/postgres"
 	redisinfra "github.com/marcos-smeets/catraca/backend/internal/infra/redis"
 	"github.com/marcos-smeets/catraca/backend/internal/infra/seed"
-	stripeinfra "github.com/marcos-smeets/catraca/backend/internal/infra/stripe"
 	userevents "github.com/marcos-smeets/catraca/backend/internal/usecase/event"
 	orguc "github.com/marcos-smeets/catraca/backend/internal/usecase/organization"
 	orderuc "github.com/marcos-smeets/catraca/backend/internal/usecase/order"
+	profileuc "github.com/marcos-smeets/catraca/backend/internal/usecase/profile"
+	resaleuc "github.com/marcos-smeets/catraca/backend/internal/usecase/resale"
 	reservationuc "github.com/marcos-smeets/catraca/backend/internal/usecase/reservation"
 	ticketuc "github.com/marcos-smeets/catraca/backend/internal/usecase/ticket"
 	useruc "github.com/marcos-smeets/catraca/backend/internal/usecase/user"
-	profileuc "github.com/marcos-smeets/catraca/backend/internal/usecase/profile"
-	resaleuc "github.com/marcos-smeets/catraca/backend/internal/usecase/resale"
 	"github.com/marcos-smeets/catraca/backend/internal/worker"
 )
 
@@ -77,13 +76,15 @@ func main() {
 	ticketRepo := pginfra.NewTicketRepository(pool)
 	resaleListingRepo := pginfra.NewResaleListingRepository(pool)
 	resaleHoldRepo := pginfra.NewResaleListingHoldRepository(pool)
-	stripeWebhookInboxRepo := pginfra.NewStripeWebhookInboxRepository(pool)
+	paymentInboxRepo := pginfra.NewPaymentWebhookInboxRepository(pool)
 	adminMetricsRepo := pginfra.NewAdminMetricsRepository(pool)
 	paymentMethodRepo := pginfra.NewUserPaymentMethodRepository(pool)
 	notificationPrefRepo := pginfra.NewUserNotificationPrefRepository(pool)
 	favoriteSportRepo := pginfra.NewUserFavoriteSportRepository(pool)
 	sportRepo := pginfra.NewSportRepository(pool)
 	leagueRepo := pginfra.NewLeagueRepository(pool)
+	teamRepo := pginfra.NewTeamRepository(pool)
+	favoriteTeamRepo := pginfra.NewUserFavoriteTeamRepository(pool)
 
 	// --- Seed demo data (idempotent) ---
 	if cfg.AppSeed {
@@ -104,7 +105,7 @@ func main() {
 	tokenService := jwtinfra.NewTokenService(cfg.JWTSecret, cfg.JWTRefreshSecret)
 	seatLocker := redisinfra.NewSeatLocker(redisClient)
 	tokenStore := redisinfra.NewTokenStore(redisClient)
-	paymentGateway := stripeinfra.NewPaymentGateway(cfg.StripeSecretKey, cfg.StripeWebhookSecret)
+	var paymentGateway service.PaymentGateway = asaasinfra.NewGateway(cfg.AsaasAPIKey, cfg.AsaasBaseURL, cfg.AsaasWebhookToken)
 
 	// --- SSE Hub ---
 	sseHub := sse.NewHub()
@@ -124,8 +125,7 @@ func main() {
 	releaseSeatUC := reservationuc.NewReleaseSeatUseCase(reservationRepo, seatRepo, seatLocker)
 
 	createOrderUC := orderuc.NewCreateOrderUseCase(reservationRepo, seatRepo, eventRepo, orderRepo)
-	createCheckoutSessionUC := orderuc.NewCreateCheckoutSessionUseCase(orderRepo, paymentGateway, cfg.StripeCheckoutEnablePix)
-	createPaymentIntentUC := orderuc.NewCreatePaymentIntentUseCase(orderRepo, paymentGateway)
+	createPaymentUC := orderuc.NewCreatePaymentUseCase(orderRepo, userRepo, paymentMethodRepo, paymentGateway, cfg.AsaasDueDateDays)
 	getOrderUC := orderuc.NewGetOrderUseCase(orderRepo)
 	listOrdersUC := orderuc.NewListOrdersUseCase(orderRepo)
 
@@ -141,36 +141,36 @@ func main() {
 	listGlobalResalesUC := resaleuc.NewListGlobalResaleListingsUseCase(resaleListingRepo)
 	reserveResaleHoldUC := resaleuc.NewReserveResaleListingUseCase(resaleListingRepo, resaleHoldRepo)
 	releaseResaleHoldUC := resaleuc.NewReleaseResaleListingHoldUseCase(resaleHoldRepo)
-	createResaleCheckoutUC := resaleuc.NewCreateResaleCheckoutUseCase(orderRepo, resaleListingRepo, resaleHoldRepo, paymentGateway)
+	createResaleCheckoutUC := resaleuc.NewCreateResaleCheckoutUseCase(orderRepo, resaleListingRepo, resaleHoldRepo)
 
 	paymentMethodsUC := profileuc.NewPaymentMethodsUseCase(paymentMethodRepo)
 	notificationsUC := profileuc.NewNotificationsUseCase(notificationPrefRepo)
 	favoriteSportsUC := profileuc.NewFavoriteSportsUseCase(favoriteSportRepo)
+	favoriteTeamsUC := profileuc.NewFavoriteTeamsUseCase(favoriteTeamRepo)
 
 	// --- Workers ---
-	stripePaymentProcessor := worker.NewStripePaymentProcessor(orderRepo, reservationRepo, seatRepo, ticketRepo, resaleListingRepo, orgRepo, seatLocker, sseHub, paymentGateway)
-	stripeInboxWorker := worker.NewStripeInboxWorker(pool, stripeWebhookInboxRepo, paymentGateway, stripePaymentProcessor)
+	asaasProcessor := worker.NewAsaasPaymentProcessor(orderRepo, reservationRepo, seatRepo, ticketRepo, resaleListingRepo, orgRepo, seatLocker, sseHub, paymentGateway)
+	asaasInboxWorker := worker.NewAsaasInboxWorker(pool, paymentInboxRepo, paymentGateway, asaasProcessor)
 	expiryWorker := worker.NewSeatExpiryWorker(redisClient, reservationRepo, seatRepo, orderRepo, resaleHoldRepo, sseHub)
 
 	// --- Handlers ---
 	authHandler := httphandler.NewAuthHandler(registerUC, loginUC, refreshUC, forgotPasswordUC, resetPasswordUC, cfg.AuthCookieSecure)
 	eventHandler := httphandler.NewEventHandler(listEventsUC, getEventUC, listSeatsUC, orgRepo)
 	sseHandler := httphandler.NewSSEHandler(sseHub, orgRepo, getEventUC)
-	webhookHandler := httphandler.NewWebhookHandler(stripeWebhookInboxRepo)
+	asaasWebhookHandler := httphandler.NewAsaasWebhookHandler(paymentInboxRepo)
 	adminHandler := httphandler.NewAdminHandler(venueRepo, eventRepo, seatRepo, sectionRepo, orgRepo, userRepo, sportRepo, leagueRepo)
 	adminMetricsHandler := httphandler.NewAdminMetricsHandler(adminMetricsRepo)
-	var subscriptionCheckoutUC *orguc.CreateSubscriptionCheckoutUseCase
-	if strings.TrimSpace(cfg.StripeSubscriptionPriceID) != "" {
-		subscriptionCheckoutUC = orguc.NewCreateSubscriptionCheckoutUseCase(
-			orgRepo,
-			paymentGateway,
-			cfg.StripeSubscriptionPriceID,
-			cfg.StripeSubscriptionSuccessURL,
-			cfg.StripeSubscriptionCancelURL,
-		)
+
+	var subscriptionUC *orguc.CreateSubscriptionUseCase
+	if cfg.AsaasSubscriptionAmountCents > 0 {
+		subscriptionUC = orguc.NewCreateSubscriptionUseCase(orgRepo, userRepo, paymentMethodRepo, paymentGateway, orguc.CreateSubscriptionConfig{
+			Cycle:       cfg.AsaasSubscriptionCycle,
+			AmountCents: cfg.AsaasSubscriptionAmountCents,
+			DueDays:     7,
+		})
 	}
-	adminOrganizationsHandler := httphandler.NewAdminOrganizationsHandler(orgRepo, userRepo, subscriptionCheckoutUC)
-	catalogHandler := httphandler.NewCatalogHandler(sportRepo, leagueRepo)
+	adminOrganizationsHandler := httphandler.NewAdminOrganizationsHandler(orgRepo, userRepo, subscriptionUC)
+	catalogHandler := httphandler.NewCatalogHandler(sportRepo, leagueRepo, teamRepo)
 	adminTicketHandler := httphandler.NewAdminTicketHandler(scanTicketUC)
 	resaleHandler := httphandler.NewResaleHandler(httphandler.ResaleHandlerDeps{
 		CreateListing:    createResaleListingUC,
@@ -183,34 +183,30 @@ func main() {
 		CreateCheckout:   createResaleCheckoutUC,
 		OrganizationRepo: orgRepo,
 		GetEventUC:       getEventUC,
-		StripeEnabled:    paymentGateway.IsConfigured(),
-		CheckoutSuccess:  cfg.StripeCheckoutSuccessURL,
-		CheckoutCancel:   cfg.StripeCheckoutCancelURL,
+		PaymentEnabled:   paymentGateway.IsConfigured(),
 	})
 
 	userHandler := httphandler.NewUserHandler(httphandler.UserDeps{
-		UserRepo:                userRepo,
-		OrganizationRepo:        orgRepo,
-		SSEHub:                  sseHub,
-		ReserveSeatUC:           reserveSeatUC,
-		ReleaseSeatUC:           releaseSeatUC,
-		CreateOrderUC:           createOrderUC,
-		CreateCheckoutSessionUC: createCheckoutSessionUC,
-		CreatePaymentIntentUC:  createPaymentIntentUC,
-		GetOrderUC:              getOrderUC,
-		ListOrdersUC:            listOrdersUC,
-		ListTicketsUC:           listTicketsUC,
-		ListTicketsPaginatedUC:  listTicketsPaginatedUC,
-		GetTicketUC:             getTicketUC,
-		StripeEnabled:           paymentGateway.IsConfigured(),
-		CheckoutSuccessURL:      cfg.StripeCheckoutSuccessURL,
-		CheckoutCancelURL:       cfg.StripeCheckoutCancelURL,
+		UserRepo:               userRepo,
+		OrganizationRepo:       orgRepo,
+		SSEHub:                 sseHub,
+		ReserveSeatUC:          reserveSeatUC,
+		ReleaseSeatUC:          releaseSeatUC,
+		CreateOrderUC:          createOrderUC,
+		CreatePaymentUC:        createPaymentUC,
+		GetOrderUC:             getOrderUC,
+		ListOrdersUC:           listOrdersUC,
+		ListTicketsUC:          listTicketsUC,
+		ListTicketsPaginatedUC: listTicketsPaginatedUC,
+		GetTicketUC:            getTicketUC,
+		PaymentEnabled:         paymentGateway.IsConfigured(),
 	})
 
 	profileHandler := httphandler.NewProfileHandler(httphandler.ProfileDeps{
 		PaymentMethodsUC: paymentMethodsUC,
 		NotificationsUC:  notificationsUC,
 		FavoriteSportsUC: favoriteSportsUC,
+		FavoriteTeamsUC:  favoriteTeamsUC,
 	})
 
 	// --- Router ---
@@ -242,14 +238,11 @@ func main() {
 	r.Post("/auth/forgot-password", authHandler.ForgotPassword)
 	r.Post("/auth/reset-password", authHandler.ResetPassword)
 
-	// Admin auth (public — role is verified inside the handler)
 	r.Post("/admin/auth/login", authHandler.AdminLogin)
 	r.Post("/admin/auth/logout", authHandler.AdminLogout)
 
-	// Public resale marketplace (all organizations)
 	r.Get("/resale-listings", resaleHandler.ListGlobalResaleListings)
 
-	// Public catalog (scoped by organization slug)
 	r.Route("/orgs/{slug}", func(r chi.Router) {
 		r.Get("/events", eventHandler.ListByOrganization)
 		r.Get("/events/{id}", eventHandler.GetByOrganization)
@@ -258,15 +251,15 @@ func main() {
 		r.Get("/events/{id}/seats/stream", sseHandler.SeatStreamForOrganization)
 	})
 
-	// Public catalog
 	r.Get("/catalog/sports", catalogHandler.ListSportsPublic)
 	r.Get("/catalog/leagues", catalogHandler.ListLeaguesPublic)
+	r.Get("/catalog/teams", catalogHandler.ListTeamsPublic)
 
-	// Stripe webhook (public — Stripe sends its own signature)
-	r.Post("/webhooks/stripe", webhookHandler.HandleStripe)
+	// Asaas webhook (token in `asaas-access-token` header).
+	r.Post("/webhooks/asaas", asaasWebhookHandler.Handle)
 
-	// Dev-only: simulate payment success without Stripe (only active when STRIPE_SECRET_KEY is empty)
-	if cfg.StripeSecretKey == "" {
+	// Dev-only: simulate payment success without Asaas (when ASAAS_API_KEY is empty).
+	if cfg.AsaasAPIKey == "" {
 		r.Post("/dev/orders/{id}/pay", func(w http.ResponseWriter, r *http.Request) {
 			idStr := chi.URLParam(r, "id")
 			orderID, err := uuid.Parse(idStr)
@@ -279,8 +272,11 @@ func main() {
 				http.Error(w, `{"error":"order not found"}`, http.StatusNotFound)
 				return
 			}
-			payload := []byte(`{"id":"` + order.StripePaymentID + `","metadata":{"order_id":"` + order.ID.String() + `","user_id":"` + order.UserID.String() + `"}}`)
-			if err := stripePaymentProcessor.ProcessStripeEvent(r.Context(), string(stripelib.EventTypePaymentIntentSucceeded), payload); err != nil {
+			ev := &service.WebhookEvent{
+				EventType: "PAYMENT_RECEIVED",
+				PaymentID: order.GatewayPaymentID,
+			}
+			if err := asaasProcessor.Process(r.Context(), ev); err != nil {
 				http.Error(w, `{"error":"simulated payment failed"}`, http.StatusInternalServerError)
 				return
 			}
@@ -294,22 +290,17 @@ func main() {
 	r.Group(func(r chi.Router) {
 		r.Use(authmw.Auth(tokenService))
 
-		// Profile
 		r.Get("/me/profile", userHandler.GetProfile)
 		r.Patch("/me/profile", userHandler.UpdateProfile)
 
-		// Reservations
 		r.Post("/reservations", userHandler.CreateReservation)
 		r.Delete("/reservations/{id}", userHandler.DeleteReservation)
 
-		// Orders
 		r.Post("/orders", userHandler.CreateOrder)
-		r.Post("/orders/{id}/checkout-session", userHandler.CreateCheckoutSession)
-		r.Post("/orders/{id}/payment-intent", userHandler.CreatePaymentIntent)
+		r.Post("/orders/{id}/payment", userHandler.CreatePayment)
 		r.Get("/me/orders", userHandler.ListOrders)
 		r.Get("/me/orders/{id}", userHandler.GetOrder)
 
-		// Resale listings
 		r.Post("/me/tickets/{id}/resale-listings", resaleHandler.PostTicketResaleListing)
 		r.Delete("/me/resale-listings/{id}", resaleHandler.DeleteResaleListing)
 		r.Get("/me/resale-listings", resaleHandler.ListMyResaleListings)
@@ -317,12 +308,10 @@ func main() {
 		r.Delete("/me/resale-listings/holds/{holdId}", resaleHandler.DeleteResaleListingHold)
 		r.Post("/resale-listings/{id}/checkout-session", resaleHandler.PostResaleListingCheckout)
 
-		// Tickets
 		r.Get("/me/tickets", userHandler.ListTickets)
 		r.Get("/me/tickets/page", userHandler.ListTicketsPaginated)
 		r.Get("/me/tickets/{id}", userHandler.GetTicket)
 
-		// Profile extensions: payment methods, notifications, favorite sports
 		r.Get("/me/payment-methods", profileHandler.ListPaymentMethods)
 		r.Post("/me/payment-methods", profileHandler.CreatePaymentMethod)
 		r.Delete("/me/payment-methods/{id}", profileHandler.DeletePaymentMethod)
@@ -333,9 +322,12 @@ func main() {
 
 		r.Get("/me/favorite-sports", profileHandler.ListFavoriteSports)
 		r.Put("/me/favorite-sports", profileHandler.UpdateFavoriteSports)
+
+		r.Get("/me/favorite-teams", profileHandler.ListFavoriteTeams)
+		r.Post("/me/favorite-teams/{teamId}", profileHandler.AddFavoriteTeam)
+		r.Delete("/me/favorite-teams/{teamId}", profileHandler.RemoveFavoriteTeam)
 	})
 
-	// Admin routes
 	r.Group(func(r chi.Router) {
 		r.Use(authmw.Auth(tokenService))
 		r.Use(authmw.RequireRole("admin", "organizer", "platform_admin"))
@@ -363,16 +355,18 @@ func main() {
 
 		r.Post("/admin/events/{id}/seats/batch", adminHandler.BatchCreateSeats)
 
-		// Catalog (sports & leagues)
 		r.Get("/admin/catalog/sports", catalogHandler.AdminListSports)
 		r.Post("/admin/catalog/sports", catalogHandler.AdminCreateSport)
 		r.Patch("/admin/catalog/sports/{id}", catalogHandler.AdminPatchSport)
 		r.Get("/admin/catalog/leagues", catalogHandler.AdminListLeagues)
 		r.Post("/admin/catalog/leagues", catalogHandler.AdminCreateLeague)
 		r.Patch("/admin/catalog/leagues/{id}", catalogHandler.AdminPatchLeague)
+
+		r.Get("/admin/catalog/teams", catalogHandler.AdminListTeams)
+		r.Post("/admin/catalog/teams", catalogHandler.AdminCreateTeam)
+		r.Patch("/admin/catalog/teams/{id}", catalogHandler.AdminPatchTeam)
 	})
 
-	// Ticket scan — accessible to admin, organizer and staff
 	r.Group(func(r chi.Router) {
 		r.Use(authmw.Auth(tokenService))
 		r.Use(authmw.RequireRole("admin", "organizer", "staff"))
@@ -388,20 +382,11 @@ func main() {
 		IdleTimeout:  60 * time.Second,
 	}
 
-	// Start workers + HTTP server with errgroup
 	g, gCtx := errgroup.WithContext(ctx)
 
-	g.Go(func() error {
-		return stripeInboxWorker.Run(gCtx)
-	})
-
-	g.Go(func() error {
-		return expiryWorker.Run(gCtx)
-	})
-
-	g.Go(func() error {
-		return expiryWorker.RunSweeper(gCtx, time.Minute)
-	})
+	g.Go(func() error { return asaasInboxWorker.Run(gCtx) })
+	g.Go(func() error { return expiryWorker.Run(gCtx) })
+	g.Go(func() error { return expiryWorker.RunSweeper(gCtx, time.Minute) })
 
 	g.Go(func() error {
 		log.Info().Str("addr", cfg.Addr()).Msg("server starting")

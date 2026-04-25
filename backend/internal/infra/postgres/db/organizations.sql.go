@@ -26,7 +26,7 @@ func (q *Queries) CountOrganizations(ctx context.Context) (int64, error) {
 const createOrganization = `-- name: CreateOrganization :one
 INSERT INTO organizations (id, name, slug, subscription_status)
 VALUES ($1, $2, $3, $4)
-RETURNING id, name, slug, stripe_customer_id, stripe_subscription_id, subscription_status, current_period_end, created_at, updated_at, deleted_at
+RETURNING id, name, slug, gateway_customer_id, gateway_subscription_id, subscription_status, current_period_end, created_at, updated_at, deleted_at
 `
 
 type CreateOrganizationParams struct {
@@ -48,8 +48,32 @@ func (q *Queries) CreateOrganization(ctx context.Context, arg CreateOrganization
 		&i.ID,
 		&i.Name,
 		&i.Slug,
-		&i.StripeCustomerID,
-		&i.StripeSubscriptionID,
+		&i.GatewayCustomerID,
+		&i.GatewaySubscriptionID,
+		&i.SubscriptionStatus,
+		&i.CurrentPeriodEnd,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+	)
+	return i, err
+}
+
+const getOrganizationByGatewaySubscriptionID = `-- name: GetOrganizationByGatewaySubscriptionID :one
+SELECT id, name, slug, gateway_customer_id, gateway_subscription_id, subscription_status, current_period_end, created_at, updated_at, deleted_at FROM organizations
+WHERE gateway_subscription_id = $1 AND deleted_at IS NULL
+LIMIT 1
+`
+
+func (q *Queries) GetOrganizationByGatewaySubscriptionID(ctx context.Context, gatewaySubscriptionID string) (Organization, error) {
+	row := q.db.QueryRow(ctx, getOrganizationByGatewaySubscriptionID, gatewaySubscriptionID)
+	var i Organization
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Slug,
+		&i.GatewayCustomerID,
+		&i.GatewaySubscriptionID,
 		&i.SubscriptionStatus,
 		&i.CurrentPeriodEnd,
 		&i.CreatedAt,
@@ -60,7 +84,7 @@ func (q *Queries) CreateOrganization(ctx context.Context, arg CreateOrganization
 }
 
 const getOrganizationByID = `-- name: GetOrganizationByID :one
-SELECT id, name, slug, stripe_customer_id, stripe_subscription_id, subscription_status, current_period_end, created_at, updated_at, deleted_at FROM organizations WHERE id = $1 AND deleted_at IS NULL
+SELECT id, name, slug, gateway_customer_id, gateway_subscription_id, subscription_status, current_period_end, created_at, updated_at, deleted_at FROM organizations WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetOrganizationByID(ctx context.Context, id uuid.UUID) (Organization, error) {
@@ -70,8 +94,8 @@ func (q *Queries) GetOrganizationByID(ctx context.Context, id uuid.UUID) (Organi
 		&i.ID,
 		&i.Name,
 		&i.Slug,
-		&i.StripeCustomerID,
-		&i.StripeSubscriptionID,
+		&i.GatewayCustomerID,
+		&i.GatewaySubscriptionID,
 		&i.SubscriptionStatus,
 		&i.CurrentPeriodEnd,
 		&i.CreatedAt,
@@ -82,7 +106,7 @@ func (q *Queries) GetOrganizationByID(ctx context.Context, id uuid.UUID) (Organi
 }
 
 const getOrganizationBySlug = `-- name: GetOrganizationBySlug :one
-SELECT id, name, slug, stripe_customer_id, stripe_subscription_id, subscription_status, current_period_end, created_at, updated_at, deleted_at FROM organizations WHERE slug = $1 AND deleted_at IS NULL
+SELECT id, name, slug, gateway_customer_id, gateway_subscription_id, subscription_status, current_period_end, created_at, updated_at, deleted_at FROM organizations WHERE slug = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetOrganizationBySlug(ctx context.Context, slug string) (Organization, error) {
@@ -92,8 +116,8 @@ func (q *Queries) GetOrganizationBySlug(ctx context.Context, slug string) (Organ
 		&i.ID,
 		&i.Name,
 		&i.Slug,
-		&i.StripeCustomerID,
-		&i.StripeSubscriptionID,
+		&i.GatewayCustomerID,
+		&i.GatewaySubscriptionID,
 		&i.SubscriptionStatus,
 		&i.CurrentPeriodEnd,
 		&i.CreatedAt,
@@ -104,7 +128,7 @@ func (q *Queries) GetOrganizationBySlug(ctx context.Context, slug string) (Organ
 }
 
 const listOrganizations = `-- name: ListOrganizations :many
-SELECT id, name, slug, stripe_customer_id, stripe_subscription_id, subscription_status, current_period_end, created_at, updated_at, deleted_at FROM organizations
+SELECT id, name, slug, gateway_customer_id, gateway_subscription_id, subscription_status, current_period_end, created_at, updated_at, deleted_at FROM organizations
 WHERE deleted_at IS NULL
 ORDER BY name ASC
 LIMIT $1 OFFSET $2
@@ -128,8 +152,8 @@ func (q *Queries) ListOrganizations(ctx context.Context, arg ListOrganizationsPa
 			&i.ID,
 			&i.Name,
 			&i.Slug,
-			&i.StripeCustomerID,
-			&i.StripeSubscriptionID,
+			&i.GatewayCustomerID,
+			&i.GatewaySubscriptionID,
 			&i.SubscriptionStatus,
 			&i.CurrentPeriodEnd,
 			&i.CreatedAt,
@@ -166,27 +190,27 @@ func (q *Queries) UpdateOrganization(ctx context.Context, arg UpdateOrganization
 const updateOrganizationSubscription = `-- name: UpdateOrganizationSubscription :exec
 UPDATE organizations
 SET
-    stripe_customer_id     = $2,
-    stripe_subscription_id = $3,
-    subscription_status    = $4,
-    current_period_end     = $5,
-    updated_at             = NOW()
+    gateway_customer_id     = $2,
+    gateway_subscription_id = $3,
+    subscription_status     = $4,
+    current_period_end      = $5,
+    updated_at              = NOW()
 WHERE id = $1 AND deleted_at IS NULL
 `
 
 type UpdateOrganizationSubscriptionParams struct {
-	ID                   uuid.UUID          `json:"id"`
-	StripeCustomerID     string             `json:"stripe_customer_id"`
-	StripeSubscriptionID string             `json:"stripe_subscription_id"`
-	SubscriptionStatus   string             `json:"subscription_status"`
-	CurrentPeriodEnd     pgtype.Timestamptz `json:"current_period_end"`
+	ID                    uuid.UUID          `json:"id"`
+	GatewayCustomerID     string             `json:"gateway_customer_id"`
+	GatewaySubscriptionID string             `json:"gateway_subscription_id"`
+	SubscriptionStatus    string             `json:"subscription_status"`
+	CurrentPeriodEnd      pgtype.Timestamptz `json:"current_period_end"`
 }
 
 func (q *Queries) UpdateOrganizationSubscription(ctx context.Context, arg UpdateOrganizationSubscriptionParams) error {
 	_, err := q.db.Exec(ctx, updateOrganizationSubscription,
 		arg.ID,
-		arg.StripeCustomerID,
-		arg.StripeSubscriptionID,
+		arg.GatewayCustomerID,
+		arg.GatewaySubscriptionID,
 		arg.SubscriptionStatus,
 		arg.CurrentPeriodEnd,
 	)

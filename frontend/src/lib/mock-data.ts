@@ -64,7 +64,7 @@ export interface Order {
   userId: string;
   reservationIds: string[];
   totalCents: number;
-  stripePaymentId: string;
+  gatewayPaymentId: string;
   status: OrderStatus;
   createdAt: string;
 }

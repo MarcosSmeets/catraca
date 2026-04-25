@@ -119,13 +119,16 @@ export async function createResaleCheckoutSession(
   listingId: string,
   holdId: string,
   buyer: ResaleBuyerPayload
-): Promise<{ url: string }> {
+): Promise<{ orderId: string; totalCents: number }> {
   const token = useAuthStore.getState().accessToken;
-  return apiFetch<{ url: string }>(`/resale-listings/${listingId}/checkout-session`, {
-    method: "POST",
-    accessToken: token,
-    body: JSON.stringify({ holdId, ...buyer }),
-  });
+  return apiFetch<{ orderId: string; totalCents: number }>(
+    `/resale-listings/${listingId}/checkout-session`,
+    {
+      method: "POST",
+      accessToken: token,
+      body: JSON.stringify({ holdId, ...buyer }),
+    }
+  );
 }
 
 export function useCreateResaleListingMutation() {

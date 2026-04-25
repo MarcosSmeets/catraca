@@ -15,5 +15,6 @@ type OrganizationRepository interface {
 	List(ctx context.Context, limit, offset int) ([]*entity.Organization, error)
 	Count(ctx context.Context) (int64, error)
 	Update(ctx context.Context, o *entity.Organization) error
-	UpdateSubscription(ctx context.Context, id uuid.UUID, stripeCustomerID, stripeSubscriptionID, status string, currentPeriodEnd *time.Time) error
+	UpdateSubscription(ctx context.Context, id uuid.UUID, gatewayCustomerID, gatewaySubscriptionID, status string, currentPeriodEnd *time.Time) error
+	GetByGatewaySubscriptionID(ctx context.Context, subscriptionID string) (*entity.Organization, error)
 }

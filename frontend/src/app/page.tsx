@@ -488,7 +488,7 @@ export default function HomePage() {
               {
                 icon: "refresh" as const,
                 title: "Revenda segura",
-                desc: "Não vai mais? Revenda pela plataforma. Pagamento via Stripe.",
+                desc: "Não vai mais? Revenda pela plataforma. Pagamento via PIX ou cartão.",
               },
               {
                 icon: "shield" as const,

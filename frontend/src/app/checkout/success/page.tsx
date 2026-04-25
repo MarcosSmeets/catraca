@@ -129,7 +129,7 @@ export default function CheckoutSuccessPage() {
             Confirmando seu pedido…
           </h1>
           <p className="text-sm font-body text-on-surface/50">
-            Isso leva alguns segundos após o Stripe confirmar o pagamento.
+            Isso leva alguns segundos após o gateway confirmar o pagamento.
           </p>
         </div>
       </MainLayout>

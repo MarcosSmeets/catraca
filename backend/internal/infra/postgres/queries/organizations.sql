@@ -26,9 +26,14 @@ WHERE id = $1 AND deleted_at IS NULL;
 -- name: UpdateOrganizationSubscription :exec
 UPDATE organizations
 SET
-    stripe_customer_id     = $2,
-    stripe_subscription_id = $3,
-    subscription_status    = $4,
-    current_period_end     = $5,
-    updated_at             = NOW()
+    gateway_customer_id     = $2,
+    gateway_subscription_id = $3,
+    subscription_status     = $4,
+    current_period_end      = $5,
+    updated_at              = NOW()
 WHERE id = $1 AND deleted_at IS NULL;
+
+-- name: GetOrganizationByGatewaySubscriptionID :one
+SELECT * FROM organizations
+WHERE gateway_subscription_id = $1 AND deleted_at IS NULL
+LIMIT 1;

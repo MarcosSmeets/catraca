@@ -6,9 +6,8 @@ import { Icon } from "@/components/ui/Icon";
 import { useAdminEvents } from "@/lib/admin-api";
 import { formatCurrency } from "@/lib/mock-data";
 
-// Stripe Terminal integration is backend-side. This page gathers selection,
-// then calls POST /admin/walk-up-sales which creates a payment intent and
-// routes the approval to the merchant's connected card reader.
+// Walk-up sales gather a selection here and call POST /admin/walk-up-sales,
+// which creates an Asaas charge for the merchant's configured card reader.
 
 interface LineItem {
   sectionId: string;
@@ -64,7 +63,7 @@ export default function VendaPresencialPage() {
     }
     setSubmitting(true);
     try {
-      // TODO: backend endpoint for walk-up sales via Stripe Terminal.
+      // TODO: backend endpoint for walk-up sales via card reader.
       await new Promise((r) => setTimeout(r, 800));
       toast.success(`Aguardando maquininha · ${formatCurrency(total)}`);
       setItems([]);
@@ -90,8 +89,7 @@ export default function VendaPresencialPage() {
         Boca de caixa
       </h1>
       <p style={{ color: "var(--fg-2)", fontSize: 14, marginBottom: 32 }}>
-        Venda presencial no dia do evento. A cobrança é enviada para a maquininha configurada via
-        Stripe Terminal.
+        Venda presencial no dia do evento. A cobrança é enviada para a maquininha configurada.
       </p>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 360px", gap: 24 }}>

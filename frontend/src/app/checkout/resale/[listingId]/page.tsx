@@ -133,8 +133,9 @@ export default function ResaleCheckoutPage() {
     }
     setSubmitting(true);
     try {
-      const { url } = await createResaleCheckoutSession(listingId, holdId, buyer);
-      window.location.href = url;
+      const { orderId } = await createResaleCheckoutSession(listingId, holdId, buyer);
+      sessionStorage.setItem("catraca_pending_checkout_order_id", orderId);
+      router.push(`/checkout?resaleOrderId=${orderId}`);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Não foi possível iniciar o pagamento.";
       toast.error(msg);
@@ -152,8 +153,8 @@ export default function ResaleCheckoutPage() {
           Checkout — revenda
         </h1>
         <p className="text-sm text-on-surface/50 font-body mb-6">
-          Você tem alguns minutos para concluir. O pagamento é feito pela Catraca (Stripe); o repasse ao vendedor é
-          registrado pela plataforma.
+          Você tem alguns minutos para concluir. O pagamento é feito pela Catraca (PIX ou cartão); o repasse ao
+          vendedor é registrado pela plataforma.
         </p>
 
         {reserveLoading && (

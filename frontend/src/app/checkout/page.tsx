@@ -2,23 +2,19 @@
 
 import { useState, useCallback, useEffect, useRef, useMemo, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { loadStripe, type Stripe, type StripeElements, type PaymentRequest } from "@stripe/stripe-js";
-import { Elements, CardNumberElement, CardExpiryElement, CardCvcElement, PaymentRequestButtonElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import MainLayout from "@/components/features/MainLayout";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
-import { formatCurrency, formatDate, type Seat, type Event, type Order } from "@/lib/mock-data";
+import { formatCurrency, formatDate, type Order } from "@/lib/mock-data";
 import { useCartStore } from "@/store/cart";
 import { useAuthStore } from "@/store/auth";
 import { apiFetch, ApiError } from "@/lib/api";
 import { PENDING_CHECKOUT_ORDER_ID_KEY } from "@/lib/checkout-storage";
+import { createPayment, type CreatePaymentResponse } from "@/lib/payment-api";
 import { toast } from "sonner";
 
-const stripePromise = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
-  ? loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY)
-  : null;
-
-type Step = "payment" | "confirm";
+type Step = "payment" | "confirm" | "pix";
+type PaymentMethod = "PIX" | "CREDIT_CARD";
 
 function formatCpf(value: string): string {
   const digits = value.replace(/\D/g, "").slice(0, 11);
@@ -31,6 +27,11 @@ function formatCpf(value: string): string {
 function formatCep(value: string): string {
   const digits = value.replace(/\D/g, "").slice(0, 8);
   return digits.replace(/(\d{5})(\d)/, "$1-$2");
+}
+
+function formatCardNumber(value: string): string {
+  const digits = value.replace(/\D/g, "").slice(0, 19);
+  return digits.replace(/(\d{4})(?=\d)/g, "$1 ").trim();
 }
 
 function validateCpf(cpf: string): boolean {
@@ -48,24 +49,30 @@ function validateCpf(cpf: string): boolean {
   return rest === parseInt(digits[10]);
 }
 
+// Luhn check for card PAN.
+function validatePan(pan: string): boolean {
+  const digits = pan.replace(/\D/g, "");
+  if (digits.length < 13 || digits.length > 19) return false;
+  let sum = 0;
+  let alt = false;
+  for (let i = digits.length - 1; i >= 0; i--) {
+    let n = parseInt(digits[i]);
+    if (alt) {
+      n *= 2;
+      if (n > 9) n -= 9;
+    }
+    sum += n;
+    alt = !alt;
+  }
+  return sum % 10 === 0;
+}
+
 interface AddressData {
   logradouro: string;
   bairro: string;
   localidade: string;
   uf: string;
   erro?: boolean;
-}
-
-function getCardElementStyle() {
-  return {
-    base: {
-      color: "#e2e2e2",
-      fontFamily: "'Manrope', system-ui, sans-serif",
-      fontSize: "14px",
-      "::placeholder": { color: "#666" },
-    },
-    invalid: { color: "#ef4444" },
-  };
 }
 
 function CheckoutPageFallback() {
@@ -92,212 +99,33 @@ function CheckoutPageInner() {
   const searchParams = useSearchParams();
   const canceled = searchParams.get("canceled") === "1";
   const { items, event, clearCart } = useCartStore();
+  const reservationIds = useCartStore((s) => s.reservationIds);
+  const organizationSlug = useCartStore((s) => s.organizationSlug);
+  const accessToken = useAuthStore((s) => s.accessToken);
 
   const seats = items.map((i) => i.seat);
   const subtotal = seats.reduce((s, seat) => s + seat.priceCents, 0);
   const fee = event ? Math.round(subtotal * (event.serviceFeePercent / 100)) : 0;
   const total = subtotal + fee;
 
-  const elementsOptions = useMemo(
-    () => ({
-      locale: "pt-BR" as const,
-      appearance: {
-        theme: "night" as const,
-        variables: {
-          colorPrimary: "#e91e63",
-          colorBackground: "#1a1a1a",
-          colorText: "#e0e0e0",
-          fontFamily: "'Inter', system-ui, sans-serif",
-        },
-      },
-    }),
-    []
-  );
-
-  const formProps = {
-    canceled,
-    seats,
-    event,
-    subtotal,
-    fee,
-    total,
-    router,
-    clearCart,
-  };
-
-  if (stripePromise) {
-    return (
-      <Elements stripe={stripePromise} options={elementsOptions}>
-        <StripeCheckoutForm {...formProps} />
-      </Elements>
-    );
-  }
-
-  // Dev mode: no Stripe key
-  return <StripeCheckoutForm {...formProps} />;
-}
-
-interface CheckoutFormProps {
-  canceled: boolean;
-  seats: Seat[];
-  event: Event | null;
-  subtotal: number;
-  fee: number;
-  total: number;
-  router: ReturnType<typeof useRouter>;
-  clearCart: () => void;
-}
-
-/** Wrapper that provides stripe/elements from the Elements context. */
-function StripeCheckoutForm(props: CheckoutFormProps) {
-  // Only call hooks when we know <Elements> is wrapping us
-  if (stripePromise) {
-    return <StripeCheckoutFormWithHooks {...props} />;
-  }
-  return <CheckoutFormInner {...props} stripe={null} elements={null} />;
-}
-
-function StripeCheckoutFormWithHooks(props: CheckoutFormProps) {
-  const stripe = useStripe();
-  const elements = useElements();
-  return <CheckoutFormInner {...props} stripe={stripe} elements={elements} />;
-}
-
-interface CheckoutFormInnerProps extends CheckoutFormProps {
-  stripe: Stripe | null;
-  elements: StripeElements | null;
-}
-
-function CheckoutFormInner({
-  canceled,
-  seats,
-  event,
-  subtotal,
-  fee,
-  total,
-  router,
-  clearCart,
-  stripe,
-  elements,
-}: CheckoutFormInnerProps) {
   const [step, setStep] = useState<Step>("payment");
   const [loading, setLoading] = useState(false);
-  const [cardError, setCardError] = useState<string | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("PIX");
   const [installments, setInstallments] = useState(1);
-  const [paymentType, setPaymentType] = useState<"credit" | "debit">("credit");
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [pixPayload, setPixPayload] = useState<{
+    payload: string;
+    encodedImage: string;
+    expirationDate?: string;
+    orderId: string;
+  } | null>(null);
   const canceledToastShown = useRef(false);
-  const cardStyle = useMemo(() => getCardElementStyle(), []);
-  const [paymentRequest, setPaymentRequest] = useState<PaymentRequest | null>(null);
-  const [canPayWithWallet, setCanPayWithWallet] = useState(false);
-
-  const reservationIds = useCartStore((s) => s.reservationIds);
-  const organizationSlug = useCartStore((s) => s.organizationSlug);
-  const accessToken = useAuthStore((s) => s.accessToken);
-
-  // Apple Pay / Google Pay setup
-  useEffect(() => {
-    if (!stripe || total <= 0) return;
-
-    const pr = stripe.paymentRequest({
-      country: "BR",
-      currency: "brl",
-      total: {
-        label: "Ingressos Catraca",
-        amount: total,
-      },
-      requestPayerName: true,
-      requestPayerEmail: true,
-    });
-
-    pr.canMakePayment().then((result) => {
-      if (result) {
-        setPaymentRequest(pr);
-        setCanPayWithWallet(true);
-      }
-    });
-  }, [stripe, total]);
-
-  // Handle wallet payment (Apple Pay / Google Pay)
-  useEffect(() => {
-    if (!paymentRequest || !stripe) return;
-
-    const handler = async (ev: { paymentMethod: { id: string }; complete: (status: "success" | "fail") => void }) => {
-      try {
-        if (!organizationSlug) {
-          toast.error("Carrinho inválido. Volte ao evento e selecione os assentos novamente.");
-          ev.complete("fail");
-          return;
-        }
-        // Create order
-        const orderRes = await apiFetch<{
-          orderId: string;
-          totalCents: number;
-          stripeEnabled: boolean;
-        }>("/orders", {
-          method: "POST",
-          accessToken,
-          body: JSON.stringify({ orgSlug: organizationSlug, reservationIds }),
-        });
-
-        sessionStorage.setItem(PENDING_CHECKOUT_ORDER_ID_KEY, orderRes.orderId);
-
-        // Create PaymentIntent
-        const piRes = await apiFetch<{
-          clientSecret: string;
-          amountCents: number;
-        }>(`/orders/${orderRes.orderId}/payment-intent`, {
-          method: "POST",
-          accessToken,
-          body: JSON.stringify({}),
-        });
-
-        const { error, paymentIntent } = await stripe.confirmCardPayment(
-          piRes.clientSecret,
-          { payment_method: ev.paymentMethod.id },
-          { handleActions: false }
-        );
-
-        if (error) {
-          ev.complete("fail");
-          setCardError(error.message ?? "Erro no pagamento.");
-          return;
-        }
-
-        if (paymentIntent?.status === "requires_action") {
-          ev.complete("success");
-          const { error: actionError } = await stripe.confirmCardPayment(piRes.clientSecret);
-          if (actionError) {
-            setCardError(actionError.message ?? "Erro na autenticação.");
-            return;
-          }
-        } else {
-          ev.complete("success");
-        }
-
-        clearCart();
-        router.push("/checkout/success");
-      } catch (err) {
-        ev.complete("fail");
-        const msg = err instanceof Error ? err.message : "Erro ao processar pagamento.";
-        toast.error(msg);
-      }
-    };
-
-    paymentRequest.on("paymentmethod", handler);
-    return () => {
-      paymentRequest.off("paymentmethod", handler);
-    };
-  }, [paymentRequest, stripe, accessToken, reservationIds, organizationSlug, clearCart, router]);
 
   useEffect(() => {
     if (!canceled || canceledToastShown.current) return;
     canceledToastShown.current = true;
     toast.message("Pagamento cancelado. Revise o pedido e tente novamente.");
   }, [canceled]);
-
-  useEffect(() => {
-    if (paymentType === "debit") setInstallments(1);
-  }, [paymentType]);
 
   const [form, setForm] = useState({
     name: "",
@@ -310,11 +138,21 @@ function CheckoutFormInner({
     city: "",
     state: "",
   });
-  const [errors, setErrors] = useState<Partial<typeof form>>({});
+  const [card, setCard] = useState({
+    holderName: "",
+    number: "",
+    expiry: "",
+    ccv: "",
+  });
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [cepLoading, setCepLoading] = useState(false);
 
   function updateField(key: keyof typeof form, value: string) {
     setForm((f) => ({ ...f, [key]: value }));
+    setErrors((e) => ({ ...e, [key]: "" }));
+  }
+  function updateCard<K extends keyof typeof card>(key: K, value: string) {
+    setCard((c) => ({ ...c, [key]: value }));
     setErrors((e) => ({ ...e, [key]: "" }));
   }
 
@@ -351,8 +189,8 @@ function CheckoutFormInner({
     }
   }
 
-  function validatePayment() {
-    const next: Partial<typeof form> = {};
+  function validatePayment(): boolean {
+    const next: Record<string, string> = {};
     if (!form.name.trim()) next.name = "Nome obrigatório";
     if (!form.email.trim()) next.email = "E-mail obrigatório";
     if (!form.cpf.trim()) {
@@ -360,187 +198,178 @@ function CheckoutFormInner({
     } else if (!validateCpf(form.cpf)) {
       next.cpf = "CPF inválido";
     }
+    if (!form.cep.trim()) next.cep = "CEP obrigatório";
+    if (paymentMethod === "CREDIT_CARD") {
+      if (!card.holderName.trim()) next.holderName = "Titular obrigatório";
+      if (!validatePan(card.number)) next.number = "Número do cartão inválido";
+      const expDigits = card.expiry.replace(/\D/g, "");
+      if (expDigits.length !== 4) next.expiry = "Validade MM/AA";
+      if (!/^\d{3,4}$/.test(card.ccv.replace(/\D/g, ""))) next.ccv = "CVV inválido";
+    }
     setErrors(next);
     return Object.keys(next).length === 0;
   }
 
+  const installmentOptions = useMemo(() => {
+    const opts: { value: number; label: string }[] = [];
+    for (let i = 1; i <= 12; i++) {
+      const part = Math.ceil(total / i);
+      opts.push({
+        value: i,
+        label: i === 1 ? `1x de ${formatCurrency(total)} (à vista)` : `${i}x de ${formatCurrency(part)}`,
+      });
+    }
+    return opts;
+  }, [total]);
+
+  async function ensureOrder(): Promise<{ orderId: string; paymentEnabled: boolean } | null> {
+    const pendingId =
+      typeof window !== "undefined" ? sessionStorage.getItem(PENDING_CHECKOUT_ORDER_ID_KEY) : null;
+    if (pendingId && accessToken) {
+      try {
+        const existing = await apiFetch<Order>(`/me/orders/${pendingId}`, { accessToken });
+        if (existing.status === "PAID") {
+          sessionStorage.removeItem(PENDING_CHECKOUT_ORDER_ID_KEY);
+          router.replace("/tickets?paid=1");
+          return null;
+        }
+        if (existing.status === "PENDING") {
+          return { orderId: pendingId, paymentEnabled: true };
+        }
+        sessionStorage.removeItem(PENDING_CHECKOUT_ORDER_ID_KEY);
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 404) {
+          sessionStorage.removeItem(PENDING_CHECKOUT_ORDER_ID_KEY);
+        } else {
+          throw e;
+        }
+      }
+    }
+    if (!organizationSlug) {
+      toast.error("Carrinho inválido. Volte ao evento e selecione os assentos novamente.");
+      return null;
+    }
+    const orderRes = await apiFetch<{
+      orderId: string;
+      totalCents: number;
+      paymentEnabled: boolean;
+    }>("/orders", {
+      method: "POST",
+      accessToken,
+      body: JSON.stringify({
+        orgSlug: organizationSlug,
+        reservationIds,
+        buyerName: form.name,
+        buyerEmail: form.email,
+        buyerCpf: form.cpf,
+        buyerPhone: form.phone,
+        buyerCep: form.cep,
+        buyerStreet: form.street,
+        buyerNeighborhood: form.neighborhood,
+        buyerCity: form.city,
+        buyerState: form.state,
+      }),
+    });
+    sessionStorage.setItem(PENDING_CHECKOUT_ORDER_ID_KEY, orderRes.orderId);
+    return { orderId: orderRes.orderId, paymentEnabled: orderRes.paymentEnabled };
+  }
+
   async function handleConfirm() {
     setLoading(true);
-    setCardError(null);
+    setSubmitError(null);
     try {
-      // Check for existing pending order
-      const pendingId =
-        typeof window !== "undefined"
-          ? sessionStorage.getItem(PENDING_CHECKOUT_ORDER_ID_KEY)
-          : null;
+      const ord = await ensureOrder();
+      if (!ord) return;
 
-      let orderId: string | null = null;
-
-      if (pendingId && accessToken) {
+      // Dev path: gateway disabled.
+      if (!ord.paymentEnabled) {
         try {
-          const existing = await apiFetch<Order>(`/me/orders/${pendingId}`, { accessToken });
-          if (existing.status === "PAID") {
-            sessionStorage.removeItem(PENDING_CHECKOUT_ORDER_ID_KEY);
-            router.replace("/tickets?paid=1");
-            return;
-          }
-          if (existing.status === "PENDING") {
-            orderId = pendingId;
-          } else {
-            sessionStorage.removeItem(PENDING_CHECKOUT_ORDER_ID_KEY);
-          }
-        } catch (e) {
-          if (e instanceof ApiError && e.status === 404) {
-            sessionStorage.removeItem(PENDING_CHECKOUT_ORDER_ID_KEY);
-          } else {
-            const msg = e instanceof Error ? e.message : "Erro ao verificar o pedido.";
-            toast.error(msg);
-            return;
-          }
-        }
-      }
-
-      // Create order if needed
-      if (!orderId) {
-        if (!organizationSlug) {
-          toast.error("Carrinho inválido. Volte ao evento e selecione os assentos novamente.");
-          return;
-        }
-        const orderRes = await apiFetch<{
-          orderId: string;
-          totalCents: number;
-          stripeEnabled: boolean;
-        }>("/orders", {
-          method: "POST",
-          accessToken,
-          body: JSON.stringify({
-            orgSlug: organizationSlug,
-            reservationIds,
-            buyerName: form.name,
-            buyerEmail: form.email,
-            buyerCpf: form.cpf,
-            buyerPhone: form.phone,
-            buyerCep: form.cep,
-            buyerStreet: form.street,
-            buyerNeighborhood: form.neighborhood,
-            buyerCity: form.city,
-            buyerState: form.state,
-          }),
-        });
-
-        orderId = orderRes.orderId;
-        sessionStorage.setItem(PENDING_CHECKOUT_ORDER_ID_KEY, orderId);
-
-        // Dev mode (no Stripe)
-        if (!orderRes.stripeEnabled) {
-          try {
-            await apiFetch(`/dev/orders/${orderId}/pay`, {
-              method: "POST",
-              accessToken,
-            });
-          } catch {
-            toast.error("Não foi possível simular o pagamento (dev).");
-            return;
-          }
+          await apiFetch(`/dev/orders/${ord.orderId}/pay`, {
+            method: "POST",
+            accessToken,
+          });
           clearCart();
           router.push("/checkout/success");
-          return;
+        } catch {
+          setSubmitError("Não foi possível simular o pagamento (dev).");
         }
+        return;
       }
 
-      // Create PaymentIntent
-      const piRes = await apiFetch<{
-        clientSecret: string;
-        amountCents: number;
-      }>(`/orders/${orderId}/payment-intent`, {
-        method: "POST",
-        accessToken,
-        body: JSON.stringify({}),
+      const expDigits = card.expiry.replace(/\D/g, "");
+      const expiryMonth = expDigits.slice(0, 2);
+      const expiryYearShort = expDigits.slice(2, 4);
+      const expiryYear = expiryYearShort.length === 2 ? `20${expiryYearShort}` : expiryYearShort;
+
+      const result: CreatePaymentResponse = await createPayment(ord.orderId, {
+        method: paymentMethod,
+        installments: paymentMethod === "CREDIT_CARD" ? installments : undefined,
+        card:
+          paymentMethod === "CREDIT_CARD"
+            ? {
+                holderName: card.holderName.trim(),
+                number: card.number.replace(/\s/g, ""),
+                expiryMonth,
+                expiryYear,
+                ccv: card.ccv.trim(),
+              }
+            : undefined,
       });
 
-      if (!stripe || !elements) {
-        toast.error("Stripe não carregou. Recarregue a página.");
+      if (paymentMethod === "PIX") {
+        if (!result.pixEncodedImage || !result.pixPayload) {
+          setSubmitError("Não foi possível gerar o PIX. Tente novamente.");
+          return;
+        }
+        setPixPayload({
+          payload: result.pixPayload,
+          encodedImage: result.pixEncodedImage,
+          expirationDate: result.pixExpirationDate,
+          orderId: ord.orderId,
+        });
+        setStep("pix");
         return;
       }
 
-      const cardNumberElement = elements.getElement(CardNumberElement);
-      if (!cardNumberElement) {
-        toast.error("Dados do cartão não preenchidos.");
-        return;
-      }
-
-      // Build confirm options
-      const confirmOptions: Parameters<typeof stripe.confirmCardPayment>[1] = {
-        payment_method: {
-          card: cardNumberElement,
-          billing_details: {
-            name: form.name,
-            email: form.email,
-            address: {
-              postal_code: form.cep.replace(/\D/g, ""),
-              line1: form.street,
-              city: form.city,
-              state: form.state,
-              country: "BR",
-            },
-          },
-        },
-      };
-
-      // Add installment plan for credit (> 1x)
-      if (paymentType === "credit" && installments > 1) {
-        (confirmOptions as Record<string, unknown>).payment_method_options = {
-          card: {
-            installments: {
-              plan: {
-                count: installments,
-                interval: "month",
-                type: "fixed_count",
-              },
-            },
-          },
-        };
-      }
-
-      const { error, paymentIntent } = await stripe.confirmCardPayment(
-        piRes.clientSecret,
-        confirmOptions
-      );
-
-      if (error) {
-        setCardError(error.message ?? "Erro ao processar pagamento.");
-        return;
-      }
-
-      if (paymentIntent?.status === "succeeded" || paymentIntent?.status === "processing") {
-        clearCart();
-        router.push("/checkout/success");
-        return;
-      }
-
-      // For requires_action (3DS), Stripe handles it automatically via confirmCardPayment
+      // Credit card: status CONFIRMED is captured immediately. Webhook fulfills the order.
+      clearCart();
+      router.push("/checkout/success");
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Erro ao processar pagamento. Tente novamente.";
-      toast.error(msg);
+      if (err instanceof ApiError) {
+        setSubmitError(err.message || "Erro ao processar pagamento.");
+      } else {
+        setSubmitError(err instanceof Error ? err.message : "Erro ao processar pagamento.");
+      }
     } finally {
       setLoading(false);
     }
   }
 
-  const installmentOptions = useMemo(() => {
-    const options: { value: number; label: string }[] = [];
-    for (let i = 1; i <= 12; i++) {
-      const installmentValue = total / i;
-      if (i === 1) {
-        options.push({ value: 1, label: `1x de ${formatCurrency(total)} (à vista)` });
-      } else {
-        options.push({ value: i, label: `${i}x de ${formatCurrency(Math.ceil(installmentValue))}` });
+  // Poll order status while showing PIX QR; when paid, advance to success.
+  useEffect(() => {
+    if (step !== "pix" || !pixPayload || !accessToken) return;
+    let cancelled = false;
+    const interval = window.setInterval(async () => {
+      try {
+        const order = await apiFetch<Order>(`/me/orders/${pixPayload.orderId}`, { accessToken });
+        if (cancelled) return;
+        if (order.status === "PAID") {
+          clearCart();
+          router.push("/checkout/success");
+        }
+        if (order.status === "FAILED") {
+          setSubmitError("Pagamento falhou ou expirou.");
+          setStep("payment");
+        }
+      } catch {
+        /* ignore polling errors */
       }
-    }
-    return options;
-  }, [total]);
-
-  const hasStripe = !!stripePromise;
+    }, 3000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+  }, [step, pixPayload, accessToken, clearCart, router]);
 
   return (
     <MainLayout>
@@ -562,74 +391,10 @@ function CheckoutFormInner({
           </h1>
         </div>
 
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 14,
-            marginBottom: 40,
-            padding: 18,
-            background: "var(--bg-2)",
-            border: "1px solid var(--line)",
-            borderRadius: 14,
-          }}
-        >
-          {(["cart", "payment", "confirm"] as const).map((s, idx, arr) => {
-            const currentIdx = step === "payment" ? 1 : 2;
-            const isActive = (s === "payment" && step === "payment") || (s === "confirm" && step === "confirm");
-            const isDone = idx < currentIdx;
-            const label = s === "cart" ? "Carrinho" : s === "payment" ? "Pagamento" : "Confirmação";
-            return (
-              <div key={s} style={{ display: "flex", alignItems: "center", gap: 14, flex: idx === arr.length - 1 ? "0" : "1" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <div
-                    aria-current={isActive ? "step" : undefined}
-                    style={{
-                      width: 28,
-                      height: 28,
-                      borderRadius: "50%",
-                      display: "grid",
-                      placeItems: "center",
-                      fontFamily: "var(--font-display)",
-                      fontSize: 13,
-                      fontWeight: 600,
-                      background: isDone || isActive ? "var(--brand-magenta)" : "var(--bg-3)",
-                      color: isDone || isActive ? "white" : "var(--fg-3)",
-                      transition: "background 0.2s",
-                    }}
-                  >
-                    {isDone ? "✓" : idx + 1}
-                  </div>
-                  <span
-                    style={{
-                      fontFamily: "var(--font-mono)",
-                      fontSize: 11,
-                      letterSpacing: "0.08em",
-                      textTransform: "uppercase",
-                      color: isActive ? "var(--fg-0)" : isDone ? "var(--fg-1)" : "var(--fg-3)",
-                      fontWeight: 600,
-                    }}
-                  >
-                    {label}
-                  </span>
-                </div>
-                {idx < arr.length - 1 && (
-                  <div
-                    style={{
-                      flex: 1,
-                      height: 2,
-                      background: isDone ? "var(--brand-magenta)" : "var(--line)",
-                    }}
-                  />
-                )}
-              </div>
-            );
-          })}
-        </div>
-
         <div className="flex flex-col lg:flex-row gap-8">
           <div className="flex-1 min-w-0">
-            <div className="flex flex-col gap-8" style={{ display: step === "payment" ? undefined : "none" }}>
+            {step === "payment" && (
+              <div className="flex flex-col gap-8">
                 <section className="catraca-section">
                   <h2 className="font-display font-bold text-sm uppercase tracking-tight text-on-surface mb-5">
                     Dados do comprador
@@ -652,16 +417,14 @@ function CheckoutFormInner({
                       onChange={(e) => updateField("email", e.target.value)}
                       error={errors.email}
                     />
-                    <div>
-                      <Input
-                        label="CPF"
-                        placeholder="000.000.000-00"
-                        value={form.cpf}
-                        onChange={(e) => updateField("cpf", formatCpf(e.target.value))}
-                        error={errors.cpf}
-                        inputMode="numeric"
-                      />
-                    </div>
+                    <Input
+                      label="CPF"
+                      placeholder="000.000.000-00"
+                      value={form.cpf}
+                      onChange={(e) => updateField("cpf", formatCpf(e.target.value))}
+                      error={errors.cpf}
+                      inputMode="numeric"
+                    />
                     <Input
                       label="Telefone"
                       type="tel"
@@ -683,6 +446,7 @@ function CheckoutFormInner({
                         placeholder="00000-000"
                         value={form.cep}
                         onChange={(e) => handleCepChange(e.target.value)}
+                        error={errors.cep}
                         inputMode="numeric"
                       />
                       {cepLoading && (
@@ -719,119 +483,96 @@ function CheckoutFormInner({
                     Forma de pagamento
                   </h2>
 
-                  {hasStripe ? (
-                    <>
-                      {/* Apple Pay / Google Pay */}
-                      {canPayWithWallet && paymentRequest && (
-                        <div className="mb-6">
-                          <PaymentRequestButtonElement
-                            options={{
-                              paymentRequest,
-                              style: {
-                                paymentRequestButton: {
-                                  type: "default",
-                                  theme: "light",
-                                  height: "48px",
-                                },
-                              },
-                            }}
-                          />
-                          <div className="flex items-center gap-3 my-5">
-                            <div className="flex-1 h-px bg-outline-variant" />
-                            <span className="text-xs font-body text-on-surface/40 uppercase tracking-widest">
-                              ou pague com cartão
-                            </span>
-                            <div className="flex-1 h-px bg-outline-variant" />
-                          </div>
-                        </div>
-                      )}
+                  <div className="flex gap-2 mb-6">
+                    <button
+                      type="button"
+                      onClick={() => setPaymentMethod("PIX")}
+                      className={[
+                        "flex-1 py-2.5 px-4 rounded-md text-sm font-display font-semibold tracking-tight transition-all duration-150 cursor-pointer",
+                        paymentMethod === "PIX"
+                          ? "bg-accent text-on-accent"
+                          : "bg-surface-high text-on-surface/50 hover:text-on-surface",
+                      ].join(" ")}
+                    >
+                      PIX
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPaymentMethod("CREDIT_CARD")}
+                      className={[
+                        "flex-1 py-2.5 px-4 rounded-md text-sm font-display font-semibold tracking-tight transition-all duration-150 cursor-pointer",
+                        paymentMethod === "CREDIT_CARD"
+                          ? "bg-accent text-on-accent"
+                          : "bg-surface-high text-on-surface/50 hover:text-on-surface",
+                      ].join(" ")}
+                    >
+                      Cartão de crédito
+                    </button>
+                  </div>
 
-                      {/* Payment type toggle */}
-                      <div className="flex gap-2 mb-6">
-                        <button
-                          type="button"
-                          onClick={() => setPaymentType("credit")}
-                          className={[
-                            "flex-1 py-2.5 px-4 rounded-md text-sm font-display font-semibold tracking-tight transition-all duration-150 cursor-pointer",
-                            paymentType === "credit"
-                              ? "bg-accent text-on-accent"
-                              : "bg-surface-high text-on-surface/50 hover:text-on-surface",
-                          ].join(" ")}
-                        >
-                          Crédito
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setPaymentType("debit")}
-                          className={[
-                            "flex-1 py-2.5 px-4 rounded-md text-sm font-display font-semibold tracking-tight transition-all duration-150 cursor-pointer",
-                            paymentType === "debit"
-                              ? "bg-accent text-on-accent"
-                              : "bg-surface-high text-on-surface/50 hover:text-on-surface",
-                          ].join(" ")}
-                        >
-                          Débito
-                        </button>
+                  {paymentMethod === "CREDIT_CARD" && (
+                    <div className="flex flex-col gap-4">
+                      <Input
+                        label="Nome impresso no cartão"
+                        placeholder="RAFAEL SOUZA"
+                        value={card.holderName}
+                        onChange={(e) => updateCard("holderName", e.target.value.toUpperCase())}
+                        error={errors.holderName}
+                      />
+                      <Input
+                        label="Número do cartão"
+                        placeholder="0000 0000 0000 0000"
+                        value={card.number}
+                        onChange={(e) => updateCard("number", formatCardNumber(e.target.value))}
+                        error={errors.number}
+                        inputMode="numeric"
+                        autoComplete="cc-number"
+                      />
+                      <div className="grid grid-cols-2 gap-4">
+                        <Input
+                          label="Validade (MM/AA)"
+                          placeholder="12/29"
+                          value={card.expiry}
+                          onChange={(e) => {
+                            const d = e.target.value.replace(/\D/g, "").slice(0, 4);
+                            const v = d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
+                            updateCard("expiry", v);
+                          }}
+                          error={errors.expiry}
+                          inputMode="numeric"
+                          autoComplete="cc-exp"
+                        />
+                        <Input
+                          label="CVV"
+                          placeholder="123"
+                          value={card.ccv}
+                          onChange={(e) => updateCard("ccv", e.target.value.replace(/\D/g, "").slice(0, 4))}
+                          error={errors.ccv}
+                          inputMode="numeric"
+                          autoComplete="cc-csc"
+                        />
                       </div>
-
-                      {/* Card fields */}
-                      <div className="flex flex-col gap-4">
-                        <div>
-                          <label className="block text-xs font-display font-semibold uppercase tracking-tight text-on-surface/60 mb-2">
-                            Número do cartão
-                          </label>
-                          <div className="bg-surface-high border border-outline-variant rounded-md px-3 py-3">
-                            <CardNumberElement options={{ style: cardStyle, showIcon: true }} />
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-4">
-                          <div>
-                            <label className="block text-xs font-display font-semibold uppercase tracking-tight text-on-surface/60 mb-2">
-                              Validade
-                            </label>
-                            <div className="bg-surface-high border border-outline-variant rounded-md px-3 py-3">
-                              <CardExpiryElement options={{ style: cardStyle }} />
-                            </div>
-                          </div>
-                          <div>
-                            <label className="block text-xs font-display font-semibold uppercase tracking-tight text-on-surface/60 mb-2">
-                              CVC
-                            </label>
-                            <div className="bg-surface-high border border-outline-variant rounded-md px-3 py-3">
-                              <CardCvcElement options={{ style: cardStyle }} />
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Installments - credit only */}
-                        {paymentType === "credit" && (
-                          <div>
-                            <label className="block text-xs font-display font-semibold uppercase tracking-tight text-on-surface/60 mb-2">
-                              Parcelas
-                            </label>
-                            <select
-                              value={installments}
-                              onChange={(e) => setInstallments(Number(e.target.value))}
-                              className="w-full bg-surface-high border border-outline-variant rounded-md px-3 py-3 text-sm font-body text-on-surface appearance-none cursor-pointer focus:outline-none focus:ring-1 focus:ring-accent"
-                            >
-                              {installmentOptions.map((opt) => (
-                                <option key={opt.value} value={opt.value}>
-                                  {opt.label}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        )}
+                      <div>
+                        <label className="block text-xs font-display font-semibold uppercase tracking-tight text-on-surface/60 mb-2">
+                          Parcelas
+                        </label>
+                        <select
+                          value={installments}
+                          onChange={(e) => setInstallments(Number(e.target.value))}
+                          className="w-full bg-surface-high border border-outline-variant rounded-md px-3 py-3 text-sm font-body text-on-surface appearance-none cursor-pointer focus:outline-none focus:ring-1 focus:ring-accent"
+                        >
+                          {installmentOptions.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
                       </div>
-
-                      {cardError && (
-                        <p className="mt-3 text-sm font-body text-red-400">{cardError}</p>
-                      )}
-                    </>
-                  ) : (
-                    <p className="text-sm font-body text-on-surface/50">
-                      Modo desenvolvimento — o pagamento será simulado automaticamente.
+                    </div>
+                  )}
+                  {paymentMethod === "PIX" && (
+                    <p className="text-sm font-body text-on-surface/60">
+                      Após confirmar, mostraremos o QR Code PIX. O pedido é confirmado automaticamente assim que o pagamento for compensado pelo seu banco (geralmente em segundos).
                     </p>
                   )}
                 </section>
@@ -846,8 +587,10 @@ function CheckoutFormInner({
                   Revisar pedido →
                 </Button>
               </div>
+            )}
 
-            <div className="flex flex-col gap-6" style={{ display: step === "confirm" ? undefined : "none" }}>
+            {step === "confirm" && (
+              <div className="flex flex-col gap-6">
                 <section className="catraca-section">
                   <h2 className="font-display font-bold text-sm uppercase tracking-tight text-on-surface mb-4">
                     Revisão do pedido
@@ -861,17 +604,18 @@ function CheckoutFormInner({
                       <span className="font-body text-on-surface/50">E-mail</span>
                       <span className="font-body text-on-surface">{form.email}</span>
                     </div>
-                    {hasStripe && (
-                      <div className="flex justify-between text-sm">
-                        <span className="font-body text-on-surface/50">Pagamento</span>
-                        <span className="font-body text-on-surface text-right max-w-[14rem]">
-                          Cartão de {paymentType === "credit" ? "crédito" : "débito"}
-                          {paymentType === "credit" && installments > 1
-                            ? ` — ${installments}x de ${formatCurrency(Math.ceil(total / installments))}`
-                            : ""}
-                        </span>
-                      </div>
-                    )}
+                    <div className="flex justify-between text-sm">
+                      <span className="font-body text-on-surface/50">Pagamento</span>
+                      <span className="font-body text-on-surface text-right max-w-[14rem]">
+                        {paymentMethod === "PIX"
+                          ? "PIX"
+                          : `Cartão de crédito${
+                              installments > 1
+                                ? ` — ${installments}x de ${formatCurrency(Math.ceil(total / installments))}`
+                                : ""
+                            }`}
+                      </span>
+                    </div>
                     <div className="flex justify-between text-sm border-t border-outline-variant pt-3 mt-1">
                       <span className="font-display font-bold uppercase tracking-tight text-on-surface">
                         Total
@@ -883,19 +627,26 @@ function CheckoutFormInner({
                   </div>
                 </section>
 
-                {cardError && (
-                  <p className="text-sm font-body text-red-400">{cardError}</p>
-                )}
+                {submitError && <p className="text-sm font-body text-red-400">{submitError}</p>}
 
                 <div className="flex gap-3">
                   <Button variant="secondary" size="lg" onClick={() => setStep("payment")}>
                     ← Voltar
                   </Button>
                   <Button fullWidth size="lg" onClick={handleConfirm} disabled={loading}>
-                    {loading ? "Processando pagamento…" : `Pagar ${formatCurrency(total)}`}
+                    {loading ? "Processando…" : `Pagar ${formatCurrency(total)}`}
                   </Button>
                 </div>
               </div>
+            )}
+
+            {step === "pix" && pixPayload && (
+              <PixPanel
+                payload={pixPayload.payload}
+                encodedImage={pixPayload.encodedImage}
+                expirationDate={pixPayload.expirationDate}
+              />
+            )}
           </div>
 
           <aside className="w-full lg:w-72 shrink-0">
@@ -908,9 +659,7 @@ function CheckoutFormInner({
                   <p className="font-display font-bold text-sm text-on-surface tracking-tight mb-0.5">
                     {event.homeTeam} vs {event.awayTeam}
                   </p>
-                  <p className="text-xs text-on-surface/40 font-body mb-5">
-                    {formatDate(event.startsAt)}
-                  </p>
+                  <p className="text-xs text-on-surface/40 font-body mb-5">{formatDate(event.startsAt)}</p>
                 </>
               )}
 
@@ -936,9 +685,7 @@ function CheckoutFormInner({
                   <span className="font-body text-on-surface">{formatCurrency(fee)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="font-display font-bold uppercase tracking-tight text-on-surface text-sm">
-                    Total
-                  </span>
+                  <span className="font-display font-bold uppercase tracking-tight text-on-surface text-sm">Total</span>
                   <span className="font-display font-black text-on-surface tracking-tight">
                     {formatCurrency(total)}
                   </span>
@@ -949,5 +696,67 @@ function CheckoutFormInner({
         </div>
       </div>
     </MainLayout>
+  );
+}
+
+function PixPanel({
+  payload,
+  encodedImage,
+  expirationDate,
+}: {
+  payload: string;
+  encodedImage: string;
+  expirationDate?: string;
+}) {
+  const [copied, setCopied] = useState(false);
+  const expiresAt = expirationDate ? new Date(expirationDate) : null;
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(t);
+  }, []);
+
+  function copyPayload() {
+    navigator.clipboard.writeText(payload).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    });
+  }
+
+  const remainingMs = expiresAt ? expiresAt.getTime() - now.getTime() : null;
+  const remainingMin = remainingMs && remainingMs > 0 ? Math.floor(remainingMs / 60000) : null;
+  const remainingSec = remainingMs && remainingMs > 0 ? Math.floor((remainingMs % 60000) / 1000) : null;
+
+  return (
+    <section className="catraca-section flex flex-col items-center text-center gap-5">
+      <h2 className="font-display font-bold text-sm uppercase tracking-tight text-on-surface">
+        Pague com PIX
+      </h2>
+      <p className="text-sm font-body text-on-surface/60 max-w-md">
+        Abra o app do seu banco, escaneie o QR Code abaixo ou cole o código copia-e-cola. O pedido é confirmado em segundos.
+      </p>
+      <img
+        src={`data:image/png;base64,${encodedImage}`}
+        alt="QR Code PIX"
+        className="w-64 h-64 bg-white rounded-md p-2"
+      />
+      <Button onClick={copyPayload} variant="secondary" size="md">
+        {copied ? "Código copiado!" : "Copiar código PIX"}
+      </Button>
+      <textarea
+        readOnly
+        value={payload}
+        className="w-full max-w-md text-xs font-mono bg-surface-high border border-outline-variant rounded-md p-3 text-on-surface/70"
+        rows={3}
+      />
+      {remainingMin !== null && remainingSec !== null && (
+        <p className="text-xs font-body text-on-surface/50">
+          Expira em {remainingMin}m {String(remainingSec).padStart(2, "0")}s
+        </p>
+      )}
+      <p className="text-xs font-body text-on-surface/40">
+        Aguardando confirmação do pagamento…
+      </p>
+    </section>
   );
 }

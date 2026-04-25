@@ -415,7 +415,7 @@ export default function CartPage() {
                     textTransform: "uppercase",
                   }}
                 >
-                  <Icon.lock size={12} /> Pagamento seguro via Stripe
+                  <Icon.lock size={12} /> Pagamento seguro via Asaas
                 </div>
                 <div
                   style={{

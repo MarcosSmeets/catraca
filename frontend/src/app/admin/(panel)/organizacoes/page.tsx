@@ -104,7 +104,8 @@ export default function AdminOrganizationsPage() {
   const checkoutMut = useMutation({
     mutationFn: (orgId: string) => adminStartOrgSubscriptionCheckout(orgId),
     onSuccess: (res) => {
-      window.location.href = res.url;
+      toast.success(`Assinatura ativada (próxima cobrança: ${res.nextDueDate || "—"}).`);
+      void qc.invalidateQueries({ queryKey: ["admin-organizations"] });
     },
     onError: (e: Error) => toast.error(e.message || "Checkout indisponível."),
   });
@@ -130,7 +131,7 @@ export default function AdminOrganizationsPage() {
           <p className="t-eyebrow">Multi-tenant</p>
           <h1 className="admin-page-header__title">Organizações</h1>
           <p style={{ color: "var(--fg-2)", fontSize: 14, margin: 0 }}>
-            Empresas cadastradas e assinatura Stripe (Billing).
+            Empresas cadastradas e assinatura recorrente (Asaas).
           </p>
         </div>
       </div>
@@ -293,7 +294,7 @@ export default function AdminOrganizationsPage() {
                     disabled={checkoutMut.isPending}
                     onClick={() => checkoutMut.mutate(o.id)}
                   >
-                    Assinatura Stripe
+                    Ativar assinatura
                   </button>
                   <button
                     type="button"

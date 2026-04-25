@@ -98,7 +98,7 @@ func NewTestOrder(userID uuid.UUID, reservationIDs []uuid.UUID) *entity.Order {
 		UserID:          userID,
 		ReservationIDs:  reservationIDs,
 		TotalCents:      5700,
-		StripePaymentID: "pi_test_001",
+		GatewayPaymentID: "pi_test_001",
 		Status:          entity.OrderStatusPending,
 		CreatedAt:       time.Now(),
 		UpdatedAt:       time.Now(),

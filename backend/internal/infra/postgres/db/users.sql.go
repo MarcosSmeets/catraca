@@ -15,7 +15,7 @@ import (
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (id, name, email, password_hash, cpf_hash, phone, role, organization_id)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-RETURNING id, name, email, password_hash, cpf_hash, phone, role, created_at, updated_at, deleted_at, organization_id, stripe_connect_account_id, stripe_connect_charges_enabled
+RETURNING id, name, email, password_hash, cpf_hash, phone, role, created_at, updated_at, deleted_at, organization_id, gateway_subaccount_id, gateway_subaccount_enabled, asaas_customer_id
 `
 
 type CreateUserParams struct {
@@ -53,8 +53,9 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.UpdatedAt,
 		&i.DeletedAt,
 		&i.OrganizationID,
-		&i.StripeConnectAccountID,
-		&i.StripeConnectChargesEnabled,
+		&i.GatewaySubaccountID,
+		&i.GatewaySubaccountEnabled,
+		&i.AsaasCustomerID,
 	)
 	return i, err
 }
@@ -71,7 +72,7 @@ func (q *Queries) ExistsByCPFHash(ctx context.Context, cpfHash string) (bool, er
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, name, email, password_hash, cpf_hash, phone, role, created_at, updated_at, deleted_at, organization_id, stripe_connect_account_id, stripe_connect_charges_enabled FROM users WHERE email = $1 AND deleted_at IS NULL
+SELECT id, name, email, password_hash, cpf_hash, phone, role, created_at, updated_at, deleted_at, organization_id, gateway_subaccount_id, gateway_subaccount_enabled, asaas_customer_id FROM users WHERE email = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
@@ -89,14 +90,15 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.UpdatedAt,
 		&i.DeletedAt,
 		&i.OrganizationID,
-		&i.StripeConnectAccountID,
-		&i.StripeConnectChargesEnabled,
+		&i.GatewaySubaccountID,
+		&i.GatewaySubaccountEnabled,
+		&i.AsaasCustomerID,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, name, email, password_hash, cpf_hash, phone, role, created_at, updated_at, deleted_at, organization_id, stripe_connect_account_id, stripe_connect_charges_enabled FROM users WHERE id = $1 AND deleted_at IS NULL
+SELECT id, name, email, password_hash, cpf_hash, phone, role, created_at, updated_at, deleted_at, organization_id, gateway_subaccount_id, gateway_subaccount_enabled, asaas_customer_id FROM users WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
@@ -114,8 +116,9 @@ func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.UpdatedAt,
 		&i.DeletedAt,
 		&i.OrganizationID,
-		&i.StripeConnectAccountID,
-		&i.StripeConnectChargesEnabled,
+		&i.GatewaySubaccountID,
+		&i.GatewaySubaccountEnabled,
+		&i.AsaasCustomerID,
 	)
 	return i, err
 }
@@ -160,6 +163,23 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) error {
 	return err
 }
 
+const updateUserAsaasCustomerID = `-- name: UpdateUserAsaasCustomerID :exec
+UPDATE users
+SET asaas_customer_id = $2,
+    updated_at = NOW()
+WHERE id = $1 AND deleted_at IS NULL
+`
+
+type UpdateUserAsaasCustomerIDParams struct {
+	ID              uuid.UUID   `json:"id"`
+	AsaasCustomerID pgtype.Text `json:"asaas_customer_id"`
+}
+
+func (q *Queries) UpdateUserAsaasCustomerID(ctx context.Context, arg UpdateUserAsaasCustomerIDParams) error {
+	_, err := q.db.Exec(ctx, updateUserAsaasCustomerID, arg.ID, arg.AsaasCustomerID)
+	return err
+}
+
 const updateUserPassword = `-- name: UpdateUserPassword :exec
 UPDATE users
 SET password_hash = $2
@@ -176,21 +196,21 @@ func (q *Queries) UpdateUserPassword(ctx context.Context, arg UpdateUserPassword
 	return err
 }
 
-const updateUserStripeConnect = `-- name: UpdateUserStripeConnect :exec
+const updateUserSubaccount = `-- name: UpdateUserSubaccount :exec
 UPDATE users
-SET stripe_connect_account_id = $2,
-    stripe_connect_charges_enabled = $3,
+SET gateway_subaccount_id = $2,
+    gateway_subaccount_enabled = $3,
     updated_at = NOW()
 WHERE id = $1 AND deleted_at IS NULL
 `
 
-type UpdateUserStripeConnectParams struct {
-	ID                          uuid.UUID `json:"id"`
-	StripeConnectAccountID      string    `json:"stripe_connect_account_id"`
-	StripeConnectChargesEnabled bool      `json:"stripe_connect_charges_enabled"`
+type UpdateUserSubaccountParams struct {
+	ID                       uuid.UUID `json:"id"`
+	GatewaySubaccountID      string    `json:"gateway_subaccount_id"`
+	GatewaySubaccountEnabled bool      `json:"gateway_subaccount_enabled"`
 }
 
-func (q *Queries) UpdateUserStripeConnect(ctx context.Context, arg UpdateUserStripeConnectParams) error {
-	_, err := q.db.Exec(ctx, updateUserStripeConnect, arg.ID, arg.StripeConnectAccountID, arg.StripeConnectChargesEnabled)
+func (q *Queries) UpdateUserSubaccount(ctx context.Context, arg UpdateUserSubaccountParams) error {
+	_, err := q.db.Exec(ctx, updateUserSubaccount, arg.ID, arg.GatewaySubaccountID, arg.GatewaySubaccountEnabled)
 	return err
 }

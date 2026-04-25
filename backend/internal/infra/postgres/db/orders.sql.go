@@ -13,19 +13,19 @@ import (
 )
 
 const createOrder = `-- name: CreateOrder :one
-INSERT INTO orders (id, user_id, total_cents, stripe_payment_id, status,
+INSERT INTO orders (id, user_id, total_cents, gateway_payment_id, status,
   buyer_name, buyer_email, buyer_cpf, buyer_phone,
   buyer_cep, buyer_street, buyer_neighborhood, buyer_city, buyer_state,
   kind, resale_listing_id, seller_payout_cents)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
-RETURNING id, user_id, total_cents, stripe_payment_id, status, created_at, updated_at, buyer_name, buyer_email, buyer_cpf, buyer_phone, buyer_cep, buyer_street, buyer_neighborhood, buyer_city, buyer_state, kind, resale_listing_id, seller_payout_cents
+RETURNING id, user_id, total_cents, gateway_payment_id, status, created_at, updated_at, buyer_name, buyer_email, buyer_cpf, buyer_phone, buyer_cep, buyer_street, buyer_neighborhood, buyer_city, buyer_state, kind, resale_listing_id, seller_payout_cents, gateway
 `
 
 type CreateOrderParams struct {
 	ID                uuid.UUID   `json:"id"`
 	UserID            uuid.UUID   `json:"user_id"`
 	TotalCents        int64       `json:"total_cents"`
-	StripePaymentID   string      `json:"stripe_payment_id"`
+	GatewayPaymentID  string      `json:"gateway_payment_id"`
 	Status            string      `json:"status"`
 	BuyerName         string      `json:"buyer_name"`
 	BuyerEmail        string      `json:"buyer_email"`
@@ -46,7 +46,7 @@ func (q *Queries) CreateOrder(ctx context.Context, arg CreateOrderParams) (Order
 		arg.ID,
 		arg.UserID,
 		arg.TotalCents,
-		arg.StripePaymentID,
+		arg.GatewayPaymentID,
 		arg.Status,
 		arg.BuyerName,
 		arg.BuyerEmail,
@@ -66,7 +66,7 @@ func (q *Queries) CreateOrder(ctx context.Context, arg CreateOrderParams) (Order
 		&i.ID,
 		&i.UserID,
 		&i.TotalCents,
-		&i.StripePaymentID,
+		&i.GatewayPaymentID,
 		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -82,6 +82,7 @@ func (q *Queries) CreateOrder(ctx context.Context, arg CreateOrderParams) (Order
 		&i.Kind,
 		&i.ResaleListingID,
 		&i.SellerPayoutCents,
+		&i.Gateway,
 	)
 	return i, err
 }
@@ -101,18 +102,18 @@ func (q *Queries) CreateOrderReservation(ctx context.Context, arg CreateOrderRes
 	return err
 }
 
-const getOrderByID = `-- name: GetOrderByID :one
-SELECT id, user_id, total_cents, stripe_payment_id, status, created_at, updated_at, buyer_name, buyer_email, buyer_cpf, buyer_phone, buyer_cep, buyer_street, buyer_neighborhood, buyer_city, buyer_state, kind, resale_listing_id, seller_payout_cents FROM orders WHERE id = $1
+const getOrderByGatewayPaymentID = `-- name: GetOrderByGatewayPaymentID :one
+SELECT id, user_id, total_cents, gateway_payment_id, status, created_at, updated_at, buyer_name, buyer_email, buyer_cpf, buyer_phone, buyer_cep, buyer_street, buyer_neighborhood, buyer_city, buyer_state, kind, resale_listing_id, seller_payout_cents, gateway FROM orders WHERE gateway_payment_id = $1 LIMIT 1
 `
 
-func (q *Queries) GetOrderByID(ctx context.Context, id uuid.UUID) (Order, error) {
-	row := q.db.QueryRow(ctx, getOrderByID, id)
+func (q *Queries) GetOrderByGatewayPaymentID(ctx context.Context, gatewayPaymentID string) (Order, error) {
+	row := q.db.QueryRow(ctx, getOrderByGatewayPaymentID, gatewayPaymentID)
 	var i Order
 	err := row.Scan(
 		&i.ID,
 		&i.UserID,
 		&i.TotalCents,
-		&i.StripePaymentID,
+		&i.GatewayPaymentID,
 		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -128,6 +129,39 @@ func (q *Queries) GetOrderByID(ctx context.Context, id uuid.UUID) (Order, error)
 		&i.Kind,
 		&i.ResaleListingID,
 		&i.SellerPayoutCents,
+		&i.Gateway,
+	)
+	return i, err
+}
+
+const getOrderByID = `-- name: GetOrderByID :one
+SELECT id, user_id, total_cents, gateway_payment_id, status, created_at, updated_at, buyer_name, buyer_email, buyer_cpf, buyer_phone, buyer_cep, buyer_street, buyer_neighborhood, buyer_city, buyer_state, kind, resale_listing_id, seller_payout_cents, gateway FROM orders WHERE id = $1
+`
+
+func (q *Queries) GetOrderByID(ctx context.Context, id uuid.UUID) (Order, error) {
+	row := q.db.QueryRow(ctx, getOrderByID, id)
+	var i Order
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.TotalCents,
+		&i.GatewayPaymentID,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.BuyerName,
+		&i.BuyerEmail,
+		&i.BuyerCpf,
+		&i.BuyerPhone,
+		&i.BuyerCep,
+		&i.BuyerStreet,
+		&i.BuyerNeighborhood,
+		&i.BuyerCity,
+		&i.BuyerState,
+		&i.Kind,
+		&i.ResaleListingID,
+		&i.SellerPayoutCents,
+		&i.Gateway,
 	)
 	return i, err
 }
@@ -172,7 +206,7 @@ func (q *Queries) ListOrderReservationIDs(ctx context.Context, orderID uuid.UUID
 }
 
 const listOrdersByUserID = `-- name: ListOrdersByUserID :many
-SELECT id, user_id, total_cents, stripe_payment_id, status, created_at, updated_at, buyer_name, buyer_email, buyer_cpf, buyer_phone, buyer_cep, buyer_street, buyer_neighborhood, buyer_city, buyer_state, kind, resale_listing_id, seller_payout_cents FROM orders WHERE user_id = $1 ORDER BY created_at DESC
+SELECT id, user_id, total_cents, gateway_payment_id, status, created_at, updated_at, buyer_name, buyer_email, buyer_cpf, buyer_phone, buyer_cep, buyer_street, buyer_neighborhood, buyer_city, buyer_state, kind, resale_listing_id, seller_payout_cents, gateway FROM orders WHERE user_id = $1 ORDER BY created_at DESC
 `
 
 func (q *Queries) ListOrdersByUserID(ctx context.Context, userID uuid.UUID) ([]Order, error) {
@@ -188,7 +222,7 @@ func (q *Queries) ListOrdersByUserID(ctx context.Context, userID uuid.UUID) ([]O
 			&i.ID,
 			&i.UserID,
 			&i.TotalCents,
-			&i.StripePaymentID,
+			&i.GatewayPaymentID,
 			&i.Status,
 			&i.CreatedAt,
 			&i.UpdatedAt,
@@ -204,6 +238,7 @@ func (q *Queries) ListOrdersByUserID(ctx context.Context, userID uuid.UUID) ([]O
 			&i.Kind,
 			&i.ResaleListingID,
 			&i.SellerPayoutCents,
+			&i.Gateway,
 		); err != nil {
 			return nil, err
 		}
@@ -213,6 +248,20 @@ func (q *Queries) ListOrdersByUserID(ctx context.Context, userID uuid.UUID) ([]O
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateOrderGatewayPaymentID = `-- name: UpdateOrderGatewayPaymentID :exec
+UPDATE orders SET gateway_payment_id = $2 WHERE id = $1
+`
+
+type UpdateOrderGatewayPaymentIDParams struct {
+	ID               uuid.UUID `json:"id"`
+	GatewayPaymentID string    `json:"gateway_payment_id"`
+}
+
+func (q *Queries) UpdateOrderGatewayPaymentID(ctx context.Context, arg UpdateOrderGatewayPaymentIDParams) error {
+	_, err := q.db.Exec(ctx, updateOrderGatewayPaymentID, arg.ID, arg.GatewayPaymentID)
+	return err
 }
 
 const updateOrderStatus = `-- name: UpdateOrderStatus :exec
@@ -226,19 +275,5 @@ type UpdateOrderStatusParams struct {
 
 func (q *Queries) UpdateOrderStatus(ctx context.Context, arg UpdateOrderStatusParams) error {
 	_, err := q.db.Exec(ctx, updateOrderStatus, arg.ID, arg.Status)
-	return err
-}
-
-const updateOrderStripePaymentID = `-- name: UpdateOrderStripePaymentID :exec
-UPDATE orders SET stripe_payment_id = $2 WHERE id = $1
-`
-
-type UpdateOrderStripePaymentIDParams struct {
-	ID              uuid.UUID `json:"id"`
-	StripePaymentID string    `json:"stripe_payment_id"`
-}
-
-func (q *Queries) UpdateOrderStripePaymentID(ctx context.Context, arg UpdateOrderStripePaymentIDParams) error {
-	_, err := q.db.Exec(ctx, updateOrderStripePaymentID, arg.ID, arg.StripePaymentID)
 	return err
 }

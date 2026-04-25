@@ -393,8 +393,8 @@ export interface AdminOrganizationRow {
   name: string;
   slug: string;
   subscriptionStatus?: string;
-  stripeCustomerId?: string;
-  stripeSubscriptionId?: string;
+  gatewayCustomerId?: string;
+  gatewaySubscriptionId?: string;
   currentPeriodEnd?: string | null;
 }
 
@@ -442,8 +442,8 @@ export async function adminPatchOrganization(
 
 export async function adminStartOrgSubscriptionCheckout(
   orgId: string
-): Promise<{ url: string }> {
-  return apiFetch<{ url: string }>(
+): Promise<{ subscriptionId: string; status: string; nextDueDate: string }> {
+  return apiFetch<{ subscriptionId: string; status: string; nextDueDate: string }>(
     `/admin/organizations/${orgId}/billing/checkout`,
     {
       method: "POST",
@@ -569,4 +569,83 @@ export async function listPublicLeagues(sportSlug?: string): Promise<CatalogLeag
   const qs = sportSlug ? `?sport=${encodeURIComponent(sportSlug)}` : "";
   const res = await apiFetch<{ leagues: CatalogLeague[] }>(`/catalog/leagues${qs}`);
   return res.leagues;
+}
+
+// ─── Teams ───────────────────────────────────────────────────────────────────
+
+export interface CatalogTeam {
+  id: string;
+  sportId: string;
+  sportSlug: string;
+  leagueId?: string;
+  leagueSlug?: string;
+  slug: string;
+  name: string;
+  shortName?: string;
+  city?: string;
+  logoUrl?: string;
+  active: boolean;
+}
+
+export async function adminListTeams(params: {
+  sportId?: string;
+  leagueId?: string;
+} = {}): Promise<CatalogTeam[]> {
+  const qs = new URLSearchParams();
+  if (params.sportId) qs.set("sportId", params.sportId);
+  if (params.leagueId) qs.set("leagueId", params.leagueId);
+  const suffix = qs.toString();
+  const res = await apiFetch<{ teams: CatalogTeam[] }>(
+    `/admin/catalog/teams${suffix ? `?${suffix}` : ""}`,
+    { accessToken: token() }
+  );
+  return res.teams;
+}
+
+export async function adminCreateTeam(body: {
+  sportId: string;
+  leagueId?: string | null;
+  slug: string;
+  name: string;
+  shortName?: string;
+  city?: string;
+  logoUrl?: string;
+}): Promise<CatalogTeam> {
+  return apiFetch<CatalogTeam>("/admin/catalog/teams", {
+    method: "POST",
+    accessToken: token(),
+    body: JSON.stringify(body),
+  });
+}
+
+export async function adminPatchTeam(
+  id: string,
+  body: {
+    leagueId?: string | null;
+    name?: string;
+    shortName?: string;
+    city?: string;
+    logoUrl?: string;
+    active?: boolean;
+  }
+): Promise<CatalogTeam> {
+  return apiFetch<CatalogTeam>(`/admin/catalog/teams/${id}`, {
+    method: "PATCH",
+    accessToken: token(),
+    body: JSON.stringify(body),
+  });
+}
+
+export async function listPublicTeams(params: {
+  sport?: string;
+  league?: string;
+} = {}): Promise<CatalogTeam[]> {
+  const qs = new URLSearchParams();
+  if (params.sport) qs.set("sport", params.sport);
+  if (params.league) qs.set("league", params.league);
+  const suffix = qs.toString();
+  const res = await apiFetch<{ teams: CatalogTeam[] }>(
+    `/catalog/teams${suffix ? `?${suffix}` : ""}`
+  );
+  return res.teams;
 }

@@ -41,7 +41,7 @@ func (r *OrderRepository) Create(ctx context.Context, o *entity.Order) error {
 		ID:                o.ID,
 		UserID:            o.UserID,
 		TotalCents:        o.TotalCents,
-		StripePaymentID:   o.StripePaymentID,
+		GatewayPaymentID:  o.GatewayPaymentID,
 		Status:            o.Status.String(),
 		BuyerName:         o.BuyerName,
 		BuyerEmail:        o.BuyerEmail,
@@ -85,6 +85,21 @@ func (r *OrderRepository) GetByID(ctx context.Context, id uuid.UUID) (*entity.Or
 	return dbOrderToEntity(row, resIDs), nil
 }
 
+func (r *OrderRepository) GetByGatewayPaymentID(ctx context.Context, gatewayPaymentID string) (*entity.Order, error) {
+	row, err := r.queries.GetOrderByGatewayPaymentID(ctx, gatewayPaymentID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, repository.ErrNotFound
+		}
+		return nil, fmt.Errorf("OrderRepository.GetByGatewayPaymentID: %w", err)
+	}
+	resIDs, err := r.queries.ListOrderReservationIDs(ctx, row.ID)
+	if err != nil {
+		return nil, fmt.Errorf("OrderRepository.GetByGatewayPaymentID list reservation IDs: %w", err)
+	}
+	return dbOrderToEntity(row, resIDs), nil
+}
+
 func (r *OrderRepository) ListByUserID(ctx context.Context, userID uuid.UUID) ([]*entity.Order, error) {
 	rows, err := r.queries.ListOrdersByUserID(ctx, userID)
 	if err != nil {
@@ -112,13 +127,12 @@ func (r *OrderRepository) UpdateStatus(ctx context.Context, id uuid.UUID, status
 	return nil
 }
 
-func (r *OrderRepository) UpdateStripePaymentID(ctx context.Context, id uuid.UUID, stripePaymentID string) error {
-	_, err := r.pool.Exec(ctx,
-		`UPDATE orders SET stripe_payment_id = $2 WHERE id = $1`,
-		id, stripePaymentID,
-	)
-	if err != nil {
-		return fmt.Errorf("OrderRepository.UpdateStripePaymentID: %w", err)
+func (r *OrderRepository) UpdateGatewayPaymentID(ctx context.Context, id uuid.UUID, gatewayPaymentID string) error {
+	if err := r.queries.UpdateOrderGatewayPaymentID(ctx, pgdb.UpdateOrderGatewayPaymentIDParams{
+		ID:               id,
+		GatewayPaymentID: gatewayPaymentID,
+	}); err != nil {
+		return fmt.Errorf("OrderRepository.UpdateGatewayPaymentID: %w", err)
 	}
 	return nil
 }
@@ -138,7 +152,7 @@ func dbOrderToEntity(o pgdb.Order, resIDs []uuid.UUID) *entity.Order {
 		Kind:              entity.OrderKind(o.Kind),
 		ReservationIDs:    resIDs,
 		TotalCents:        o.TotalCents,
-		StripePaymentID:   o.StripePaymentID,
+		GatewayPaymentID:  o.GatewayPaymentID,
 		Status:            entity.OrderStatus(o.Status),
 		CreatedAt:         o.CreatedAt,
 		UpdatedAt:         o.UpdatedAt,

@@ -41,27 +41,41 @@ type CreateOrderRequest struct {
 	BuyerState        string   `json:"buyerState"`
 }
 
-// CreateOrderResponse is returned after creating a pending order. Payment happens via Stripe Checkout (redirect).
+// CreateOrderResponse is returned after creating a pending order. Payment runs through POST /orders/{id}/payment.
 type CreateOrderResponse struct {
-	OrderID       string `json:"orderId"`
-	TotalCents    int64  `json:"totalCents"`
-	StripeEnabled bool   `json:"stripeEnabled"` // false: use dev /dev/orders/:id/pay when STRIPE_SECRET_KEY is unset
+	OrderID         string `json:"orderId"`
+	TotalCents      int64  `json:"totalCents"`
+	PaymentEnabled  bool   `json:"paymentEnabled"`
 }
 
-// CreateCheckoutSessionRequest is the JSON body for POST .../checkout-session (may be {}).
-// Payment methods (card and PIX when valid for BRL) are enabled on Stripe Checkout — no field needed here.
-type CreateCheckoutSessionRequest struct{}
-
-type CreateCheckoutSessionResponse struct {
-	URL string `json:"url"`
+// CreatePaymentCardDTO is the optional credit-card data the frontend sends when method=CREDIT_CARD.
+type CreatePaymentCardDTO struct {
+	HolderName  string `json:"holderName"`
+	Number      string `json:"number"`
+	ExpiryMonth string `json:"expiryMonth"`
+	ExpiryYear  string `json:"expiryYear"`
+	CCV         string `json:"ccv"`
 }
 
-// CreatePaymentIntentRequest is the JSON body for POST .../payment-intent (may be {}).
-type CreatePaymentIntentRequest struct{}
+// CreatePaymentRequest is the body for POST /orders/{id}/payment.
+type CreatePaymentRequest struct {
+	Method        string                `json:"method"` // PIX | CREDIT_CARD
+	Installments  int                   `json:"installments,omitempty"`
+	SavedCardID   string                `json:"savedCardId,omitempty"`
+	Card          *CreatePaymentCardDTO `json:"card,omitempty"`
+}
 
-type CreatePaymentIntentResponse struct {
-	ClientSecret string `json:"clientSecret"`
-	AmountCents  int64  `json:"amountCents"`
+// CreatePaymentResponse is the body returned by POST /orders/{id}/payment.
+type CreatePaymentResponse struct {
+	PaymentID         string `json:"paymentId"`
+	Status            string `json:"status"`
+	Method            string `json:"method"`
+	AmountCents       int64  `json:"amountCents"`
+	PixEncodedImage   string `json:"pixEncodedImage,omitempty"`
+	PixPayload        string `json:"pixPayload,omitempty"`
+	PixExpirationDate string `json:"pixExpirationDate,omitempty"`
+	CardBrand         string `json:"cardBrand,omitempty"`
+	CardLast4         string `json:"cardLast4,omitempty"`
 }
 
 type TicketEventInfo struct {
@@ -85,13 +99,13 @@ type TicketSeatInfo struct {
 }
 
 type TicketResponse struct {
-	ID          string         `json:"id"`
-	OrderID     string         `json:"orderId"`
-	EventID     string         `json:"eventId"`
-	SeatID      string         `json:"seatId"`
-	QRCode      string         `json:"qrCode"`
-	Status      string         `json:"status"`
-	PurchasedAt string         `json:"purchasedAt"`
+	ID          string           `json:"id"`
+	OrderID     string           `json:"orderId"`
+	EventID     string           `json:"eventId"`
+	SeatID      string           `json:"seatId"`
+	QRCode      string           `json:"qrCode"`
+	Status      string           `json:"status"`
+	PurchasedAt string           `json:"purchasedAt"`
 	Event       *TicketEventInfo `json:"event,omitempty"`
 	Seat        *TicketSeatInfo  `json:"seat,omitempty"`
 }
@@ -140,4 +154,3 @@ type ScanTicketResponse struct {
 	Event       *TicketEventInfo `json:"event,omitempty"`
 	Seat        *TicketSeatInfo  `json:"seat,omitempty"`
 }
-

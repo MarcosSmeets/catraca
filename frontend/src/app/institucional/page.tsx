@@ -1245,7 +1245,7 @@ function Arquitetura() {
 /* ---------- SEGURANÇA ---------- */
 function Seguranca() {
   const cards = [
-    { t: "PSP Certificado", s: "Stripe / Stone · PCI L1", ok: true },
+    { t: "PSP Certificado", s: "Asaas · BACEN", ok: true },
     { t: "LGPD", s: "implementado · DPO ext.", ok: true },
     { t: "QR Rotativo", s: "token 30s", ok: true },
     { t: "Servidores BR", s: "AWS sa-east-1", ok: true },
@@ -1642,7 +1642,7 @@ function UseOfFunds() {
     { l: "Salário fundador (12m)", pct: 35, c: "var(--brand-magenta)" },
     { l: "Primeiro dev (a partir do mês 6)", pct: 25, c: "var(--sport-basquete)" },
     { l: "Pilotos subsidiados", pct: 15, c: "var(--sport-volei)" },
-    { l: "Infraestrutura (AWS, Stripe)", pct: 10, c: "var(--sport-futsal)" },
+    { l: "Infraestrutura (AWS, Asaas)", pct: 10, c: "var(--sport-futsal)" },
     { l: "Jurídico / contador / DPO", pct: 8, c: "var(--info)" },
     { l: "Reserva", pct: 7, c: "var(--fg-3)" },
   ];

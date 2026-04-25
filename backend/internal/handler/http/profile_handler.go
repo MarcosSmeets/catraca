@@ -21,12 +21,14 @@ type ProfileHandler struct {
 	paymentMethodsUC *profileuc.PaymentMethodsUseCase
 	notificationsUC  *profileuc.NotificationsUseCase
 	favoriteSportsUC *profileuc.FavoriteSportsUseCase
+	favoriteTeamsUC  *profileuc.FavoriteTeamsUseCase
 }
 
 type ProfileDeps struct {
 	PaymentMethodsUC *profileuc.PaymentMethodsUseCase
 	NotificationsUC  *profileuc.NotificationsUseCase
 	FavoriteSportsUC *profileuc.FavoriteSportsUseCase
+	FavoriteTeamsUC  *profileuc.FavoriteTeamsUseCase
 }
 
 func NewProfileHandler(deps ProfileDeps) *ProfileHandler {
@@ -34,6 +36,7 @@ func NewProfileHandler(deps ProfileDeps) *ProfileHandler {
 		paymentMethodsUC: deps.PaymentMethodsUC,
 		notificationsUC:  deps.NotificationsUC,
 		favoriteSportsUC: deps.FavoriteSportsUC,
+		favoriteTeamsUC:  deps.FavoriteTeamsUC,
 	}
 }
 
@@ -246,6 +249,86 @@ func (h *ProfileHandler) UpdateFavoriteSports(w http.ResponseWriter, r *http.Req
 		out = append(out, string(s))
 	}
 	writeJSON(w, http.StatusOK, dto.FavoriteSportsResponse{Sports: out})
+}
+
+// ----- Favorite teams -----
+
+type favoriteTeamDTO struct {
+	ID         string `json:"id"`
+	SportSlug  string `json:"sportSlug"`
+	LeagueSlug string `json:"leagueSlug,omitempty"`
+	Slug       string `json:"slug"`
+	Name       string `json:"name"`
+	ShortName  string `json:"shortName,omitempty"`
+	City       string `json:"city,omitempty"`
+	LogoURL    string `json:"logoUrl,omitempty"`
+}
+
+func toFavoriteTeamDTO(t *entity.Team) favoriteTeamDTO {
+	return favoriteTeamDTO{
+		ID:         t.ID.String(),
+		SportSlug:  t.SportSlug,
+		LeagueSlug: t.LeagueSlug,
+		Slug:       t.Slug,
+		Name:       t.Name,
+		ShortName:  t.ShortName,
+		City:       t.City,
+		LogoURL:    t.LogoURL,
+	}
+}
+
+func (h *ProfileHandler) ListFavoriteTeams(w http.ResponseWriter, r *http.Request) {
+	claims := authmw.GetUserClaims(r.Context())
+	if claims == nil {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	rows, err := h.favoriteTeamsUC.List(r.Context(), claims.UserID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to list favorite teams")
+		return
+	}
+	out := make([]favoriteTeamDTO, 0, len(rows))
+	for _, t := range rows {
+		out = append(out, toFavoriteTeamDTO(t))
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"teams": out})
+}
+
+func (h *ProfileHandler) AddFavoriteTeam(w http.ResponseWriter, r *http.Request) {
+	claims := authmw.GetUserClaims(r.Context())
+	if claims == nil {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	teamID, err := uuid.Parse(chi.URLParam(r, "teamId"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid team id")
+		return
+	}
+	if err := h.favoriteTeamsUC.Add(r.Context(), claims.UserID, teamID); err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to add favorite team")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *ProfileHandler) RemoveFavoriteTeam(w http.ResponseWriter, r *http.Request) {
+	claims := authmw.GetUserClaims(r.Context())
+	if claims == nil {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	teamID, err := uuid.Parse(chi.URLParam(r, "teamId"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid team id")
+		return
+	}
+	if err := h.favoriteTeamsUC.Remove(r.Context(), claims.UserID, teamID); err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to remove favorite team")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // ----- helpers -----
