@@ -469,3 +469,104 @@ export async function adminListEventSeats(eventId: string): Promise<Seat[]> {
     accessToken: token(),
   });
 }
+
+// ─── Catalog (sports & leagues) ───────────────────────────────────────────────
+
+export interface CatalogSport {
+  id: string;
+  slug: string;
+  label: string;
+  icon: string;
+  colorToken?: string;
+  active: boolean;
+}
+
+export interface CatalogLeague {
+  id: string;
+  sportId: string;
+  sportSlug: string;
+  slug: string;
+  label: string;
+  active: boolean;
+}
+
+export async function adminListSports(): Promise<CatalogSport[]> {
+  const res = await apiFetch<{ sports: CatalogSport[] }>("/admin/catalog/sports", {
+    accessToken: token(),
+  });
+  return res.sports;
+}
+
+export async function adminCreateSport(body: {
+  slug: string;
+  label: string;
+  icon: string;
+  colorToken?: string;
+}): Promise<CatalogSport> {
+  return apiFetch<CatalogSport>("/admin/catalog/sports", {
+    method: "POST",
+    accessToken: token(),
+    body: JSON.stringify(body),
+  });
+}
+
+export async function adminPatchSport(
+  id: string,
+  body: { label?: string; icon?: string; colorToken?: string; active?: boolean }
+): Promise<CatalogSport> {
+  return apiFetch<CatalogSport>(`/admin/catalog/sports/${id}`, {
+    method: "PATCH",
+    accessToken: token(),
+    body: JSON.stringify(body),
+  });
+}
+
+export async function adminListLeagues(params: {
+  sportId?: string;
+  sport?: string;
+} = {}): Promise<CatalogLeague[]> {
+  const qs = new URLSearchParams();
+  if (params.sportId) qs.set("sportId", params.sportId);
+  if (params.sport) qs.set("sport", params.sport);
+  const suffix = qs.toString();
+  const res = await apiFetch<{ leagues: CatalogLeague[] }>(
+    `/admin/catalog/leagues${suffix ? `?${suffix}` : ""}`,
+    { accessToken: token() }
+  );
+  return res.leagues;
+}
+
+export async function adminCreateLeague(body: {
+  sportId: string;
+  slug: string;
+  label: string;
+}): Promise<CatalogLeague> {
+  return apiFetch<CatalogLeague>("/admin/catalog/leagues", {
+    method: "POST",
+    accessToken: token(),
+    body: JSON.stringify(body),
+  });
+}
+
+export async function adminPatchLeague(
+  id: string,
+  body: { label?: string; active?: boolean }
+): Promise<CatalogLeague> {
+  return apiFetch<CatalogLeague>(`/admin/catalog/leagues/${id}`, {
+    method: "PATCH",
+    accessToken: token(),
+    body: JSON.stringify(body),
+  });
+}
+
+// Public catalog (no auth required) — used by event filters and public forms.
+export async function listPublicSports(): Promise<CatalogSport[]> {
+  const res = await apiFetch<{ sports: CatalogSport[] }>("/catalog/sports");
+  return res.sports;
+}
+
+export async function listPublicLeagues(sportSlug?: string): Promise<CatalogLeague[]> {
+  const qs = sportSlug ? `?sport=${encodeURIComponent(sportSlug)}` : "";
+  const res = await apiFetch<{ leagues: CatalogLeague[] }>(`/catalog/leagues${qs}`);
+  return res.leagues;
+}

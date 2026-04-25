@@ -24,10 +24,12 @@ interface Sector {
 }
 
 const PREMIUM_THRESHOLD_CENTS: Record<string, number> = {
-  FOOTBALL: 15000,
-  BASKETBALL: 15000,
-  VOLLEYBALL: 10000,
-  FUTSAL: 10000,
+  futebol: 15000,
+  basquete: 15000,
+  volei: 10000,
+  futsal: 10000,
+  tenis: 12000,
+  natacao: 8000,
 };
 
 function buildSectors(seats: Seat[], sport?: string): Sector[] {
@@ -91,7 +93,7 @@ export default function StadiumMap({
     onSelectionChange(selectedSeats);
   }
 
-  const useFootball = sport === "FOOTBALL" || !sport;
+  const useFootball = !sport || sport === "futebol";
 
   return (
     <div>
@@ -579,7 +581,7 @@ function SeatGrid({
   sport?: string;
 }) {
   const rows = useMemo(() => organizeSeats(sector), [sector]);
-  const isCourt = sport === "BASKETBALL" || sport === "VOLLEYBALL" || sport === "FUTSAL";
+  const isCourt = sport === "basquete" || sport === "volei" || sport === "futsal" || sport === "tenis";
   const fieldColor = isCourt ? "oklch(0.5 0.12 50)" : "oklch(0.45 0.12 145)";
   const fieldLabel = isCourt ? "Quadra" : "Campo";
   const maxCols = Math.max(...rows.map((r) => r.seats.length), 1);

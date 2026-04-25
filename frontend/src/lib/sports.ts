@@ -1,6 +1,9 @@
 import type { IconName } from "@/components/ui/Icon";
 
-export type SportKey = "futebol" | "basquete" | "volei" | "futsal";
+// Built-in sport keys with curated visuals. The catalog (DB) may add new
+// sports — `getSportKey` falls back to the slug verbatim and the resolver
+// returns a sensible default visual.
+export type SportKey = string;
 
 export interface SportMeta {
   label: string;
@@ -9,7 +12,7 @@ export interface SportMeta {
   icon: IconName;
 }
 
-export const SPORTS: Record<SportKey, SportMeta> = {
+export const SPORTS: Record<string, SportMeta> = {
   futebol: {
     label: "Futebol",
     color: "var(--sport-futebol)",
@@ -34,6 +37,18 @@ export const SPORTS: Record<SportKey, SportMeta> = {
     soft: "var(--sport-futsal-soft)",
     icon: "futsal",
   },
+  tenis: {
+    label: "Tênis",
+    color: "var(--sport-tenis, var(--brand-magenta))",
+    soft: "var(--sport-tenis-soft, var(--bg-3))",
+    icon: "tennis",
+  },
+  natacao: {
+    label: "Natação",
+    color: "var(--sport-natacao, var(--brand-magenta))",
+    soft: "var(--sport-natacao-soft, var(--bg-3))",
+    icon: "swim",
+  },
 };
 
 const SPORT_ALIASES: Record<string, SportKey> = {
@@ -46,14 +61,37 @@ const SPORT_ALIASES: Record<string, SportKey> = {
   "vôlei": "volei",
   volleyball: "volei",
   futsal: "futsal",
+  tenis: "tenis",
+  "tênis": "tenis",
+  tennis: "tenis",
+  natacao: "natacao",
+  "natação": "natacao",
+  swim: "natacao",
+  swimming: "natacao",
 };
 
+// getSportKey normalizes incoming sport names. Returns a registered SportKey
+// when one matches; otherwise returns the lowercased slug verbatim so dynamic
+// catalog sports still render. Returns null only for empty/null input.
 export function getSportKey(sport: string | null | undefined): SportKey | null {
   if (!sport) return null;
-  return SPORT_ALIASES[sport.toLowerCase()] ?? null;
+  const lc = sport.toLowerCase();
+  return SPORT_ALIASES[lc] ?? lc;
 }
+
+const FALLBACK_META: SportMeta = {
+  label: "Esporte",
+  color: "var(--brand-magenta)",
+  soft: "var(--bg-3)",
+  icon: "spark",
+};
 
 export function getSportMeta(sport: string | null | undefined): SportMeta | null {
   const key = getSportKey(sport);
-  return key ? SPORTS[key] : null;
+  if (!key) return null;
+  return SPORTS[key] ?? { ...FALLBACK_META, label: prettifyLabel(key) };
+}
+
+function prettifyLabel(key: string): string {
+  return key.charAt(0).toUpperCase() + key.slice(1);
 }

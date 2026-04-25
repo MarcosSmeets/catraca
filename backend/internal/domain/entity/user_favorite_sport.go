@@ -1,22 +1,24 @@
 package entity
 
-import "errors"
+import (
+	"errors"
+	"regexp"
+	"strings"
+)
 
 type FavoriteSport string
 
-const (
-	FavoriteSportFutebol  FavoriteSport = "futebol"
-	FavoriteSportBasquete FavoriteSport = "basquete"
-	FavoriteSportVolei    FavoriteSport = "volei"
-	FavoriteSportFutsal   FavoriteSport = "futsal"
-)
-
 var ErrInvalidFavoriteSport = errors.New("invalid favorite sport")
 
+var favoriteSportSlugRegex = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
+
+// ParseFavoriteSport accepts any catalog-style slug (lowercase letters, digits,
+// dashes). Membership in the active sports catalog is enforced upstream by the
+// admin endpoints that manage the catalog itself.
 func ParseFavoriteSport(s string) (FavoriteSport, error) {
-	switch FavoriteSport(s) {
-	case FavoriteSportFutebol, FavoriteSportBasquete, FavoriteSportVolei, FavoriteSportFutsal:
-		return FavoriteSport(s), nil
+	v := strings.ToLower(strings.TrimSpace(s))
+	if !favoriteSportSlugRegex.MatchString(v) {
+		return "", ErrInvalidFavoriteSport
 	}
-	return "", ErrInvalidFavoriteSport
+	return FavoriteSport(v), nil
 }

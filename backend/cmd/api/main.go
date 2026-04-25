@@ -82,11 +82,18 @@ func main() {
 	paymentMethodRepo := pginfra.NewUserPaymentMethodRepository(pool)
 	notificationPrefRepo := pginfra.NewUserNotificationPrefRepository(pool)
 	favoriteSportRepo := pginfra.NewUserFavoriteSportRepository(pool)
+	sportRepo := pginfra.NewSportRepository(pool)
+	leagueRepo := pginfra.NewLeagueRepository(pool)
 
 	// --- Seed demo data (idempotent) ---
 	if cfg.AppSeed {
 		log.Info().Msg("seeding demo data...")
-		if err := seed.LoadDemoData(ctx, orgRepo, eventRepo, venueRepo, seatRepo); err != nil {
+		if err := seed.LoadDemoData(ctx, pool, seed.Repos{
+			OrgRepo:   orgRepo,
+			EventRepo: eventRepo,
+			VenueRepo: venueRepo,
+			SeatRepo:  seatRepo,
+		}, seed.Options{Reset: false}); err != nil {
 			log.Warn().Err(err).Msg("seed completed with warnings (data may already exist)")
 		} else {
 			log.Info().Msg("seed complete")
@@ -150,7 +157,7 @@ func main() {
 	eventHandler := httphandler.NewEventHandler(listEventsUC, getEventUC, listSeatsUC, orgRepo)
 	sseHandler := httphandler.NewSSEHandler(sseHub, orgRepo, getEventUC)
 	webhookHandler := httphandler.NewWebhookHandler(stripeWebhookInboxRepo)
-	adminHandler := httphandler.NewAdminHandler(venueRepo, eventRepo, seatRepo, sectionRepo, orgRepo, userRepo)
+	adminHandler := httphandler.NewAdminHandler(venueRepo, eventRepo, seatRepo, sectionRepo, orgRepo, userRepo, sportRepo, leagueRepo)
 	adminMetricsHandler := httphandler.NewAdminMetricsHandler(adminMetricsRepo)
 	var subscriptionCheckoutUC *orguc.CreateSubscriptionCheckoutUseCase
 	if strings.TrimSpace(cfg.StripeSubscriptionPriceID) != "" {
@@ -163,6 +170,7 @@ func main() {
 		)
 	}
 	adminOrganizationsHandler := httphandler.NewAdminOrganizationsHandler(orgRepo, userRepo, subscriptionCheckoutUC)
+	catalogHandler := httphandler.NewCatalogHandler(sportRepo, leagueRepo)
 	adminTicketHandler := httphandler.NewAdminTicketHandler(scanTicketUC)
 	resaleHandler := httphandler.NewResaleHandler(httphandler.ResaleHandlerDeps{
 		CreateListing:    createResaleListingUC,
@@ -249,6 +257,10 @@ func main() {
 		r.Get("/events/{id}/seats", eventHandler.ListSeatsByOrganization)
 		r.Get("/events/{id}/seats/stream", sseHandler.SeatStreamForOrganization)
 	})
+
+	// Public catalog
+	r.Get("/catalog/sports", catalogHandler.ListSportsPublic)
+	r.Get("/catalog/leagues", catalogHandler.ListLeaguesPublic)
 
 	// Stripe webhook (public — Stripe sends its own signature)
 	r.Post("/webhooks/stripe", webhookHandler.HandleStripe)
@@ -350,6 +362,14 @@ func main() {
 		r.Post("/admin/events/{id}/sections", adminHandler.CreateSection)
 
 		r.Post("/admin/events/{id}/seats/batch", adminHandler.BatchCreateSeats)
+
+		// Catalog (sports & leagues)
+		r.Get("/admin/catalog/sports", catalogHandler.AdminListSports)
+		r.Post("/admin/catalog/sports", catalogHandler.AdminCreateSport)
+		r.Patch("/admin/catalog/sports/{id}", catalogHandler.AdminPatchSport)
+		r.Get("/admin/catalog/leagues", catalogHandler.AdminListLeagues)
+		r.Post("/admin/catalog/leagues", catalogHandler.AdminCreateLeague)
+		r.Patch("/admin/catalog/leagues/{id}", catalogHandler.AdminPatchLeague)
 	})
 
 	// Ticket scan — accessible to admin, organizer and staff

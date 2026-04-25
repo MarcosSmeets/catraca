@@ -166,6 +166,20 @@ export const Icon = {
       <path d="m12 6 4 3-1.5 5h-5L8 9zM12 6V3M16 9l3-1M8 9l-3-1M9.5 14l-2 3M14.5 14l2 3" />
     </>,
   ),
+  tennis: make(
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3.5 9C7 10 9 13 9 17c0 1.4-.3 2.7-.8 3.7M20.5 9C17 10 15 13 15 17c0 1.4.3 2.7.8 3.7" />
+    </>,
+  ),
+  swim: make(
+    <>
+      <path d="M3 18c2-2 3-2 5 0s3 2 5 0 3-2 5 0 3 2 3 2" />
+      <path d="M3 13c2-2 3-2 5 0s3 2 5 0 3-2 5 0 3 2 3 2" />
+      <circle cx="17" cy="6" r="2" />
+      <path d="M9 11l4-3" />
+    </>,
+  ),
 } satisfies Record<string, IconComponent>;
 
 export type IconName = keyof typeof Icon;

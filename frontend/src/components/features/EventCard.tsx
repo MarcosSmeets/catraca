@@ -28,8 +28,9 @@ interface EventCardProps {
 
 export default function EventCard({ event, orgSlug, compact = false }: EventCardProps) {
   const sportKey = getSportKey(event.sport) ?? "futebol";
-  const meta = SPORTS[sportKey];
+  const meta = SPORTS[sportKey] ?? SPORTS.futebol;
   const SportIcon = Icon[meta.icon];
+  const isDemo = event.vibeChips?.includes("DEMO") ?? false;
   const isSoldOut = event.status === "SOLD_OUT";
   const [imgError, setImgError] = useState(false);
   const hasImage = Boolean(event.imageUrl) && !imgError;
@@ -109,11 +110,32 @@ export default function EventCard({ event, orgSlug, compact = false }: EventCard
             }}
           >
             {isSoldOut && <span className="badge badge-danger">Esgotado</span>}
-            {event.vibeChips?.map((chip) => (
-              <span key={chip} className="badge badge-magenta-soft">
-                {chip}
-              </span>
-            ))}
+            {event.vibeChips?.map((chip) =>
+              chip === "DEMO" ? (
+                <span
+                  key={chip}
+                  style={{
+                    background: "oklch(0.95 0.18 95)",
+                    color: "oklch(0.25 0.1 60)",
+                    fontFamily: "var(--font-mono)",
+                    fontSize: 10,
+                    letterSpacing: "0.14em",
+                    textTransform: "uppercase",
+                    padding: "4px 8px",
+                    borderRadius: 4,
+                    fontWeight: 700,
+                    border: "1px dashed oklch(0.55 0.15 60)",
+                  }}
+                  title="Modo demo — ingresso gratuito para testes"
+                >
+                  ★ DEMO
+                </span>
+              ) : (
+                <span key={chip} className="badge badge-magenta-soft">
+                  {chip}
+                </span>
+              )
+            )}
           </div>
           <div
             style={{

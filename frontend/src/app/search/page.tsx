@@ -21,9 +21,9 @@ const CITIES = ["", "São Paulo", "Rio de Janeiro", "Belo Horizonte", "Curitiba"
 const PRICE_STEPS = [0, 2000, 5000, 10000, 20000, 50000];
 const PAGE_SIZE = 6;
 
-const SPORT_DEFAULT_LEAGUE: Partial<Record<SportType, string>> = {
-  BASKETBALL: "NBB",
-  VOLLEYBALL: "Superliga",
+const SPORT_DEFAULT_LEAGUE: Record<string, string> = {
+  basquete: "LBB",
+  volei: "Superliga B",
 };
 
 function todayStr(): string {

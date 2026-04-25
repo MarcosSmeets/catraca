@@ -16,6 +16,7 @@ const baseNavItems: NavItem[] = [
   { href: "/admin", label: "Dashboard", icon: "dashboard" },
   { href: "/admin/venues", label: "Estádios", icon: "venues" },
   { href: "/admin/events", label: "Eventos", icon: "events" },
+  { href: "/admin/catalogo", label: "Catálogo", icon: "catalog" },
   { href: "/admin/tickets/scan", label: "Validar Ingresso", icon: "scan" },
 ];
 

@@ -8,13 +8,14 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/marcos-smeets/catraca/backend/internal/domain/entity"
 	"github.com/marcos-smeets/catraca/backend/internal/domain/repository"
 )
 
 const pgUniqueViolation = "23505"
 
-// isAlreadyExists returns true if the error is a Postgres unique constraint violation.
 func isAlreadyExists(err error) bool {
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) {
@@ -23,16 +24,47 @@ func isAlreadyExists(err error) bool {
 	return false
 }
 
+// Repos bundles the repositories required by the demo seeder.
+type Repos struct {
+	OrgRepo   repository.OrganizationRepository
+	EventRepo repository.EventRepository
+	VenueRepo repository.VenueRepository
+	SeatRepo  repository.SeatRepository
+}
+
+// Options controls seeder behavior.
+type Options struct {
+	// Reset wipes existing demo events (and their dependents) before inserting.
+	// Use this in dev/prod when the seeded set has changed and we want the
+	// catalog to reflect the new content.
+	Reset bool
+}
+
 // LoadDemoData populates the database with demo venues, events, and seats.
-// It is idempotent: if a record already exists (unique key collision) it is skipped.
-func LoadDemoData(ctx context.Context, orgRepo repository.OrganizationRepository, eventRepo repository.EventRepository, venueRepo repository.VenueRepository, seatRepo repository.SeatRepository) error {
-	org, err := orgRepo.GetBySlug(ctx, "legado")
+// When Options.Reset is true, all demo events with deterministic IDs (plus their
+// seats, reservations, tickets, and resale listings) are removed first so the
+// new content fully replaces the old one.
+func LoadDemoData(ctx context.Context, pool *pgxpool.Pool, repos Repos, opts Options) error {
+	org, err := repos.OrgRepo.GetBySlug(ctx, "legado")
 	if err != nil {
 		return fmt.Errorf("seed: resolve organization slug legado: %w", err)
 	}
+
 	venues := createVenues(org.ID)
+	events := createEvents(venues)
+
+	if opts.Reset {
+		eventIDs := make([]uuid.UUID, len(events))
+		for i, e := range events {
+			eventIDs[i] = e.ID
+		}
+		if err := resetDemoEvents(ctx, pool, eventIDs); err != nil {
+			return fmt.Errorf("seed: reset demo events: %w", err)
+		}
+	}
+
 	for _, v := range venues {
-		if err := venueRepo.Create(ctx, v); err != nil {
+		if err := repos.VenueRepo.Create(ctx, v); err != nil {
 			if isAlreadyExists(err) {
 				continue
 			}
@@ -40,9 +72,8 @@ func LoadDemoData(ctx context.Context, orgRepo repository.OrganizationRepository
 		}
 	}
 
-	events := createEvents(venues)
 	for _, e := range events {
-		if err := eventRepo.Create(ctx, e); err != nil {
+		if err := repos.EventRepo.Create(ctx, e); err != nil {
 			if isAlreadyExists(err) {
 				continue
 			}
@@ -50,15 +81,13 @@ func LoadDemoData(ctx context.Context, orgRepo repository.OrganizationRepository
 		}
 
 		seats := generateSeats(e.ID)
-		if err := seatRepo.CreateBatch(ctx, seats); err != nil {
+		if err := repos.SeatRepo.CreateBatch(ctx, seats); err != nil {
 			if isAlreadyExists(err) {
 				continue
 			}
 			return fmt.Errorf("seed seats for event %s: %w", e.Title, err)
 		}
 
-		// Compute min/max from seats for reference (stored on the Event entity;
-		// the DB computes these via aggregate queries at read time).
 		var minPrice, maxPrice int64
 		for _, s := range seats {
 			if s.Status == entity.SeatStatusAvailable {
@@ -77,14 +106,63 @@ func LoadDemoData(ctx context.Context, orgRepo repository.OrganizationRepository
 	return nil
 }
 
+// resetDemoEvents wipes existing demo data tied to the given event IDs.
+// Order matters: tables must be cleaned in dependency order.
+func resetDemoEvents(ctx context.Context, pool *pgxpool.Pool, eventIDs []uuid.UUID) error {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+
+	stmts := []string{
+		// 1. Detach orders that point at resale listings of seed tickets.
+		`UPDATE orders SET resale_listing_id = NULL
+		 WHERE resale_listing_id IN (
+			SELECT id FROM ticket_resale_listings
+			WHERE ticket_id IN (SELECT id FROM tickets WHERE event_id = ANY($1))
+		 )`,
+		// 2. Drop resale listings (cascades to resale_listing_holds).
+		`DELETE FROM ticket_resale_listings
+		 WHERE ticket_id IN (SELECT id FROM tickets WHERE event_id = ANY($1))`,
+		// 3. Drop tickets.
+		`DELETE FROM tickets WHERE event_id = ANY($1)`,
+		// 4. Detach order ↔ reservation links for seed seats.
+		`DELETE FROM order_reservations
+		 WHERE reservation_id IN (
+			SELECT id FROM reservations
+			WHERE seat_id IN (SELECT id FROM seats WHERE event_id = ANY($1))
+		 )`,
+		// 5. Drop reservations.
+		`DELETE FROM reservations
+		 WHERE seat_id IN (SELECT id FROM seats WHERE event_id = ANY($1))`,
+		// 6. Drop sections (cascades to nothing else relevant).
+		`DELETE FROM sections WHERE event_id = ANY($1)`,
+		// 7. Drop seats.
+		`DELETE FROM seats WHERE event_id = ANY($1)`,
+		// 8. Drop the events themselves.
+		`DELETE FROM events WHERE id = ANY($1)`,
+	}
+
+	for _, q := range stmts {
+		if _, err := tx.Exec(ctx, q, eventIDs); err != nil {
+			return fmt.Errorf("reset stmt failed: %w", err)
+		}
+	}
+
+	return tx.Commit(ctx)
+}
+
 func createVenues(organizationID uuid.UUID) []*entity.Venue {
 	return []*entity.Venue{
-		{ID: uuid.MustParse("00000000-0000-0000-0000-000000000001"), OrganizationID: organizationID, Name: "Arena MRV", City: "Belo Horizonte", State: "MG", Capacity: 46000, CreatedAt: time.Now(), UpdatedAt: time.Now()},
-		{ID: uuid.MustParse("00000000-0000-0000-0000-000000000002"), OrganizationID: organizationID, Name: "Neo Química Arena", City: "São Paulo", State: "SP", Capacity: 49205, CreatedAt: time.Now(), UpdatedAt: time.Now()},
-		{ID: uuid.MustParse("00000000-0000-0000-0000-000000000003"), OrganizationID: organizationID, Name: "Maracanã", City: "Rio de Janeiro", State: "RJ", Capacity: 78838, CreatedAt: time.Now(), UpdatedAt: time.Now()},
-		{ID: uuid.MustParse("00000000-0000-0000-0000-000000000004"), OrganizationID: organizationID, Name: "Ginásio do Ibirapuera", City: "São Paulo", State: "SP", Capacity: 8000, CreatedAt: time.Now(), UpdatedAt: time.Now()},
-		{ID: uuid.MustParse("00000000-0000-0000-0000-000000000005"), OrganizationID: organizationID, Name: "Arena da Baixada", City: "Curitiba", State: "PR", Capacity: 42372, CreatedAt: time.Now(), UpdatedAt: time.Now()},
-		{ID: uuid.MustParse("00000000-0000-0000-0000-000000000006"), OrganizationID: organizationID, Name: "Castelão", City: "Fortaleza", State: "CE", Capacity: 63903, CreatedAt: time.Now(), UpdatedAt: time.Now()},
+		{ID: uuid.MustParse("00000000-0000-0000-0000-000000000001"), OrganizationID: organizationID, Name: "Estádio Jorge Ismael de Biasi", City: "Novo Horizonte", State: "SP", Capacity: 18000, CreatedAt: time.Now(), UpdatedAt: time.Now()},
+		{ID: uuid.MustParse("00000000-0000-0000-0000-000000000002"), OrganizationID: organizationID, Name: "Estádio Frasqueirão", City: "Natal", State: "RN", Capacity: 18000, CreatedAt: time.Now(), UpdatedAt: time.Now()},
+		{ID: uuid.MustParse("00000000-0000-0000-0000-000000000003"), OrganizationID: organizationID, Name: "Estádio Augusto Bauer", City: "Brusque", State: "SC", Capacity: 5500, CreatedAt: time.Now(), UpdatedAt: time.Now()},
+		{ID: uuid.MustParse("00000000-0000-0000-0000-000000000004"), OrganizationID: organizationID, Name: "Ginásio Lineu de Moura", City: "São José dos Campos", State: "SP", Capacity: 4000, CreatedAt: time.Now(), UpdatedAt: time.Now()},
+		{ID: uuid.MustParse("00000000-0000-0000-0000-000000000005"), OrganizationID: organizationID, Name: "Ginásio Bonifácio de Carvalho", City: "Guarulhos", State: "SP", Capacity: 3500, CreatedAt: time.Now(), UpdatedAt: time.Now()},
+		{ID: uuid.MustParse("00000000-0000-0000-0000-000000000006"), OrganizationID: organizationID, Name: "Arena Jaraguá", City: "Jaraguá do Sul", State: "SC", Capacity: 4500, CreatedAt: time.Now(), UpdatedAt: time.Now()},
+		{ID: uuid.MustParse("00000000-0000-0000-0000-000000000007"), OrganizationID: organizationID, Name: "Jurerê Sports Center", City: "Florianópolis", State: "SC", Capacity: 2500, CreatedAt: time.Now(), UpdatedAt: time.Now()},
+		{ID: uuid.MustParse("00000000-0000-0000-0000-000000000008"), OrganizationID: organizationID, Name: "Parque Aquático Maria Lenk", City: "Rio de Janeiro", State: "RJ", Capacity: 6500, CreatedAt: time.Now(), UpdatedAt: time.Now()},
 	}
 }
 
@@ -94,103 +172,142 @@ func createEvents(venues []*entity.Venue) []*entity.Event {
 		loc = time.UTC
 	}
 
+	demoChips := func(extra ...string) []string {
+		out := make([]string, 0, 1+len(extra))
+		out = append(out, "DEMO")
+		out = append(out, extra...)
+		return out
+	}
+
 	return []*entity.Event{
 		{
-			ID: uuid.MustParse("10000000-0000-0000-0000-000000000001"), Title: "Atletico MG vs Flamengo", Sport: entity.SportFootball, League: "Série A",
-			VenueID: venues[0].ID, Venue: venues[0], StartsAt: time.Date(2026, 4, 12, 16, 0, 0, 0, loc), Status: entity.EventStatusOnSale,
-			ServiceFeePercent: 8, HomeTeam: "Atlético MG", AwayTeam: "Flamengo",
-			ImageURL: "https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=800&q=80", VibeChips: []string{"Vendendo Rápido"},
+			ID: uuid.MustParse("10000000-0000-0000-0000-000000000001"), Title: "Novorizontino vs Avaí",
+			Sport: "futebol", League: "Série B",
+			VenueID: venues[0].ID, Venue: venues[0],
+			StartsAt:          time.Date(2026, 5, 9, 16, 0, 0, 0, loc),
+			Status:            entity.EventStatusOnSale,
+			ServiceFeePercent: 0,
+			HomeTeam:          "Novorizontino", AwayTeam: "Avaí",
+			ImageURL:  "https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=800&q=80",
+			VibeChips: demoChips("Beta gratuito"),
 			CreatedAt: time.Now(), UpdatedAt: time.Now(),
 		},
 		{
-			ID: uuid.MustParse("10000000-0000-0000-0000-000000000002"), Title: "Corinthians vs Palmeiras", Sport: entity.SportFootball, League: "Série A",
-			VenueID: venues[1].ID, Venue: venues[1], StartsAt: time.Date(2026, 4, 19, 17, 0, 0, 0, loc), Status: entity.EventStatusOnSale,
-			ServiceFeePercent: 8, HomeTeam: "Corinthians", AwayTeam: "Palmeiras",
-			ImageURL: "https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800&q=80", VibeChips: []string{"Clássico", "Vendendo Rápido"},
+			ID: uuid.MustParse("10000000-0000-0000-0000-000000000002"), Title: "ABC vs Remo",
+			Sport: "futebol", League: "Série C",
+			VenueID: venues[1].ID, Venue: venues[1],
+			StartsAt:          time.Date(2026, 5, 16, 19, 0, 0, 0, loc),
+			Status:            entity.EventStatusOnSale,
+			ServiceFeePercent: 0,
+			HomeTeam:          "ABC", AwayTeam: "Remo",
+			ImageURL:  "https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=800&q=80",
+			VibeChips: demoChips(),
 			CreatedAt: time.Now(), UpdatedAt: time.Now(),
 		},
 		{
-			ID: uuid.MustParse("10000000-0000-0000-0000-000000000003"), Title: "Flamengo vs Fluminense", Sport: entity.SportFootball, League: "Série A",
-			VenueID: venues[2].ID, Venue: venues[2], StartsAt: time.Date(2026, 4, 26, 18, 30, 0, 0, loc), Status: entity.EventStatusSoldOut,
-			ServiceFeePercent: 8, HomeTeam: "Flamengo", AwayTeam: "Fluminense",
-			ImageURL: "https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=800&q=80", VibeChips: []string{"Esgotado", "Clássico"},
+			ID: uuid.MustParse("10000000-0000-0000-0000-000000000003"), Title: "Brusque vs Inter de Limeira",
+			Sport: "futebol", League: "Série D",
+			VenueID: venues[2].ID, Venue: venues[2],
+			StartsAt:          time.Date(2026, 5, 23, 15, 0, 0, 0, loc),
+			Status:            entity.EventStatusOnSale,
+			ServiceFeePercent: 0,
+			HomeTeam:          "Brusque", AwayTeam: "Inter de Limeira",
+			ImageURL:  "https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=800&q=80",
+			VibeChips: demoChips(),
 			CreatedAt: time.Now(), UpdatedAt: time.Now(),
 		},
 		{
-			ID: uuid.MustParse("10000000-0000-0000-0000-000000000004"), Title: "Flamengo Basquete vs Franca", Sport: entity.SportBasketball, League: "NBB",
-			VenueID: venues[3].ID, Venue: venues[3], StartsAt: time.Date(2026, 4, 15, 20, 0, 0, 0, loc), Status: entity.EventStatusOnSale,
-			ServiceFeePercent: 8, HomeTeam: "Flamengo Basquete", AwayTeam: "Franca",
-			ImageURL: "https://images.unsplash.com/photo-1546519638405-a9d1b2e7c6b7?w=800&q=80", VibeChips: []string{"Final"},
+			ID: uuid.MustParse("10000000-0000-0000-0000-000000000004"), Title: "São José vs Mogi Basquete",
+			Sport: "basquete", League: "LBB",
+			VenueID: venues[3].ID, Venue: venues[3],
+			StartsAt:          time.Date(2026, 5, 11, 20, 0, 0, 0, loc),
+			Status:            entity.EventStatusOnSale,
+			ServiceFeePercent: 0,
+			HomeTeam:          "São José Basquete", AwayTeam: "Mogi Basquete",
+			ImageURL:  "https://images.unsplash.com/photo-1546519638405-a9d1b2e7c6b7?w=800&q=80",
+			VibeChips: demoChips(),
 			CreatedAt: time.Now(), UpdatedAt: time.Now(),
 		},
 		{
-			ID: uuid.MustParse("10000000-0000-0000-0000-000000000005"), Title: "Athletico PR vs Grêmio", Sport: entity.SportFootball, League: "Série A",
-			VenueID: venues[4].ID, Venue: venues[4], StartsAt: time.Date(2026, 5, 3, 16, 0, 0, 0, loc), Status: entity.EventStatusOnSale,
-			ServiceFeePercent: 8, HomeTeam: "Athletico PR", AwayTeam: "Grêmio",
-			ImageURL: "https://images.unsplash.com/photo-1553778263-73a83bab9b0c?w=800&q=80",
+			ID: uuid.MustParse("10000000-0000-0000-0000-000000000005"), Title: "Vedacit Guarulhos vs Brasília Vôlei",
+			Sport: "volei", League: "Superliga B",
+			VenueID: venues[4].ID, Venue: venues[4],
+			StartsAt:          time.Date(2026, 5, 14, 19, 30, 0, 0, loc),
+			Status:            entity.EventStatusOnSale,
+			ServiceFeePercent: 0,
+			HomeTeam:          "Vedacit Guarulhos", AwayTeam: "Brasília Vôlei",
+			ImageURL:  "https://images.unsplash.com/photo-1612872087720-bb876e2e67d1?w=800&q=80",
+			VibeChips: demoChips(),
 			CreatedAt: time.Now(), UpdatedAt: time.Now(),
 		},
 		{
-			ID: uuid.MustParse("10000000-0000-0000-0000-000000000006"), Title: "Fortaleza vs Ceará", Sport: entity.SportFootball, League: "Série A",
-			VenueID: venues[5].ID, Venue: venues[5], StartsAt: time.Date(2026, 5, 10, 19, 0, 0, 0, loc), Status: entity.EventStatusOnSale,
-			ServiceFeePercent: 8, HomeTeam: "Fortaleza", AwayTeam: "Ceará",
-			ImageURL: "https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=800&q=80", VibeChips: []string{"Clássico Nordestino"},
+			ID: uuid.MustParse("10000000-0000-0000-0000-000000000006"), Title: "Jaraguá vs Pato Futsal",
+			Sport: "futsal", League: "Liga Nacional de Futsal",
+			VenueID: venues[5].ID, Venue: venues[5],
+			StartsAt:          time.Date(2026, 5, 18, 20, 30, 0, 0, loc),
+			Status:            entity.EventStatusOnSale,
+			ServiceFeePercent: 0,
+			HomeTeam:          "Jaraguá Futsal", AwayTeam: "Pato Futsal",
+			ImageURL:  "https://images.unsplash.com/photo-1551958219-acbc608c6377?w=800&q=80",
+			VibeChips: demoChips(),
 			CreatedAt: time.Now(), UpdatedAt: time.Now(),
 		},
 		{
-			ID: uuid.MustParse("10000000-0000-0000-0000-000000000007"), Title: "Minas Tênis vs Sada Cruzeiro", Sport: entity.SportVolleyball, League: "Superliga",
-			VenueID: venues[3].ID, Venue: venues[3], StartsAt: time.Date(2026, 4, 20, 15, 0, 0, 0, loc), Status: entity.EventStatusOnSale,
-			ServiceFeePercent: 8, HomeTeam: "Minas Tênis", AwayTeam: "Sada Cruzeiro",
-			ImageURL: "https://images.unsplash.com/photo-1612872087720-bb876e2e67d1?w=800&q=80", VibeChips: []string{"Final"},
+			ID: uuid.MustParse("10000000-0000-0000-0000-000000000007"), Title: "ATP Challenger Florianópolis — Final",
+			Sport: "tenis", League: "ATP Challenger Brasil",
+			VenueID: venues[6].ID, Venue: venues[6],
+			StartsAt:          time.Date(2026, 5, 24, 14, 0, 0, 0, loc),
+			Status:            entity.EventStatusOnSale,
+			ServiceFeePercent: 0,
+			HomeTeam:          "Thiago Monteiro", AwayTeam: "Felipe Meligeni",
+			ImageURL:  "https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?w=800&q=80",
+			VibeChips: demoChips("Final"),
 			CreatedAt: time.Now(), UpdatedAt: time.Now(),
 		},
 		{
-			ID: uuid.MustParse("10000000-0000-0000-0000-000000000008"), Title: "São Paulo FC vs Internacional", Sport: entity.SportFootball, League: "Série A",
-			VenueID: venues[1].ID, Venue: venues[1], StartsAt: time.Date(2026, 5, 17, 18, 30, 0, 0, loc), Status: entity.EventStatusOnSale,
-			ServiceFeePercent: 8, HomeTeam: "São Paulo FC", AwayTeam: "Internacional",
-			ImageURL: "https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800&q=80",
+			ID: uuid.MustParse("10000000-0000-0000-0000-000000000008"), Title: "Troféu Brasil de Natação — Finais",
+			Sport: "natacao", League: "Troféu Brasil de Natação",
+			VenueID: venues[7].ID, Venue: venues[7],
+			StartsAt:          time.Date(2026, 5, 30, 18, 0, 0, 0, loc),
+			Status:            entity.EventStatusOnSale,
+			ServiceFeePercent: 0,
+			HomeTeam:          "Seleção Brasileira", AwayTeam: "Convidados",
+			ImageURL:  "https://images.unsplash.com/photo-1530549387789-4c1017266635?w=800&q=80",
+			VibeChips: demoChips("Finais"),
 			CreatedAt: time.Now(), UpdatedAt: time.Now(),
 		},
 	}
 }
 
 type sectionDef struct {
-	name      string
-	rows      int
-	cols      int
-	basePrice int64
+	name string
+	rows int
+	cols int
 }
 
+// generateSeats creates a seat map with all seats AVAILABLE and price 0.
+// This matches the demo profile we ship to production beta: any visitor can
+// reserve and "buy" a ticket end-to-end at no cost.
 func generateSeats(eventID uuid.UUID) []*entity.Seat {
 	sections := []sectionDef{
-		{name: "Norte", rows: 6, cols: 12, basePrice: 4000},
-		{name: "Sul", rows: 6, cols: 12, basePrice: 4000},
-		{name: "Leste Premium", rows: 4, cols: 10, basePrice: 18000},
-		{name: "Oeste Premium", rows: 4, cols: 10, basePrice: 18000},
-		{name: "Cadeiras Superiores", rows: 5, cols: 14, basePrice: 6500},
-	}
-
-	statusWeights := []entity.SeatStatus{
-		entity.SeatStatusAvailable, entity.SeatStatusAvailable, entity.SeatStatusAvailable,
-		entity.SeatStatusAvailable, entity.SeatStatusAvailable,
-		entity.SeatStatusReserved,
-		entity.SeatStatusSold, entity.SeatStatusSold,
-		entity.SeatStatusBlocked,
+		{name: "Norte", rows: 4, cols: 10},
+		{name: "Sul", rows: 4, cols: 10},
+		{name: "Leste", rows: 3, cols: 10},
+		{name: "Oeste", rows: 3, cols: 10},
 	}
 
 	var seats []*entity.Seat
-	for sIdx, section := range sections {
+	for _, section := range sections {
 		for r := 0; r < section.rows; r++ {
 			for c := 0; c < section.cols; c++ {
-				roll := ((sIdx*100 + r*10 + c) * 7919) % len(statusWeights)
 				seats = append(seats, &entity.Seat{
 					ID:         uuid.New(),
 					EventID:    eventID,
 					Section:    section.name,
 					Row:        string(rune('A' + r)),
 					Number:     fmt.Sprintf("%d", c+1),
-					PriceCents: section.basePrice,
-					Status:     statusWeights[roll],
+					PriceCents: 0,
+					Status:     entity.SeatStatusAvailable,
 					Col:        c,
 					RowIndex:   r,
 					CreatedAt:  time.Now(),

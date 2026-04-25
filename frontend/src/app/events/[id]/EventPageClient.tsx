@@ -204,12 +204,51 @@ function EventPageInner({
             <SportBadge sport={event.sport} />
             {isSoldOut && <span className="badge badge-danger">Esgotado</span>}
             <span className="badge">{event.league}</span>
-            {event.vibeChips?.map((chip) => (
-              <span key={chip} className="badge badge-magenta-soft">
-                {chip}
-              </span>
-            ))}
+            {event.vibeChips?.map((chip) =>
+              chip === "DEMO" ? (
+                <span
+                  key={chip}
+                  style={{
+                    background: "oklch(0.95 0.18 95)",
+                    color: "oklch(0.25 0.1 60)",
+                    fontFamily: "var(--font-mono)",
+                    fontSize: 11,
+                    letterSpacing: "0.14em",
+                    textTransform: "uppercase",
+                    padding: "4px 10px",
+                    borderRadius: 4,
+                    fontWeight: 700,
+                    border: "1px dashed oklch(0.55 0.15 60)",
+                  }}
+                >
+                  ★ DEMO
+                </span>
+              ) : (
+                <span key={chip} className="badge badge-magenta-soft">
+                  {chip}
+                </span>
+              )
+            )}
           </div>
+          {event.vibeChips?.includes("DEMO") && (
+            <div
+              style={{
+                marginBottom: 16,
+                padding: "12px 16px",
+                background: "oklch(0.97 0.06 95)",
+                border: "1px dashed oklch(0.55 0.15 60)",
+                borderRadius: 8,
+                color: "oklch(0.3 0.1 60)",
+                fontFamily: "var(--font-sans)",
+                fontSize: 13,
+                lineHeight: 1.4,
+              }}
+            >
+              <strong>Modo demo.</strong> Este evento faz parte da fase de testes do
+              Catraca: ingressos custam <strong>R$ 0,00</strong> e todas as cadeiras
+              estão disponíveis. Use à vontade para experimentar o fluxo de compra.
+            </div>
+          )}
 
           <h1
             style={{

@@ -89,7 +89,16 @@ export type AdminNavIconName =
   | "events"
   | "scan"
   | "equipe"
-  | "orgs";
+  | "orgs"
+  | "catalog";
+
+export function IconAdminCatalog(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Svg {...props}>
+      <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" />
+    </Svg>
+  );
+}
 
 export function AdminNavIcon({
   name,
@@ -112,6 +121,8 @@ export function AdminNavIcon({
       return <IconAdminTeam {...p} />;
     case "orgs":
       return <IconAdminOrgs {...p} />;
+    case "catalog":
+      return <IconAdminCatalog {...p} />;
     default:
       return null;
   }

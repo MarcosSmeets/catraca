@@ -23,6 +23,8 @@ type AdminHandler struct {
 	sectionRepo repository.SectionRepository
 	orgRepo     repository.OrganizationRepository
 	userRepo    repository.UserRepository
+	sportRepo   repository.SportRepository
+	leagueRepo  repository.LeagueRepository
 }
 
 func NewAdminHandler(
@@ -32,6 +34,8 @@ func NewAdminHandler(
 	sectionRepo repository.SectionRepository,
 	orgRepo repository.OrganizationRepository,
 	userRepo repository.UserRepository,
+	sportRepo repository.SportRepository,
+	leagueRepo repository.LeagueRepository,
 ) *AdminHandler {
 	return &AdminHandler{
 		venueRepo:   venueRepo,
@@ -40,6 +44,8 @@ func NewAdminHandler(
 		sectionRepo: sectionRepo,
 		orgRepo:     orgRepo,
 		userRepo:    userRepo,
+		sportRepo:   sportRepo,
+		leagueRepo:  leagueRepo,
 	}
 }
 
@@ -356,6 +362,22 @@ func (h *AdminHandler) CreateEvent(w http.ResponseWriter, r *http.Request) {
 	if err := h.ensureOrgSubscriptionForMutation(r, venue.OrganizationID); err != nil {
 		writeAdminScopeError(w, err)
 		return
+	}
+
+	if h.sportRepo != nil {
+		sport, err := h.sportRepo.GetBySlug(r.Context(), req.Sport)
+		if err != nil {
+			if errors.Is(err, repository.ErrNotFound) {
+				writeError(w, http.StatusBadRequest, "sport not found in catalog")
+				return
+			}
+			writeError(w, http.StatusInternalServerError, "failed to validate sport")
+			return
+		}
+		if !sport.Active {
+			writeError(w, http.StatusBadRequest, "sport is inactive")
+			return
+		}
 	}
 
 	// Omitted json serviceFeePercent unmarshals as 0 — use platform default (8%).

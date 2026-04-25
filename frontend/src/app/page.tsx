@@ -13,11 +13,15 @@ import { DEFAULT_PUBLIC_ORG_SLUG } from "@/lib/default-org-slug";
 import { SPORTS, getSportKey, type SportKey } from "@/lib/sports";
 import { formatDate, type Event, type SportType } from "@/lib/mock-data";
 
-const SPORT_KEY_TO_TYPE: Record<SportKey, SportType> = {
-  futebol: "FOOTBALL",
-  basquete: "BASKETBALL",
-  volei: "VOLLEYBALL",
-  futsal: "FUTSAL",
+// SportKey now matches the backend slug (lowercase). Keep this map for clarity
+// even though it's an identity mapping for the curated sports.
+const SPORT_KEY_TO_TYPE: Record<string, SportType> = {
+  futebol: "futebol",
+  basquete: "basquete",
+  volei: "volei",
+  futsal: "futsal",
+  tenis: "tenis",
+  natacao: "natacao",
 };
 
 const FILTERS: Array<{ key: "todos" | SportKey; label: string }> = [

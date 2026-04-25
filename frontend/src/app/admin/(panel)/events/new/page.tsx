@@ -4,16 +4,13 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Input } from "@/components/ui";
-import { adminCreateEvent, adminListVenues } from "@/lib/admin-api";
+import {
+  adminCreateEvent,
+  adminListLeagues,
+  adminListSports,
+  adminListVenues,
+} from "@/lib/admin-api";
 import { ApiError } from "@/lib/api";
-
-const SPORTS = [
-  { value: "FOOTBALL", label: "Futebol" },
-  { value: "BASKETBALL", label: "Basquete" },
-  { value: "VOLLEYBALL", label: "Vôlei" },
-  { value: "FUTSAL", label: "Futsal" },
-  { value: "ATHLETICS", label: "Atletismo" },
-];
 
 export default function NewEventPage() {
   const router = useRouter();
@@ -25,9 +22,21 @@ export default function NewEventPage() {
   });
   const venues = venuesData?.venues;
 
+  const { data: sports } = useQuery({
+    queryKey: ["catalog-sports", "admin"],
+    queryFn: adminListSports,
+  });
+
   const [title, setTitle] = useState("");
   const [sport, setSport] = useState("");
   const [league, setLeague] = useState("");
+  const [leagueMode, setLeagueMode] = useState<"select" | "custom">("select");
+
+  const { data: leagues } = useQuery({
+    queryKey: ["catalog-leagues", "admin", sport],
+    queryFn: () => adminListLeagues({ sport }),
+    enabled: !!sport,
+  });
   const [venueId, setVenueId] = useState("");
   const [startsAt, setStartsAt] = useState("");
   const [homeTeam, setHomeTeam] = useState("");
@@ -112,7 +121,10 @@ export default function NewEventPage() {
           </label>
           <select
             value={sport}
-            onChange={(e) => setSport(e.target.value)}
+            onChange={(e) => {
+              setSport(e.target.value);
+              setLeague("");
+            }}
             className={[
               "w-full bg-surface-lowest px-4 py-3 text-sm text-on-surface font-body",
               "rounded-sm border border-outline-variant",
@@ -123,22 +135,63 @@ export default function NewEventPage() {
               .join(" ")}
           >
             <option value="">Selecione</option>
-            {SPORTS.map((s) => (
-              <option key={s.value} value={s.value}>
+            {sports?.filter((s) => s.active).map((s) => (
+              <option key={s.id} value={s.slug}>
                 {s.label}
               </option>
             ))}
           </select>
           {errors.sport && <span className="text-xs text-error font-body">{errors.sport}</span>}
+          <p className="text-xs text-on-surface/40 font-body">
+            Não encontrou? Cadastre em <a className="underline" href="/admin/catalogo">Catálogo</a>.
+          </p>
         </div>
 
-        <Input
-          label="Liga / Competição"
-          placeholder="Brasileirão Série A"
-          value={league}
-          onChange={(e) => setLeague(e.target.value)}
-          error={errors.league}
-        />
+        <div className="flex flex-col gap-1.5">
+          <label className="text-xs font-display font-semibold uppercase tracking-tight text-on-surface/60">
+            Liga / Competição
+          </label>
+          {leagueMode === "select" ? (
+            <select
+              value={league}
+              onChange={(e) => setLeague(e.target.value)}
+              disabled={!sport}
+              className={[
+                "w-full bg-surface-lowest px-4 py-3 text-sm text-on-surface font-body",
+                "rounded-sm border border-outline-variant",
+                "focus:outline-none focus:border-accent transition-colors duration-150",
+                errors.league ? "border-error" : "",
+                !sport ? "opacity-50 cursor-not-allowed" : "",
+              ]
+                .filter(Boolean)
+                .join(" ")}
+            >
+              <option value="">Selecione</option>
+              {leagues?.filter((l) => l.active).map((l) => (
+                <option key={l.id} value={l.label}>
+                  {l.label}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <Input
+              placeholder="Nome da liga"
+              value={league}
+              onChange={(e) => setLeague(e.target.value)}
+              error={errors.league}
+            />
+          )}
+          <button
+            type="button"
+            className="text-xs text-on-surface/60 underline self-start font-body"
+            onClick={() => setLeagueMode((m) => (m === "select" ? "custom" : "select"))}
+          >
+            {leagueMode === "select" ? "Digitar manualmente" : "Voltar para a lista"}
+          </button>
+          {errors.league && leagueMode === "select" && (
+            <span className="text-xs text-error font-body">{errors.league}</span>
+          )}
+        </div>
 
         <div className="flex flex-col gap-1.5">
           <label className="text-xs font-display font-semibold uppercase tracking-tight text-on-surface/60">

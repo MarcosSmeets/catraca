@@ -132,13 +132,13 @@ func TestFavoriteSports_ReplaceDeduplicates(t *testing.T) {
 	userID := uuid.New()
 
 	require.NoError(t, uc.Replace(context.Background(), userID, []entity.FavoriteSport{
-		entity.FavoriteSportFutebol,
-		entity.FavoriteSportFutebol,
-		entity.FavoriteSportBasquete,
+		entity.FavoriteSport("futebol"),
+		entity.FavoriteSport("futebol"),
+		entity.FavoriteSport("basquete"),
 	}))
 	out, err := uc.List(context.Background(), userID)
 	require.NoError(t, err)
-	assert.Equal(t, []entity.FavoriteSport{entity.FavoriteSportFutebol, entity.FavoriteSportBasquete}, out)
+	assert.Equal(t, []entity.FavoriteSport{entity.FavoriteSport("futebol"), entity.FavoriteSport("basquete")}, out)
 }
 
 func TestPaymentMethod_InvalidLast4(t *testing.T) {
