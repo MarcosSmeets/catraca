@@ -5,19 +5,32 @@ import { decodeJwt } from "jose";
 const AUTH_ROUTES = ["/login", "/cadastro"];
 const PROTECTED_ROUTES = ["/cart", "/checkout", "/tickets", "/profile", "/orders"];
 
+const ADMIN_ROLES = new Set(["admin", "organizer", "staff", "platform_admin"]);
+
 function isAdminToken(token: string): boolean {
   try {
     const payload = decodeJwt(token);
     const role = payload.role as string | undefined;
-    return (
-      role === "admin" ||
-      role === "organizer" ||
-      role === "staff" ||
-      role === "platform_admin"
-    );
+    if (!role || !ADMIN_ROLES.has(role)) return false;
+    if (typeof payload.exp === "number" && payload.exp * 1000 <= Date.now()) {
+      return false;
+    }
+    return true;
   } catch {
     return false;
   }
+}
+
+function clearAdminCookie(res: NextResponse): NextResponse {
+  res.cookies.set({
+    name: "admin_token",
+    value: "",
+    path: "/",
+    maxAge: 0,
+    httpOnly: true,
+    sameSite: "lax",
+  });
+  return res;
 }
 
 export function middleware(request: NextRequest) {
@@ -58,7 +71,11 @@ export function middleware(request: NextRequest) {
 
   // Admin routes (except login): require valid admin token
   if (isAdminRoute && !isAdminLoginPage && !hasValidAdminToken) {
-    return NextResponse.redirect(new URL("/admin/login", request.url));
+    const res = NextResponse.redirect(new URL("/admin/login", request.url));
+    // If a stale/expired admin_token cookie is present, clear it so the user can't
+    // get stuck in a half-authenticated state on the login page.
+    if (adminToken) clearAdminCookie(res);
+    return res;
   }
 
   return NextResponse.next();
