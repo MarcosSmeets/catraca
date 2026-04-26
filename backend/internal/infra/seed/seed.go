@@ -178,91 +178,61 @@ func createEvents(venues []*entity.Venue) []*entity.Event {
 		return out
 	}
 
+	const (
+		footballImg   = "https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=800&q=80"
+		basketballImg = "https://images.unsplash.com/photo-1546519638405-a9d1b2e7c6b7?w=800&q=80"
+		volleyballImg = "https://images.unsplash.com/photo-1612872087720-bb876e2e67d1?w=800&q=80"
+		tennisImg     = "https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?w=800&q=80"
+	)
+
+	mk := func(idSuffix, title, sport, league, home, away, image string, venue *entity.Venue, t time.Time, chips ...string) *entity.Event {
+		return &entity.Event{
+			ID:                uuid.MustParse("10000000-0000-0000-0000-0000000000" + idSuffix),
+			Title:             title,
+			Sport:             entity.SportType(sport),
+			League:            league,
+			VenueID:           venue.ID,
+			Venue:             venue,
+			StartsAt:          t,
+			Status:            entity.EventStatusOnSale,
+			ServiceFeePercent: 0,
+			HomeTeam:          home,
+			AwayTeam:          away,
+			ImageURL:          image,
+			VibeChips:         demoChips(chips...),
+			CreatedAt:         time.Now(),
+			UpdatedAt:         time.Now(),
+		}
+	}
+
+	// venues[0]=Novo Horizonte, [1]=Frasqueirão, [2]=Augusto Bauer (futebol)
+	// venues[3]=Lineu de Moura, [5]=Maracanãzinho (basquete)
+	// venues[4]=Bonifácio de Carvalho (vôlei)
+	// venues[6]=Jurerê Sports Center (tênis)
 	return []*entity.Event{
-		{
-			ID: uuid.MustParse("10000000-0000-0000-0000-000000000001"), Title: "Novorizontino vs Avaí",
-			Sport: "futebol", League: "Série B",
-			VenueID: venues[0].ID, Venue: venues[0],
-			StartsAt:          time.Date(2026, 5, 9, 16, 0, 0, 0, loc),
-			Status:            entity.EventStatusOnSale,
-			ServiceFeePercent: 0,
-			HomeTeam:          "Novorizontino", AwayTeam: "Avaí",
-			ImageURL:  "https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=800&q=80",
-			VibeChips: demoChips("Beta gratuito"),
-			CreatedAt: time.Now(), UpdatedAt: time.Now(),
-		},
-		{
-			ID: uuid.MustParse("10000000-0000-0000-0000-000000000002"), Title: "ABC vs Remo",
-			Sport: "futebol", League: "Série C",
-			VenueID: venues[1].ID, Venue: venues[1],
-			StartsAt:          time.Date(2026, 5, 16, 19, 0, 0, 0, loc),
-			Status:            entity.EventStatusOnSale,
-			ServiceFeePercent: 0,
-			HomeTeam:          "ABC", AwayTeam: "Remo",
-			ImageURL:  "https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=800&q=80",
-			VibeChips: demoChips(),
-			CreatedAt: time.Now(), UpdatedAt: time.Now(),
-		},
-		{
-			ID: uuid.MustParse("10000000-0000-0000-0000-000000000003"), Title: "Brusque vs Inter de Limeira",
-			Sport: "futebol", League: "Série D",
-			VenueID: venues[2].ID, Venue: venues[2],
-			StartsAt:          time.Date(2026, 5, 23, 15, 0, 0, 0, loc),
-			Status:            entity.EventStatusOnSale,
-			ServiceFeePercent: 0,
-			HomeTeam:          "Brusque", AwayTeam: "Inter de Limeira",
-			ImageURL:  "https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=800&q=80",
-			VibeChips: demoChips(),
-			CreatedAt: time.Now(), UpdatedAt: time.Now(),
-		},
-		{
-			ID: uuid.MustParse("10000000-0000-0000-0000-000000000004"), Title: "São José vs Mogi Basquete",
-			Sport: "basquete", League: "LBB",
-			VenueID: venues[3].ID, Venue: venues[3],
-			StartsAt:          time.Date(2026, 5, 11, 20, 0, 0, 0, loc),
-			Status:            entity.EventStatusOnSale,
-			ServiceFeePercent: 0,
-			HomeTeam:          "São José Basquete", AwayTeam: "Mogi Basquete",
-			ImageURL:  "https://images.unsplash.com/photo-1546519638405-a9d1b2e7c6b7?w=800&q=80",
-			VibeChips: demoChips(),
-			CreatedAt: time.Now(), UpdatedAt: time.Now(),
-		},
-		{
-			ID: uuid.MustParse("10000000-0000-0000-0000-000000000005"), Title: "Vedacit Guarulhos vs Brasília Vôlei",
-			Sport: "volei", League: "Superliga B",
-			VenueID: venues[4].ID, Venue: venues[4],
-			StartsAt:          time.Date(2026, 5, 14, 19, 30, 0, 0, loc),
-			Status:            entity.EventStatusOnSale,
-			ServiceFeePercent: 0,
-			HomeTeam:          "Vedacit Guarulhos", AwayTeam: "Brasília Vôlei",
-			ImageURL:  "https://images.unsplash.com/photo-1612872087720-bb876e2e67d1?w=800&q=80",
-			VibeChips: demoChips(),
-			CreatedAt: time.Now(), UpdatedAt: time.Now(),
-		},
-		{
-			ID: uuid.MustParse("10000000-0000-0000-0000-000000000006"), Title: "Flamengo vs Franca",
-			Sport: "basquete", League: "NBB",
-			VenueID: venues[5].ID, Venue: venues[5],
-			StartsAt:          time.Date(2026, 5, 18, 20, 30, 0, 0, loc),
-			Status:            entity.EventStatusOnSale,
-			ServiceFeePercent: 0,
-			HomeTeam:          "Flamengo Basquete", AwayTeam: "Sesi Franca",
-			ImageURL:  "https://images.unsplash.com/photo-1546519638405-a9d1b2e7c6b7?w=800&q=80",
-			VibeChips: demoChips("Beta gratuito"),
-			CreatedAt: time.Now(), UpdatedAt: time.Now(),
-		},
-		{
-			ID: uuid.MustParse("10000000-0000-0000-0000-000000000007"), Title: "ATP Challenger Florianópolis — Final",
-			Sport: "tenis", League: "ATP Challenger Brasil",
-			VenueID: venues[6].ID, Venue: venues[6],
-			StartsAt:          time.Date(2026, 5, 24, 14, 0, 0, 0, loc),
-			Status:            entity.EventStatusOnSale,
-			ServiceFeePercent: 0,
-			HomeTeam:          "Thiago Monteiro", AwayTeam: "Felipe Meligeni",
-			ImageURL:  "https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?w=800&q=80",
-			VibeChips: demoChips("Final"),
-			CreatedAt: time.Now(), UpdatedAt: time.Now(),
-		},
+		// Futebol — Série B/C/D (sem Série A)
+		mk("01", "Novorizontino vs Avaí", "futebol", "Série B", "Novorizontino", "Avaí", footballImg, venues[0], time.Date(2026, 5, 2, 16, 0, 0, 0, loc), "Beta gratuito"),
+		mk("02", "ABC vs Remo", "futebol", "Série C", "ABC", "Remo", footballImg, venues[1], time.Date(2026, 5, 9, 19, 0, 0, 0, loc)),
+		mk("03", "Brusque vs Inter de Limeira", "futebol", "Série D", "Brusque", "Inter de Limeira", footballImg, venues[2], time.Date(2026, 5, 16, 15, 0, 0, 0, loc)),
+		mk("04", "Ponte Preta vs Sport", "futebol", "Série B", "Ponte Preta", "Sport", footballImg, venues[0], time.Date(2026, 5, 23, 16, 0, 0, 0, loc)),
+
+		// Basquete — LBB / NBB
+		mk("05", "São José vs Mogi Basquete", "basquete", "LBB", "São José Basquete", "Mogi Basquete", basketballImg, venues[3], time.Date(2026, 5, 4, 20, 0, 0, 0, loc)),
+		mk("06", "Flamengo vs Franca", "basquete", "NBB", "Flamengo Basquete", "Sesi Franca", basketballImg, venues[5], time.Date(2026, 5, 11, 20, 30, 0, 0, loc), "Beta gratuito"),
+		mk("07", "Pinheiros vs Minas Tênis Clube", "basquete", "NBB", "Pinheiros", "Minas Tênis Clube", basketballImg, venues[3], time.Date(2026, 5, 18, 19, 30, 0, 0, loc)),
+		mk("08", "Bauru Basket vs Paulistano", "basquete", "NBB", "Bauru Basket", "Paulistano", basketballImg, venues[5], time.Date(2026, 5, 25, 20, 0, 0, 0, loc)),
+
+		// Vôlei — Superliga B
+		mk("09", "Vedacit Guarulhos vs Brasília Vôlei", "volei", "Superliga B", "Vedacit Guarulhos", "Brasília Vôlei", volleyballImg, venues[4], time.Date(2026, 5, 5, 19, 30, 0, 0, loc)),
+		mk("10", "Apan Blumenau vs São José Vôlei", "volei", "Superliga B", "Apan Blumenau", "São José Vôlei", volleyballImg, venues[4], time.Date(2026, 5, 12, 19, 30, 0, 0, loc)),
+		mk("11", "Vôlei Maringá vs Vedacit Guarulhos", "volei", "Superliga B", "Vôlei Maringá", "Vedacit Guarulhos", volleyballImg, venues[4], time.Date(2026, 5, 19, 19, 30, 0, 0, loc)),
+		mk("12", "São Caetano vs Brasília Vôlei", "volei", "Superliga B", "São Caetano", "Brasília Vôlei", volleyballImg, venues[4], time.Date(2026, 5, 26, 19, 30, 0, 0, loc)),
+
+		// Tênis — ATP Challenger Brasil
+		mk("13", "ATP Challenger Floripa — Quartas", "tenis", "ATP Challenger Brasil", "Thiago Monteiro", "Felipe Meligeni", tennisImg, venues[6], time.Date(2026, 5, 8, 14, 0, 0, 0, loc), "Quartas"),
+		mk("14", "ATP Challenger Floripa — Semifinal", "tenis", "ATP Challenger Brasil", "Thiago Monteiro", "João Fonseca", tennisImg, venues[6], time.Date(2026, 5, 15, 14, 0, 0, 0, loc), "Semifinal"),
+		mk("15", "ATP Challenger Floripa — Disputa 3º lugar", "tenis", "ATP Challenger Brasil", "Felipe Meligeni", "Gustavo Heide", tennisImg, venues[6], time.Date(2026, 5, 22, 14, 0, 0, 0, loc), "3º lugar"),
+		mk("16", "ATP Challenger Floripa — Final", "tenis", "ATP Challenger Brasil", "Thiago Monteiro", "João Fonseca", tennisImg, venues[6], time.Date(2026, 5, 29, 14, 0, 0, 0, loc), "Final"),
 	}
 }
 

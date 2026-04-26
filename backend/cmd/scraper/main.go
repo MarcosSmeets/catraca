@@ -38,6 +38,12 @@ func main() {
 		log.Logger = log.Output(zerolog.ConsoleWriter{Out: os.Stderr})
 	}
 
+	// Opt-in guard: never scrape unless explicitly enabled.
+	if strings.ToLower(strings.TrimSpace(os.Getenv("SCRAPER_ENABLED"))) != "true" {
+		log.Info().Msg("SCRAPER_ENABLED is not 'true'; exiting without scraping")
+		return
+	}
+
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
