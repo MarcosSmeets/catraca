@@ -25,6 +25,7 @@ import (
 	asaasinfra "github.com/marcos-smeets/catraca/backend/internal/infra/asaas"
 	jwtinfra "github.com/marcos-smeets/catraca/backend/internal/infra/jwt"
 	pginfra "github.com/marcos-smeets/catraca/backend/internal/infra/postgres"
+	qrinfra "github.com/marcos-smeets/catraca/backend/internal/infra/qr"
 	redisinfra "github.com/marcos-smeets/catraca/backend/internal/infra/redis"
 	"github.com/marcos-smeets/catraca/backend/internal/infra/seed"
 	userevents "github.com/marcos-smeets/catraca/backend/internal/usecase/event"
@@ -108,6 +109,7 @@ func main() {
 	tokenService := jwtinfra.NewTokenService(cfg.JWTSecret, cfg.JWTRefreshSecret)
 	seatLocker := redisinfra.NewSeatLocker(redisClient)
 	tokenStore := redisinfra.NewTokenStore(redisClient)
+	qrSigner := qrinfra.NewHMACSigner(cfg.QRSecret)
 	var paymentGateway service.PaymentGateway = asaasinfra.NewGateway(cfg.AsaasAPIKey, cfg.AsaasBaseURL, cfg.AsaasWebhookToken)
 
 	// --- SSE Hub ---
@@ -138,7 +140,8 @@ func main() {
 	listTicketsUC := ticketuc.NewListTicketsUseCase(ticketRepo)
 	listTicketsPaginatedUC := ticketuc.NewListTicketsPaginatedUseCase(ticketRepo)
 	getTicketUC := ticketuc.NewGetTicketUseCase(ticketRepo)
-	scanTicketUC := ticketuc.NewScanTicketUseCase(ticketRepo)
+	scanTicketUC := ticketuc.NewScanTicketUseCase(ticketRepo, qrSigner)
+	issueLiveQRUC := ticketuc.NewIssueLiveQRUseCase(ticketRepo, qrSigner)
 
 	createResaleListingUC := resaleuc.NewCreateResaleListingUseCase(ticketRepo, eventRepo, seatRepo, resaleListingRepo)
 	cancelResaleListingUC := resaleuc.NewCancelResaleListingUseCase(resaleListingRepo)
@@ -179,6 +182,7 @@ func main() {
 	adminOrganizationsHandler := httphandler.NewAdminOrganizationsHandler(orgRepo, userRepo, subscriptionUC)
 	catalogHandler := httphandler.NewCatalogHandler(sportRepo, leagueRepo, teamRepo)
 	adminTicketHandler := httphandler.NewAdminTicketHandler(scanTicketUC)
+	liveQRHandler := httphandler.NewLiveQRHandler(issueLiveQRUC)
 	resaleHandler := httphandler.NewResaleHandler(httphandler.ResaleHandlerDeps{
 		CreateListing:    createResaleListingUC,
 		CancelListing:    cancelResaleListingUC,
@@ -334,6 +338,7 @@ func main() {
 		r.Get("/me/tickets", userHandler.ListTickets)
 		r.Get("/me/tickets/page", userHandler.ListTicketsPaginated)
 		r.Get("/me/tickets/{id}", userHandler.GetTicket)
+		r.Get("/me/tickets/{id}/qr/live", liveQRHandler.Stream)
 
 		r.Get("/me/payment-methods", profileHandler.ListPaymentMethods)
 		r.Post("/me/payment-methods", profileHandler.CreatePaymentMethod)

@@ -32,6 +32,10 @@ type Config struct {
 	CORSAllowedOrigins []string
 	CPFPepper          string
 	PhoneEncryptionKey string
+	// QRSecret is the HMAC key for rotating ticket QR codes. When unset, the
+	// scanner falls back to legacy static codes; when set, buyer apps stream
+	// fresh signed payloads over SSE.
+	QRSecret string
 }
 
 func Load() (*Config, error) {
@@ -63,6 +67,7 @@ func Load() (*Config, error) {
 		CORSAllowedOrigins:           getEnvSlice("CORS_ALLOWED_ORIGINS", "http://localhost:3000"),
 		CPFPepper:                    getEnv("CPF_PEPPER", "dev-cpf-pepper-change-in-prod"),
 		PhoneEncryptionKey:           getEnv("PHONE_ENCRYPTION_KEY", "catraca-phone-key-change-in-prod"),
+		QRSecret:                     getEnv("QR_SECRET", "dev-qr-secret-change-me-at-least-16chars"),
 	}
 
 	return cfg, nil

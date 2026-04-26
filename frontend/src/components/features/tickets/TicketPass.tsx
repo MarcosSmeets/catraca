@@ -4,6 +4,7 @@ import LogoMark from "@/components/brand/LogoMark";
 import type { Ticket } from "@/lib/mock-data";
 import { SPORTS, getSportKey } from "@/lib/sports";
 import { TicketQr } from "./TicketQr";
+import { LiveTicketQr } from "./LiveTicketQr";
 
 function formatTicketWhen(iso: string): string {
   const d = new Date(iso);
@@ -204,7 +205,7 @@ export function TicketFace({ ticket, showQr }: TicketFaceProps) {
                 border: "1px solid oklch(0.9 0 0)",
               }}
             >
-              <TicketQr value={ticket.qrCode} size={200} />
+              <LiveTicketQr ticketId={ticket.id} fallbackValue={ticket.qrCode} size={200} />
             </div>
           ) : (
             <div
