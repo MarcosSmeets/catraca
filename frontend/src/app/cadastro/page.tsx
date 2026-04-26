@@ -9,12 +9,9 @@ import {
   AuthFormInner,
 } from "@/components/auth/PublicAuthSplitLayout";
 import { PasswordStrength } from "@/components/auth/PasswordStrength";
-import { SportFavoriteGrid } from "@/components/auth/SportFavoriteGrid";
 import { Icon } from "@/components/ui/Icon";
 import { register } from "@/lib/auth-api";
 import { useAuthStore } from "@/store/auth";
-import { useSaveFavoriteSports } from "@/lib/favorite-sports-api";
-import type { SportKey } from "@/lib/sports";
 import { ApiError } from "@/lib/api";
 
 function validateEmail(email: string) {
@@ -56,7 +53,6 @@ function CadastroForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const setAuth = useAuthStore((s) => s.setAuth);
-  const saveFavorites = useSaveFavoriteSports();
   const [referralCode, setReferralCode] = useState<string | undefined>(undefined);
 
   useEffect(() => {
@@ -69,7 +65,6 @@ function CadastroForm() {
   const [cpf, setCpf] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [favoriteSports, setFavoriteSports] = useState<SportKey[]>([]);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [errors, setErrors] = useState<{
     name?: string;
@@ -81,10 +76,6 @@ function CadastroForm() {
     api?: string;
   }>({});
   const [loading, setLoading] = useState(false);
-
-  function toggleSport(sp: SportKey) {
-    setFavoriteSports((prev) => (prev.includes(sp) ? prev.filter((s) => s !== sp) : [...prev, sp]));
-  }
 
   function validate() {
     const next: typeof errors = {};
@@ -113,11 +104,7 @@ function CadastroForm() {
         ...(referralCode ? { referralCode } : {}),
       });
       setAuth(res.user, res.accessToken);
-      // Best-effort save of favorite sports — non-blocking failure.
-      if (favoriteSports.length > 0) {
-        saveFavorites.mutate(favoriteSports);
-      }
-      router.push("/cadastro/verificar");
+      router.push("/cadastro/esportes");
     } catch (err) {
       const message = err instanceof ApiError ? err.message : "Ocorreu um erro. Tente novamente.";
       setErrors({ api: message });
@@ -132,7 +119,7 @@ function CadastroForm() {
       right={
         <AuthFormInner>
           <div className="t-eyebrow" style={{ color: "var(--brand-magenta)" }}>
-            Cadastro
+            Passo 1 de 3
           </div>
           <h2
             style={{
@@ -218,16 +205,6 @@ function CadastroForm() {
                 onChange={(e) => setConfirmPassword(e.target.value)}
               />
               {errors.confirmPassword && <p style={errStyle}>{errors.confirmPassword}</p>}
-            </div>
-
-            <div>
-              <label className="field-label">
-                Esportes favoritos{" "}
-                <span style={{ color: "var(--fg-3)", fontWeight: 400, textTransform: "none", letterSpacing: 0 }}>
-                  (opcional)
-                </span>
-              </label>
-              <SportFavoriteGrid selected={favoriteSports} onToggle={toggleSport} />
             </div>
 
             <label

@@ -71,7 +71,7 @@ export default function VerificarPage() {
       const res = await verifyOtp({ code: fullCode, purpose: "signup" });
       if (res.verified) {
         setSuccess(true);
-        setTimeout(() => router.push("/cadastro/onboarding"), 600);
+        setTimeout(() => router.push("/"), 600);
       } else {
         setError("Código inválido. Tente novamente.");
         setCode("");
@@ -86,7 +86,7 @@ export default function VerificarPage() {
   }
 
   function skip() {
-    router.push("/cadastro/onboarding");
+    router.push("/");
   }
 
   return (
