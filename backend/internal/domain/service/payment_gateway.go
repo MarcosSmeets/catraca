@@ -162,6 +162,24 @@ type WebhookEvent struct {
 	Raw            []byte
 }
 
+type idempotencyKeyCtxKey struct{}
+
+// WithIdempotencyKey returns a context carrying an idempotency key. Gateway
+// implementations forward the key as a header on outbound writes so that
+// retries of the same logical operation cannot create duplicate charges.
+func WithIdempotencyKey(ctx context.Context, key string) context.Context {
+	if key == "" {
+		return ctx
+	}
+	return context.WithValue(ctx, idempotencyKeyCtxKey{}, key)
+}
+
+// IdempotencyKeyFromContext extracts a previously-set key. Used by gateway impls.
+func IdempotencyKeyFromContext(ctx context.Context) (string, bool) {
+	v, _ := ctx.Value(idempotencyKeyCtxKey{}).(string)
+	return v, v != ""
+}
+
 // PaymentGateway abstracts the payment provider (Asaas).
 type PaymentGateway interface {
 	IsConfigured() bool

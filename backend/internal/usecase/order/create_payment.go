@@ -178,7 +178,10 @@ func (uc *CreatePaymentUseCase) Execute(ctx context.Context, in CreatePaymentInp
 	// Wallet ids live on the seller user; we leave SplitWalletID empty here because resale checkout
 	// has its own use case (resale.CreateResaleCheckoutUseCase) that wires the split.
 
-	payment, err := uc.gw.CreatePayment(ctx, payInput)
+	// Idempotency: keyed by order id keeps double-clicks from creating two charges
+	// on the first attempt. Regeneration uses a different scoped key (see RegeneratePix).
+	payCtx := service.WithIdempotencyKey(ctx, "order:"+order.ID.String())
+	payment, err := uc.gw.CreatePayment(payCtx, payInput)
 	if err != nil {
 		return nil, fmt.Errorf("create payment: gateway: %w", err)
 	}

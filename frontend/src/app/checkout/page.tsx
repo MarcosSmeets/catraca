@@ -16,7 +16,7 @@ import {
   writeCheckoutDraft,
   type CheckoutDraft,
 } from "@/lib/checkout-storage";
-import { createPayment, type CreatePaymentResponse } from "@/lib/payment-api";
+import { createPayment, regeneratePixPayment, type CreatePaymentResponse } from "@/lib/payment-api";
 import { toast } from "sonner";
 
 type Step = "payment" | "confirm" | "pix";
@@ -745,9 +745,24 @@ function CheckoutPageInner() {
 
             {step === "pix" && pixPayload && (
               <PixPanel
+                orderId={pixPayload.orderId}
                 payload={pixPayload.payload}
                 encodedImage={pixPayload.encodedImage}
                 expirationDate={pixPayload.expirationDate}
+                onRegenerated={(next) => {
+                  setPixPayload({
+                    payload: next.pixPayload!,
+                    encodedImage: next.pixEncodedImage!,
+                    expirationDate: next.pixExpirationDate,
+                    orderId: pixPayload.orderId,
+                  });
+                }}
+                onReservationLost={() => {
+                  clearCheckoutDraft();
+                  clearCart();
+                  toast.error("Sua reserva expirou. Escolha os assentos novamente.");
+                  router.push("/cart");
+                }}
               />
             )}
           </div>
@@ -802,22 +817,61 @@ function CheckoutPageInner() {
   );
 }
 
+// PIX QR codes are configured to expire in 5 minutes via the Asaas dashboard.
+// We mirror the cart's reservation timer style here: 5 segments, MM:SS, urgent
+// at ≤ 60s. When the QR expires the user can request a fresh charge — the seat
+// reservation (10min) outlives a single QR cycle, so they don't lose their seat.
+const PIX_TIMER_SEGMENTS = 5;
+const PIX_URGENT_THRESHOLD_SEC = 60;
+
 function PixPanel({
+  orderId,
   payload,
   encodedImage,
   expirationDate,
+  onRegenerated,
+  onReservationLost,
 }: {
+  orderId: string;
   payload: string;
   encodedImage: string;
   expirationDate?: string;
+  onRegenerated: (next: CreatePaymentResponse) => void;
+  onReservationLost: () => void;
 }) {
   const [copied, setCopied] = useState(false);
-  const expiresAt = expirationDate ? new Date(expirationDate) : null;
-  const [now, setNow] = useState(() => new Date());
+  const [regenerating, setRegenerating] = useState(false);
+
+  // Compute total window from `expirationDate - now` at mount/refresh — Asaas
+  // reports an absolute timestamp, not a duration, so deriving the segment
+  // ratio from (remaining / initial) gives a smooth bar that matches reality
+  // even if the client clock drifts a bit.
+  const initialMs = useMemo(() => {
+    if (!expirationDate) return null;
+    const ms = new Date(expirationDate).getTime() - Date.now();
+    return ms > 0 ? ms : null;
+  }, [expirationDate]);
+
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const t = window.setInterval(() => setNow(new Date()), 1000);
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(t);
   }, []);
+
+  const expiresAtMs = expirationDate ? new Date(expirationDate).getTime() : null;
+  const remainingMs = expiresAtMs ? Math.max(0, expiresAtMs - now) : null;
+  const secondsLeft = remainingMs !== null ? Math.floor(remainingMs / 1000) : null;
+  const isExpired = secondsLeft !== null && secondsLeft <= 0;
+  const isUrgent = secondsLeft !== null && secondsLeft > 0 && secondsLeft <= PIX_URGENT_THRESHOLD_SEC;
+
+  const mins = secondsLeft !== null ? Math.floor(secondsLeft / 60) : 0;
+  const secs = secondsLeft !== null ? secondsLeft % 60 : 0;
+  const display = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+
+  const filledSegments =
+    secondsLeft !== null && initialMs && !isExpired
+      ? Math.max(1, Math.ceil((secondsLeft / (initialMs / 1000)) * PIX_TIMER_SEGMENTS))
+      : 0;
 
   function copyPayload() {
     navigator.clipboard.writeText(payload).then(() => {
@@ -826,9 +880,26 @@ function PixPanel({
     });
   }
 
-  const remainingMs = expiresAt ? expiresAt.getTime() - now.getTime() : null;
-  const remainingMin = remainingMs && remainingMs > 0 ? Math.floor(remainingMs / 60000) : null;
-  const remainingSec = remainingMs && remainingMs > 0 ? Math.floor((remainingMs % 60000) / 1000) : null;
+  async function handleRegenerate() {
+    setRegenerating(true);
+    try {
+      const next = await regeneratePixPayment(orderId);
+      if (!next.pixPayload || !next.pixEncodedImage) {
+        toast.error("Não foi possível gerar um novo PIX. Tente novamente.");
+        return;
+      }
+      onRegenerated(next);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 410) {
+        onReservationLost();
+        return;
+      }
+      const msg = err instanceof Error ? err.message : "Erro ao gerar novo PIX.";
+      toast.error(msg);
+    } finally {
+      setRegenerating(false);
+    }
+  }
 
   return (
     <section className="catraca-section flex flex-col items-center text-center gap-5">
@@ -838,28 +909,73 @@ function PixPanel({
       <p className="text-sm font-body text-on-surface/60 max-w-md">
         Abra o app do seu banco, escaneie o QR Code abaixo ou cole o código copia-e-cola. O pedido é confirmado em segundos.
       </p>
-      <img
-        src={`data:image/png;base64,${encodedImage}`}
-        alt="QR Code PIX"
-        className="w-64 h-64 bg-white rounded-md p-2"
-      />
-      <Button onClick={copyPayload} variant="secondary" size="md">
-        {copied ? "Código copiado!" : "Copiar código PIX"}
-      </Button>
-      <textarea
-        readOnly
-        value={payload}
-        className="w-full max-w-md text-xs font-mono bg-surface-high border border-outline-variant rounded-md p-3 text-on-surface/70"
-        rows={3}
-      />
-      {remainingMin !== null && remainingSec !== null && (
-        <p className="text-xs font-body text-on-surface/50">
-          Expira em {remainingMin}m {String(remainingSec).padStart(2, "0")}s
+      <div className="relative">
+        <img
+          src={`data:image/png;base64,${encodedImage}`}
+          alt="QR Code PIX"
+          className={`w-64 h-64 bg-white rounded-md p-2 transition-opacity ${isExpired ? "opacity-30 grayscale" : ""}`}
+        />
+        {isExpired && (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <span className="font-display font-bold text-xs uppercase tracking-tight bg-on-surface text-surface px-3 py-1 rounded-md">
+              QR expirado
+            </span>
+          </div>
+        )}
+      </div>
+
+      {!isExpired && (
+        <>
+          <Button onClick={copyPayload} variant="secondary" size="md">
+            {copied ? "Código copiado!" : "Copiar código PIX"}
+          </Button>
+          <textarea
+            readOnly
+            value={payload}
+            className="w-full max-w-md text-xs font-mono bg-surface-high border border-outline-variant rounded-md p-3 text-on-surface/70"
+            rows={3}
+          />
+        </>
+      )}
+
+      {secondsLeft !== null && (
+        <div className="flex flex-col items-center gap-2 w-full max-w-md">
+          <div className="flex gap-1.5 w-full">
+            {Array.from({ length: PIX_TIMER_SEGMENTS }).map((_, i) => {
+              const filled = i < filledSegments;
+              return (
+                <span
+                  key={i}
+                  className={`flex-1 h-1.5 rounded-full transition-colors ${
+                    filled
+                      ? isUrgent
+                        ? "bg-error"
+                        : "bg-on-surface"
+                      : "bg-outline-variant/40"
+                  }`}
+                />
+              );
+            })}
+          </div>
+          <p
+            className={`font-display font-bold text-sm tracking-tight tabular-nums ${
+              isExpired ? "text-error" : isUrgent ? "text-error" : "text-on-surface/70"
+            }`}
+          >
+            {isExpired ? "QR expirado" : `Expira em ${display}`}
+          </p>
+        </div>
+      )}
+
+      {isExpired ? (
+        <Button onClick={handleRegenerate} disabled={regenerating} size="lg">
+          {regenerating ? "Gerando…" : "Gerar novo QR"}
+        </Button>
+      ) : (
+        <p className="text-xs font-body text-on-surface/40">
+          Aguardando confirmação do pagamento…
         </p>
       )}
-      <p className="text-xs font-body text-on-surface/40">
-        Aguardando confirmação do pagamento…
-      </p>
     </section>
   );
 }

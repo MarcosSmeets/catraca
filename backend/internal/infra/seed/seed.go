@@ -160,9 +160,8 @@ func createVenues(organizationID uuid.UUID) []*entity.Venue {
 		{ID: uuid.MustParse("00000000-0000-0000-0000-000000000003"), OrganizationID: organizationID, Name: "Estádio Augusto Bauer", City: "Brusque", State: "SC", Capacity: 5500, CreatedAt: time.Now(), UpdatedAt: time.Now()},
 		{ID: uuid.MustParse("00000000-0000-0000-0000-000000000004"), OrganizationID: organizationID, Name: "Ginásio Lineu de Moura", City: "São José dos Campos", State: "SP", Capacity: 4000, CreatedAt: time.Now(), UpdatedAt: time.Now()},
 		{ID: uuid.MustParse("00000000-0000-0000-0000-000000000005"), OrganizationID: organizationID, Name: "Ginásio Bonifácio de Carvalho", City: "Guarulhos", State: "SP", Capacity: 3500, CreatedAt: time.Now(), UpdatedAt: time.Now()},
-		{ID: uuid.MustParse("00000000-0000-0000-0000-000000000006"), OrganizationID: organizationID, Name: "Arena Jaraguá", City: "Jaraguá do Sul", State: "SC", Capacity: 4500, CreatedAt: time.Now(), UpdatedAt: time.Now()},
+		{ID: uuid.MustParse("00000000-0000-0000-0000-000000000006"), OrganizationID: organizationID, Name: "Ginásio do Maracanãzinho", City: "Rio de Janeiro", State: "RJ", Capacity: 11800, CreatedAt: time.Now(), UpdatedAt: time.Now()},
 		{ID: uuid.MustParse("00000000-0000-0000-0000-000000000007"), OrganizationID: organizationID, Name: "Jurerê Sports Center", City: "Florianópolis", State: "SC", Capacity: 2500, CreatedAt: time.Now(), UpdatedAt: time.Now()},
-		{ID: uuid.MustParse("00000000-0000-0000-0000-000000000008"), OrganizationID: organizationID, Name: "Parque Aquático Maria Lenk", City: "Rio de Janeiro", State: "RJ", Capacity: 6500, CreatedAt: time.Now(), UpdatedAt: time.Now()},
 	}
 }
 
@@ -241,15 +240,15 @@ func createEvents(venues []*entity.Venue) []*entity.Event {
 			CreatedAt: time.Now(), UpdatedAt: time.Now(),
 		},
 		{
-			ID: uuid.MustParse("10000000-0000-0000-0000-000000000006"), Title: "Jaraguá vs Pato Futsal",
-			Sport: "futsal", League: "Liga Nacional de Futsal",
+			ID: uuid.MustParse("10000000-0000-0000-0000-000000000006"), Title: "Flamengo vs Franca",
+			Sport: "basquete", League: "NBB",
 			VenueID: venues[5].ID, Venue: venues[5],
 			StartsAt:          time.Date(2026, 5, 18, 20, 30, 0, 0, loc),
 			Status:            entity.EventStatusOnSale,
 			ServiceFeePercent: 0,
-			HomeTeam:          "Jaraguá Futsal", AwayTeam: "Pato Futsal",
-			ImageURL:  "https://images.unsplash.com/photo-1551958219-acbc608c6377?w=800&q=80",
-			VibeChips: demoChips(),
+			HomeTeam:          "Flamengo Basquete", AwayTeam: "Sesi Franca",
+			ImageURL:  "https://images.unsplash.com/photo-1546519638405-a9d1b2e7c6b7?w=800&q=80",
+			VibeChips: demoChips("Beta gratuito"),
 			CreatedAt: time.Now(), UpdatedAt: time.Now(),
 		},
 		{
@@ -262,18 +261,6 @@ func createEvents(venues []*entity.Venue) []*entity.Event {
 			HomeTeam:          "Thiago Monteiro", AwayTeam: "Felipe Meligeni",
 			ImageURL:  "https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?w=800&q=80",
 			VibeChips: demoChips("Final"),
-			CreatedAt: time.Now(), UpdatedAt: time.Now(),
-		},
-		{
-			ID: uuid.MustParse("10000000-0000-0000-0000-000000000008"), Title: "Troféu Brasil de Natação — Finais",
-			Sport: "natacao", League: "Troféu Brasil de Natação",
-			VenueID: venues[7].ID, Venue: venues[7],
-			StartsAt:          time.Date(2026, 5, 30, 18, 0, 0, 0, loc),
-			Status:            entity.EventStatusOnSale,
-			ServiceFeePercent: 0,
-			HomeTeam:          "Seleção Brasileira", AwayTeam: "Convidados",
-			ImageURL:  "https://images.unsplash.com/photo-1530549387789-4c1017266635?w=800&q=80",
-			VibeChips: demoChips("Finais"),
 			CreatedAt: time.Now(), UpdatedAt: time.Now(),
 		},
 	}

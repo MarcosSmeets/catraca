@@ -41,3 +41,14 @@ export async function createPayment(
     accessToken: token,
   });
 }
+
+// regeneratePixPayment issues a new Asaas PIX charge for an order whose previous
+// QR has expired. Returns 410 Gone (ApiError) if the seat reservation has also
+// expired — caller should send the user back to /cart.
+export async function regeneratePixPayment(orderId: string): Promise<CreatePaymentResponse> {
+  const token = useAuthStore.getState().accessToken;
+  return apiFetch<CreatePaymentResponse>(`/orders/${orderId}/payments/pix/regenerate`, {
+    method: "POST",
+    accessToken: token,
+  });
+}

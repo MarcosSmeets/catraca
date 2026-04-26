@@ -31,6 +31,7 @@ type UserHandler struct {
 	releaseSeatUC          *reservationuc.ReleaseSeatUseCase
 	createOrderUC          *orderuc.CreateOrderUseCase
 	createPaymentUC        *orderuc.CreatePaymentUseCase
+	regeneratePixUC        *orderuc.RegeneratePixUseCase
 	getOrderUC             *orderuc.GetOrderUseCase
 	listOrdersUC           *orderuc.ListOrdersUseCase
 	listTicketsUC          *ticketuc.ListTicketsUseCase
@@ -48,6 +49,7 @@ type UserDeps struct {
 	ReleaseSeatUC          *reservationuc.ReleaseSeatUseCase
 	CreateOrderUC          *orderuc.CreateOrderUseCase
 	CreatePaymentUC        *orderuc.CreatePaymentUseCase
+	RegeneratePixUC        *orderuc.RegeneratePixUseCase
 	GetOrderUC             *orderuc.GetOrderUseCase
 	ListOrdersUC           *orderuc.ListOrdersUseCase
 	ListTicketsUC          *ticketuc.ListTicketsUseCase
@@ -65,6 +67,7 @@ func NewUserHandler(deps UserDeps) *UserHandler {
 		releaseSeatUC:          deps.ReleaseSeatUC,
 		createOrderUC:          deps.CreateOrderUC,
 		createPaymentUC:        deps.CreatePaymentUC,
+		regeneratePixUC:        deps.RegeneratePixUC,
 		getOrderUC:             deps.GetOrderUC,
 		listOrdersUC:           deps.ListOrdersUC,
 		listTicketsUC:          deps.ListTicketsUC,
@@ -455,6 +458,61 @@ func (h *UserHandler) CreatePayment(w http.ResponseWriter, r *http.Request) {
 		PixPayload:      out.PixPayload,
 		CardBrand:       out.CardBrand,
 		CardLast4:       out.CardLast4,
+	}
+	if out.PixExpirationDate != nil {
+		resp.PixExpirationDate = out.PixExpirationDate.Format(time.RFC3339)
+	}
+	writeJSON(w, http.StatusOK, resp)
+}
+
+// RegeneratePixPayment issues a fresh Asaas PIX charge for a still-pending order
+// whose previous QR has expired. The seat reservation must still be active.
+func (h *UserHandler) RegeneratePixPayment(w http.ResponseWriter, r *http.Request) {
+	claims := authmw.GetUserClaims(r.Context())
+	if claims == nil {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	idStr := chi.URLParam(r, "id")
+	orderID, err := uuid.Parse(idStr)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid order ID")
+		return
+	}
+
+	out, err := h.regeneratePixUC.Execute(r.Context(), orderuc.RegeneratePixInput{
+		UserID:   claims.UserID,
+		OrderID:  orderID,
+		RemoteIP: clientIP(r),
+	})
+	if err != nil {
+		var apiErr *asaasinfra.APIError
+		if errors.As(err, &apiErr) {
+			writeError(w, http.StatusBadRequest, apiErr.Message)
+			return
+		}
+		switch {
+		case errors.Is(err, repository.ErrNotFound):
+			writeError(w, http.StatusNotFound, "order not found")
+		case errors.Is(err, orderuc.ErrOrderNotPending):
+			writeError(w, http.StatusConflict, "order is not pending payment")
+		case errors.Is(err, orderuc.ErrReservationExpired):
+			writeError(w, http.StatusGone, "reservation expired")
+		case errors.Is(err, orderuc.ErrPaymentNotConfigured):
+			writeError(w, http.StatusServiceUnavailable, "payment gateway is not configured")
+		default:
+			writeError(w, http.StatusInternalServerError, "failed to regenerate pix")
+		}
+		return
+	}
+
+	resp := dto.CreatePaymentResponse{
+		PaymentID:       out.PaymentID,
+		Status:          out.Status,
+		Method:          string(out.Method),
+		AmountCents:     out.AmountCents,
+		PixEncodedImage: out.PixEncodedImage,
+		PixPayload:      out.PixPayload,
 	}
 	if out.PixExpirationDate != nil {
 		resp.PixExpirationDate = out.PixExpirationDate.Format(time.RFC3339)

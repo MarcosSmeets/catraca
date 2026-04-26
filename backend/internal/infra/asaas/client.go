@@ -46,6 +46,7 @@ func NewGateway(apiKey, baseURL, webhookToken string) *Gateway {
 // IsConfigured reports whether real Asaas credentials are present.
 func (g *Gateway) IsConfigured() bool { return g.apiKey != "" }
 
+
 // APIError wraps a non-2xx Asaas response so callers can surface its message.
 type APIError struct {
 	Status  int
@@ -95,6 +96,11 @@ func (g *Gateway) do(ctx context.Context, method, path string, body, out any) er
 		req.Header.Set("Content-Type", "application/json")
 	}
 	req.Header.Set("Accept", "application/json")
+	if key, ok := service.IdempotencyKeyFromContext(ctx); ok {
+		// Asaas supports the standard idempotency-key header on POST /payments.
+		// Safe to send on all writes; ignored by GETs.
+		req.Header.Set("idempotency-key", key)
+	}
 
 	resp, err := g.httpClient.Do(req)
 	if err != nil {
