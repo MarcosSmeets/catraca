@@ -188,6 +188,19 @@ export async function adminPublishEvent(id: string): Promise<Event> {
   });
 }
 
+export interface CancelEventResponse {
+  event: Event;
+  refundsEnqueued: number;
+  ticketsAffected: number;
+}
+
+export async function adminCancelEvent(id: string): Promise<CancelEventResponse> {
+  return apiFetch<CancelEventResponse>(`/admin/events/${id}/cancel`, {
+    method: "POST",
+    accessToken: token(),
+  });
+}
+
 // Sections
 export async function adminListSections(eventId: string): Promise<AdminSection[]> {
   const res = await apiFetch<{ sections: AdminSection[] }>(`/admin/events/${eventId}/sections`, {

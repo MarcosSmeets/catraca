@@ -77,6 +77,7 @@ func main() {
 	ticketRepo := pginfra.NewTicketRepository(pool)
 	resaleListingRepo := pginfra.NewResaleListingRepository(pool)
 	resaleHoldRepo := pginfra.NewResaleListingHoldRepository(pool)
+	eventCancelRefundRepo := pginfra.NewEventCancellationRefundRepository(pool)
 	paymentInboxRepo := pginfra.NewPaymentWebhookInboxRepository(pool)
 	adminMetricsRepo := pginfra.NewAdminMetricsRepository(pool)
 	paymentMethodRepo := pginfra.NewUserPaymentMethodRepository(pool)
@@ -121,6 +122,7 @@ func main() {
 	listEventsUC := userevents.NewListEventsUseCase(eventRepo)
 	getEventUC := userevents.NewGetEventUseCase(eventRepo, orgRepo)
 	listSeatsUC := userevents.NewListSeatsUseCase(getEventUC, seatRepo)
+	cancelEventUC := userevents.NewCancelEventUseCase(eventRepo, orderRepo, ticketRepo, eventCancelRefundRepo)
 
 	reserveSeatUC := reservationuc.NewReserveSeatUseCase(seatRepo, reservationRepo, eventRepo, seatLocker)
 	releaseSeatUC := reservationuc.NewReleaseSeatUseCase(reservationRepo, seatRepo, seatLocker)
@@ -154,13 +156,14 @@ func main() {
 	asaasProcessor := worker.NewAsaasPaymentProcessor(orderRepo, reservationRepo, seatRepo, ticketRepo, resaleListingRepo, orgRepo, seatLocker, sseHub, paymentGateway)
 	asaasInboxWorker := worker.NewAsaasInboxWorker(pool, paymentInboxRepo, paymentGateway, asaasProcessor)
 	expiryWorker := worker.NewSeatExpiryWorker(redisClient, reservationRepo, seatRepo, orderRepo, resaleHoldRepo, sseHub)
+	eventRefundWorker := worker.NewEventRefundWorker(eventCancelRefundRepo, orderRepo, paymentGateway, 15*time.Second)
 
 	// --- Handlers ---
 	authHandler := httphandler.NewAuthHandler(registerUC, loginUC, refreshUC, forgotPasswordUC, resetPasswordUC, cfg.AuthCookieSecure)
 	eventHandler := httphandler.NewEventHandler(listEventsUC, getEventUC, listSeatsUC, orgRepo, sectionRepo)
 	sseHandler := httphandler.NewSSEHandler(sseHub, orgRepo, getEventUC)
 	asaasWebhookHandler := httphandler.NewAsaasWebhookHandler(paymentInboxRepo)
-	adminHandler := httphandler.NewAdminHandler(venueRepo, eventRepo, seatRepo, sectionRepo, orgRepo, userRepo, sportRepo, leagueRepo)
+	adminHandler := httphandler.NewAdminHandler(venueRepo, eventRepo, seatRepo, sectionRepo, orgRepo, userRepo, sportRepo, leagueRepo, cancelEventUC)
 	adminMetricsHandler := httphandler.NewAdminMetricsHandler(adminMetricsRepo)
 
 	var subscriptionUC *orguc.CreateSubscriptionUseCase
@@ -365,6 +368,7 @@ func main() {
 		r.Get("/admin/events/{id}/seats", adminHandler.ListEventSeats)
 		r.Patch("/admin/events/{id}", adminHandler.UpdateEvent)
 		r.Post("/admin/events/{id}/publish", adminHandler.PublishEvent)
+		r.Post("/admin/events/{id}/cancel", adminHandler.CancelEvent)
 
 		r.Get("/admin/events/{id}/sections", adminHandler.ListSections)
 		r.Post("/admin/events/{id}/sections", adminHandler.CreateSection)
@@ -403,6 +407,7 @@ func main() {
 	g.Go(func() error { return asaasInboxWorker.Run(gCtx) })
 	g.Go(func() error { return expiryWorker.Run(gCtx) })
 	g.Go(func() error { return expiryWorker.RunSweeper(gCtx, time.Minute) })
+	g.Go(func() error { return eventRefundWorker.Run(gCtx) })
 
 	g.Go(func() error {
 		log.Info().Str("addr", cfg.Addr()).Msg("server starting")

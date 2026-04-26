@@ -116,6 +116,39 @@ func (r *OrderRepository) ListByUserID(ctx context.Context, userID uuid.UUID) ([
 	return orders, nil
 }
 
+func (r *OrderRepository) ListPaidByEventID(ctx context.Context, eventID uuid.UUID) ([]*entity.Order, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT DISTINCT o.*
+		FROM orders o
+		INNER JOIN tickets t ON t.order_id = o.id
+		WHERE t.event_id = $1 AND o.status = 'PAID'
+		ORDER BY o.created_at
+	`, eventID)
+	if err != nil {
+		return nil, fmt.Errorf("OrderRepository.ListPaidByEventID: %w", err)
+	}
+	defer rows.Close()
+
+	var orders []*entity.Order
+	for rows.Next() {
+		var o pgdb.Order
+		if err := rows.Scan(
+			&o.ID, &o.UserID, &o.TotalCents, &o.GatewayPaymentID, &o.Status,
+			&o.CreatedAt, &o.UpdatedAt,
+			&o.BuyerName, &o.BuyerEmail, &o.BuyerCpf, &o.BuyerPhone,
+			&o.BuyerCep, &o.BuyerStreet, &o.BuyerNeighborhood, &o.BuyerCity, &o.BuyerState,
+			&o.Kind, &o.ResaleListingID, &o.SellerPayoutCents, &o.Gateway,
+		); err != nil {
+			return nil, fmt.Errorf("OrderRepository.ListPaidByEventID scan: %w", err)
+		}
+		orders = append(orders, dbOrderToEntity(o, nil))
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return orders, nil
+}
+
 func (r *OrderRepository) UpdateStatus(ctx context.Context, id uuid.UUID, status entity.OrderStatus) error {
 	err := r.queries.UpdateOrderStatus(ctx, pgdb.UpdateOrderStatusParams{
 		ID:     id,
