@@ -95,3 +95,46 @@ export function getSportMeta(sport: string | null | undefined): SportMeta | null
 function prettifyLabel(key: string): string {
   return key.charAt(0).toUpperCase() + key.slice(1);
 }
+
+// PitchKind picks which playing-surface SVG to render for a given sport.
+// "generic" is the safe fallback for unknown sports — a neutral rectangle
+// that still anchors the ring layout without misrepresenting the venue.
+export type PitchKind =
+  | "futebol"
+  | "basquete"
+  | "volei"
+  | "futsal"
+  | "tenis"
+  | "natacao"
+  | "generic";
+
+export function getPitchKind(sport: string | null | undefined): PitchKind {
+  const key = getSportKey(sport);
+  switch (key) {
+    case "futebol":
+    case "basquete":
+    case "volei":
+    case "futsal":
+    case "tenis":
+    case "natacao":
+      return key;
+    default:
+      return "generic";
+  }
+}
+
+export function getPitchLabel(sport: string | null | undefined): string {
+  switch (getPitchKind(sport)) {
+    case "futebol":
+      return "Campo";
+    case "natacao":
+      return "Piscina";
+    case "tenis":
+    case "basquete":
+    case "volei":
+    case "futsal":
+      return "Quadra";
+    default:
+      return "Arena";
+  }
+}

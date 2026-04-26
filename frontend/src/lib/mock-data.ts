@@ -49,6 +49,7 @@ export interface Seat {
   status: SeatStatus;
   col: number;
   rowIndex: number;
+  sectionImageUrl?: string;
 }
 
 export interface Reservation {

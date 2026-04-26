@@ -11,6 +11,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
+	"github.com/go-chi/httprate"
 	"github.com/google/uuid"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
@@ -126,6 +127,7 @@ func main() {
 
 	createOrderUC := orderuc.NewCreateOrderUseCase(reservationRepo, seatRepo, eventRepo, orderRepo)
 	createPaymentUC := orderuc.NewCreatePaymentUseCase(orderRepo, userRepo, paymentMethodRepo, paymentGateway, cfg.AsaasDueDateDays)
+	regeneratePixUC := orderuc.NewRegeneratePixUseCase(orderRepo, userRepo, reservationRepo, paymentGateway, cfg.AsaasDueDateDays)
 	getOrderUC := orderuc.NewGetOrderUseCase(orderRepo)
 	listOrdersUC := orderuc.NewListOrdersUseCase(orderRepo)
 
@@ -155,7 +157,7 @@ func main() {
 
 	// --- Handlers ---
 	authHandler := httphandler.NewAuthHandler(registerUC, loginUC, refreshUC, forgotPasswordUC, resetPasswordUC, cfg.AuthCookieSecure)
-	eventHandler := httphandler.NewEventHandler(listEventsUC, getEventUC, listSeatsUC, orgRepo)
+	eventHandler := httphandler.NewEventHandler(listEventsUC, getEventUC, listSeatsUC, orgRepo, sectionRepo)
 	sseHandler := httphandler.NewSSEHandler(sseHub, orgRepo, getEventUC)
 	asaasWebhookHandler := httphandler.NewAsaasWebhookHandler(paymentInboxRepo)
 	adminHandler := httphandler.NewAdminHandler(venueRepo, eventRepo, seatRepo, sectionRepo, orgRepo, userRepo, sportRepo, leagueRepo)
@@ -194,6 +196,7 @@ func main() {
 		ReleaseSeatUC:          releaseSeatUC,
 		CreateOrderUC:          createOrderUC,
 		CreatePaymentUC:        createPaymentUC,
+		RegeneratePixUC:        regeneratePixUC,
 		GetOrderUC:             getOrderUC,
 		ListOrdersUC:           listOrdersUC,
 		ListTicketsUC:          listTicketsUC,
@@ -230,15 +233,19 @@ func main() {
 		w.Write([]byte(`{"status":"ok"}`))
 	})
 
-	// Auth (public)
+	// Auth (public). Rate-limited per-IP to slow down credential stuffing
+	// and abuse of password-reset emails. The limits are intentionally loose
+	// enough to not bother humans on flaky networks.
+	authLoginLimiter := httprate.LimitByIP(10, time.Minute)
+	authResetLimiter := httprate.LimitByIP(5, time.Minute)
 	r.Post("/auth/register", authHandler.Register)
-	r.Post("/auth/login", authHandler.Login)
+	r.With(authLoginLimiter).Post("/auth/login", authHandler.Login)
 	r.Post("/auth/refresh", authHandler.Refresh)
 	r.Delete("/auth/logout", authHandler.Logout)
-	r.Post("/auth/forgot-password", authHandler.ForgotPassword)
-	r.Post("/auth/reset-password", authHandler.ResetPassword)
+	r.With(authResetLimiter).Post("/auth/forgot-password", authHandler.ForgotPassword)
+	r.With(authResetLimiter).Post("/auth/reset-password", authHandler.ResetPassword)
 
-	r.Post("/admin/auth/login", authHandler.AdminLogin)
+	r.With(authLoginLimiter).Post("/admin/auth/login", authHandler.AdminLogin)
 	r.Post("/admin/auth/logout", authHandler.AdminLogout)
 
 	r.Get("/resale-listings", resaleHandler.ListGlobalResaleListings)
@@ -255,11 +262,15 @@ func main() {
 	r.Get("/catalog/leagues", catalogHandler.ListLeaguesPublic)
 	r.Get("/catalog/teams", catalogHandler.ListTeamsPublic)
 
-	// Asaas webhook (token in `asaas-access-token` header).
-	r.Post("/webhooks/asaas", asaasWebhookHandler.Handle)
+	// Asaas webhook (token in `asaas-access-token` header). Asaas retries failed
+	// deliveries; the rate limit is generous enough to absorb their retry storms
+	// while still blocking abusive replay floods.
+	r.With(httprate.LimitByIP(120, time.Minute)).
+		Post("/webhooks/asaas", asaasWebhookHandler.Handle)
 
-	// Dev-only: simulate payment success without Asaas (when ASAAS_API_KEY is empty).
-	if cfg.AsaasAPIKey == "" {
+	// Dev-only: simulate payment success without Asaas. Gated by both empty Asaas key
+	// AND non-production env to avoid accidental exposure in prod.
+	if cfg.AsaasAPIKey == "" && cfg.AppEnv != "production" {
 		r.Post("/dev/orders/{id}/pay", func(w http.ResponseWriter, r *http.Request) {
 			idStr := chi.URLParam(r, "id")
 			orderID, err := uuid.Parse(idStr)
@@ -296,8 +307,13 @@ func main() {
 		r.Post("/reservations", userHandler.CreateReservation)
 		r.Delete("/reservations/{id}", userHandler.DeleteReservation)
 
-		r.Post("/orders", userHandler.CreateOrder)
-		r.Post("/orders/{id}/payment", userHandler.CreatePayment)
+		// Order/payment creation is the most expensive write path (DB + Asaas
+		// network call). Cap per-IP to deter scripted abuse without hindering
+		// real users — checkout is at most a handful of attempts per minute.
+		orderWriteLimiter := httprate.LimitByIP(30, time.Minute)
+		r.With(orderWriteLimiter).Post("/orders", userHandler.CreateOrder)
+		r.With(orderWriteLimiter).Post("/orders/{id}/payment", userHandler.CreatePayment)
+		r.With(orderWriteLimiter).Post("/orders/{id}/payments/pix/regenerate", userHandler.RegeneratePixPayment)
 		r.Get("/me/orders", userHandler.ListOrders)
 		r.Get("/me/orders/{id}", userHandler.GetOrder)
 
