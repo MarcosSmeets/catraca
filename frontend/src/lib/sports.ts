@@ -39,14 +39,14 @@ export const SPORTS: Record<string, SportMeta> = {
   },
   tenis: {
     label: "Tênis",
-    color: "var(--sport-tenis, var(--brand-magenta))",
-    soft: "var(--sport-tenis-soft, var(--bg-3))",
+    color: "var(--sport-tenis)",
+    soft: "var(--sport-tenis-soft)",
     icon: "tennis",
   },
   natacao: {
     label: "Natação",
-    color: "var(--sport-natacao, var(--brand-magenta))",
-    soft: "var(--sport-natacao-soft, var(--bg-3))",
+    color: "var(--sport-natacao)",
+    soft: "var(--sport-natacao-soft)",
     icon: "swim",
   },
 };

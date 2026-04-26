@@ -47,6 +47,10 @@
   --sport-volei-soft: oklch(0.72 0.15 235 / 0.15);
   --sport-futsal: oklch(0.72 0.17 35);
   --sport-futsal-soft: oklch(0.72 0.17 35 / 0.15);
+  --sport-tenis: oklch(0.84 0.18 110);
+  --sport-tenis-soft: oklch(0.84 0.18 110 / 0.15);
+  --sport-natacao: oklch(0.78 0.13 200);
+  --sport-natacao-soft: oklch(0.78 0.13 200 / 0.15);
 
   /* ---------- SEAT MAP STATES ---------- */
   --seat-available: oklch(0.74 0.18 145);
@@ -133,6 +137,8 @@
   --color-sport-basquete: var(--sport-basquete);
   --color-sport-volei: var(--sport-volei);
   --color-sport-futsal: var(--sport-futsal);
+  --color-sport-tenis: var(--sport-tenis);
+  --color-sport-natacao: var(--sport-natacao);
 
   --font-display: var(--font-display);
   --font-sans: var(--font-sans);
@@ -304,6 +310,8 @@ a { color: inherit; text-decoration: none; }
 .badge-basquete { background: var(--sport-basquete-soft); color: var(--sport-basquete); border-color: transparent; }
 .badge-volei { background: var(--sport-volei-soft); color: var(--sport-volei); border-color: transparent; }
 .badge-futsal { background: var(--sport-futsal-soft); color: var(--sport-futsal); border-color: transparent; }
+.badge-tenis { background: var(--sport-tenis-soft); color: var(--sport-tenis); border-color: transparent; }
+.badge-natacao { background: var(--sport-natacao-soft); color: var(--sport-natacao); border-color: transparent; }
 .badge-ghost { background: transparent; color: var(--fg-1); border-color: var(--line-strong); }
 
 /* ----- Card ----- */
