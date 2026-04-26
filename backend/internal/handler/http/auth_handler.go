@@ -184,7 +184,11 @@ func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	output, err := h.refreshUC.Execute(r.Context(), cookie.Value)
+	output, err := h.refreshUC.ExecuteWith(r.Context(), user.RefreshInput{
+		RefreshToken: cookie.Value,
+		DeviceLabel:  deviceLabelFromRequest(r),
+		IP:           clientIPFromRequest(r),
+	})
 	if err != nil {
 		h.clearRefreshCookie(w)
 		writeError(w, http.StatusUnauthorized, "invalid refresh token")
