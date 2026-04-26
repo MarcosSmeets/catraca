@@ -33,9 +33,10 @@ func NewTokenService(accessSecret, refreshSecret string) *TokenServiceImpl {
 
 type customClaims struct {
 	jwt.RegisteredClaims
-	Email            string `json:"email"`
-	Role             string `json:"role"`
-	OrganizationID   string `json:"organization_id,omitempty"`
+	Email          string `json:"email"`
+	Role           string `json:"role"`
+	OrganizationID string `json:"organization_id,omitempty"`
+	SessionID      string `json:"sid,omitempty"`
 }
 
 func (s *TokenServiceImpl) GenerateTokenPair(claims service.TokenClaims) (*service.TokenPair, error) {
@@ -70,6 +71,10 @@ func (s *TokenServiceImpl) generateToken(claims service.TokenClaims, secret []by
 	if claims.OrganizationID != nil {
 		orgStr = claims.OrganizationID.String()
 	}
+	sidStr := ""
+	if claims.SessionID != nil {
+		sidStr = claims.SessionID.String()
+	}
 	c := customClaims{
 		RegisteredClaims: jwt.RegisteredClaims{
 			Subject:   claims.UserID.String(),
@@ -79,6 +84,7 @@ func (s *TokenServiceImpl) generateToken(claims service.TokenClaims, secret []by
 		Email:          claims.Email,
 		Role:           claims.Role,
 		OrganizationID: orgStr,
+		SessionID:      sidStr,
 	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, c)
@@ -120,6 +126,13 @@ func (s *TokenServiceImpl) validateToken(tokenStr string, secret []byte) (*servi
 			return nil, ErrInvalidToken
 		}
 		out.OrganizationID = &orgID
+	}
+	if claims.SessionID != "" {
+		sid, err := uuid.Parse(claims.SessionID)
+		if err != nil {
+			return nil, ErrInvalidToken
+		}
+		out.SessionID = &sid
 	}
 	return out, nil
 }

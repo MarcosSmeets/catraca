@@ -3,10 +3,14 @@ package http
 import (
 	"errors"
 	"net/http"
+	"strings"
 	"time"
+
+	"github.com/google/uuid"
 
 	"github.com/marcos-smeets/catraca/backend/internal/domain/entity"
 	"github.com/marcos-smeets/catraca/backend/internal/handler/dto"
+	"github.com/marcos-smeets/catraca/backend/internal/handler/http/sse"
 	"github.com/marcos-smeets/catraca/backend/internal/usecase/user"
 )
 
@@ -20,8 +24,10 @@ type AuthHandler struct {
 	registerUC       *user.RegisterUseCase
 	loginUC          *user.LoginUseCase
 	refreshUC        *user.RefreshUseCase
+	logoutUC         *user.LogoutUseCase
 	forgotPasswordUC *user.ForgotPasswordUseCase
 	resetPasswordUC  *user.ResetPasswordUseCase
+	sseHub           *sse.Hub
 	authCookieSecure bool
 }
 
@@ -29,19 +35,43 @@ func NewAuthHandler(
 	registerUC *user.RegisterUseCase,
 	loginUC *user.LoginUseCase,
 	refreshUC *user.RefreshUseCase,
+	logoutUC *user.LogoutUseCase,
 	forgotPasswordUC *user.ForgotPasswordUseCase,
 	resetPasswordUC *user.ResetPasswordUseCase,
+	sseHub *sse.Hub,
 	authCookieSecure bool,
 ) *AuthHandler {
 	return &AuthHandler{
 		registerUC:       registerUC,
 		loginUC:          loginUC,
 		refreshUC:        refreshUC,
+		logoutUC:         logoutUC,
 		forgotPasswordUC: forgotPasswordUC,
 		resetPasswordUC:  resetPasswordUC,
+		sseHub:           sseHub,
 		authCookieSecure: authCookieSecure,
 	}
 }
+
+func deviceLabelFromRequest(r *http.Request) string {
+	ua := strings.TrimSpace(r.UserAgent())
+	if len(ua) > 200 {
+		ua = ua[:200]
+	}
+	return ua
+}
+
+func clientIPFromRequest(r *http.Request) string {
+	if ip := strings.TrimSpace(r.Header.Get("X-Forwarded-For")); ip != "" {
+		// X-Forwarded-For may contain a list — take the first.
+		if comma := strings.IndexByte(ip, ','); comma != -1 {
+			ip = ip[:comma]
+		}
+		return strings.TrimSpace(ip)
+	}
+	return r.RemoteAddr
+}
+
 
 func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	var req dto.RegisterRequest
@@ -61,11 +91,13 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	}
 
 	output, err := h.registerUC.Execute(r.Context(), user.RegisterInput{
-		Name:     req.Name,
-		Email:    req.Email,
-		Password: req.Password,
-		CPF:      req.CPF,
-		Phone:    req.Phone,
+		Name:        req.Name,
+		Email:       req.Email,
+		Password:    req.Password,
+		CPF:         req.CPF,
+		Phone:       req.Phone,
+		DeviceLabel: deviceLabelFromRequest(r),
+		IP:          clientIPFromRequest(r),
 	})
 	if err != nil {
 		if errors.Is(err, user.ErrEmailAlreadyExists) {
@@ -83,6 +115,8 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
+
+	h.kickOldSessions(output.User.ID, output.RevokedSessionIDs)
 
 	h.setRefreshCookie(w, output.TokenPair.RefreshToken)
 	writeJSON(w, http.StatusCreated, dto.AuthResponse{
@@ -104,8 +138,10 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	}
 
 	output, err := h.loginUC.Execute(r.Context(), user.LoginInput{
-		Email:    req.Email,
-		Password: req.Password,
+		Email:       req.Email,
+		Password:    req.Password,
+		DeviceLabel: deviceLabelFromRequest(r),
+		IP:          clientIPFromRequest(r),
 	})
 	if err != nil {
 		if errors.Is(err, user.ErrInvalidCredentials) {
@@ -116,11 +152,29 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	h.kickOldSessions(output.User.ID, output.RevokedSessionIDs)
+
 	h.setRefreshCookie(w, output.TokenPair.RefreshToken)
 	writeJSON(w, http.StatusOK, dto.AuthResponse{
 		AccessToken: output.TokenPair.AccessToken,
 		User:        toUserResponse(output.User),
 	})
+}
+
+// kickOldSessions broadcasts session_revoked over SSE so devices that lost
+// the single-active-session race redirect to /login immediately. The next
+// refresh attempt also fails (DB row revoked) — this is the fast path.
+func (h *AuthHandler) kickOldSessions(userID uuid.UUID, revoked []uuid.UUID) {
+	if h.sseHub == nil {
+		return
+	}
+	for _, sid := range revoked {
+		h.sseHub.BroadcastUser(userID, sse.UserEvent{
+			Type:      "session_revoked",
+			SessionID: sid.String(),
+			Message:   "logged in on another device",
+		})
+	}
 }
 
 func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
@@ -144,6 +198,9 @@ func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
+	if cookie, err := r.Cookie(refreshTokenCookieName); err == nil && h.logoutUC != nil {
+		_ = h.logoutUC.Execute(r.Context(), cookie.Value)
+	}
 	h.clearRefreshCookie(w)
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -198,8 +255,10 @@ func (h *AuthHandler) AdminLogin(w http.ResponseWriter, r *http.Request) {
 	}
 
 	output, err := h.loginUC.Execute(r.Context(), user.LoginInput{
-		Email:    req.Email,
-		Password: req.Password,
+		Email:       req.Email,
+		Password:    req.Password,
+		DeviceLabel: deviceLabelFromRequest(r),
+		IP:          clientIPFromRequest(r),
 	})
 	if err != nil {
 		if errors.Is(err, user.ErrInvalidCredentials) {
@@ -215,6 +274,8 @@ func (h *AuthHandler) AdminLogin(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusForbidden, "access restricted to admin, organizer, staff and platform_admin accounts")
 		return
 	}
+
+	h.kickOldSessions(output.User.ID, output.RevokedSessionIDs)
 
 	h.setAdminTokenCookie(w, output.TokenPair.AccessToken)
 	writeJSON(w, http.StatusOK, dto.AuthResponse{

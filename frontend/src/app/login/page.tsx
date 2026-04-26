@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   PublicAuthSplitLayout,
   AuthBrandingLogin,
@@ -26,12 +26,20 @@ function safeRedirectPath(raw: string | null): string | null {
 
 export default function LoginPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const setAuth = useAuthStore((s) => s.setAuth);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<{ email?: string; password?: string; api?: string }>({});
   const [loading, setLoading] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (searchParams?.get("reason") === "other_device") {
+      setNotice("Sua conta foi conectada em outro aparelho. Entre novamente para continuar.");
+    }
+  }, [searchParams]);
 
   function validate() {
     const next: typeof errors = {};
@@ -88,6 +96,21 @@ export default function LoginPage() {
             Bem-vindo de volta. Acesse sua conta.
           </p>
 
+          {notice && (
+            <p
+              style={{
+                fontSize: 13,
+                color: "var(--fg-0)",
+                background: "var(--bg-2)",
+                border: "1px solid var(--line)",
+                padding: "10px 14px",
+                borderRadius: 8,
+                margin: "0 0 18px",
+              }}
+            >
+              {notice}
+            </p>
+          )}
           <form onSubmit={handleSubmit} noValidate style={{ display: "grid", gap: 18 }}>
             <div>
               <label className="field-label">E-mail</label>

@@ -15,19 +15,18 @@ const UserClaimsKey contextKey = "user_claims"
 func Auth(tokenService service.TokenService) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			authHeader := r.Header.Get("Authorization")
-			if authHeader == "" {
+			token := extractBearerToken(r)
+			if token == "" {
+				// EventSource cannot set the Authorization header, so SSE clients
+				// fall back to ?access_token=... on the URL.
+				token = r.URL.Query().Get("access_token")
+			}
+			if token == "" {
 				http.Error(w, `{"error":"unauthorized","message":"missing authorization header"}`, http.StatusUnauthorized)
 				return
 			}
 
-			parts := strings.SplitN(authHeader, " ", 2)
-			if len(parts) != 2 || !strings.EqualFold(parts[0], "bearer") {
-				http.Error(w, `{"error":"unauthorized","message":"invalid authorization format"}`, http.StatusUnauthorized)
-				return
-			}
-
-			claims, err := tokenService.ValidateAccessToken(parts[1])
+			claims, err := tokenService.ValidateAccessToken(token)
 			if err != nil {
 				http.Error(w, `{"error":"unauthorized","message":"invalid or expired token"}`, http.StatusUnauthorized)
 				return
@@ -37,6 +36,18 @@ func Auth(tokenService service.TokenService) func(http.Handler) http.Handler {
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
+}
+
+func extractBearerToken(r *http.Request) string {
+	authHeader := r.Header.Get("Authorization")
+	if authHeader == "" {
+		return ""
+	}
+	parts := strings.SplitN(authHeader, " ", 2)
+	if len(parts) != 2 || !strings.EqualFold(parts[0], "bearer") {
+		return ""
+	}
+	return parts[1]
 }
 
 func GetUserClaims(ctx context.Context) *service.TokenClaims {

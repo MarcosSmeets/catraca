@@ -67,6 +67,7 @@ func main() {
 
 	// --- Repositories ---
 	userRepo := pginfra.NewUserRepository(pool, cfg.PhoneEncryptionKey)
+	userSessionRepo := pginfra.NewUserSessionRepository(pool)
 	orgRepo := pginfra.NewOrganizationRepository(pool)
 	eventRepo := pginfra.NewEventRepository(pool)
 	seatRepo := pginfra.NewSeatRepository(pool)
@@ -113,9 +114,10 @@ func main() {
 	sseHub := sse.NewHub()
 
 	// --- Use Cases ---
-	registerUC := useruc.NewRegisterUseCase(userRepo, tokenService, cfg.CPFPepper)
-	loginUC := useruc.NewLoginUseCase(userRepo, tokenService)
-	refreshUC := useruc.NewRefreshUseCase(userRepo, tokenService)
+	registerUC := useruc.NewRegisterUseCase(userRepo, tokenService, userSessionRepo, cfg.CPFPepper)
+	loginUC := useruc.NewLoginUseCase(userRepo, tokenService, userSessionRepo)
+	refreshUC := useruc.NewRefreshUseCase(userRepo, tokenService, userSessionRepo)
+	logoutUC := useruc.NewLogoutUseCase(tokenService, userSessionRepo)
 	forgotPasswordUC := useruc.NewForgotPasswordUseCase(userRepo, tokenStore)
 	resetPasswordUC := useruc.NewResetPasswordUseCase(userRepo, tokenStore)
 
@@ -159,7 +161,7 @@ func main() {
 	eventRefundWorker := worker.NewEventRefundWorker(eventCancelRefundRepo, orderRepo, paymentGateway, 15*time.Second)
 
 	// --- Handlers ---
-	authHandler := httphandler.NewAuthHandler(registerUC, loginUC, refreshUC, forgotPasswordUC, resetPasswordUC, cfg.AuthCookieSecure)
+	authHandler := httphandler.NewAuthHandler(registerUC, loginUC, refreshUC, logoutUC, forgotPasswordUC, resetPasswordUC, sseHub, cfg.AuthCookieSecure)
 	eventHandler := httphandler.NewEventHandler(listEventsUC, getEventUC, listSeatsUC, orgRepo, sectionRepo)
 	sseHandler := httphandler.NewSSEHandler(sseHub, orgRepo, getEventUC)
 	asaasWebhookHandler := httphandler.NewAsaasWebhookHandler(paymentInboxRepo)
@@ -306,6 +308,8 @@ func main() {
 
 		r.Get("/me/profile", userHandler.GetProfile)
 		r.Patch("/me/profile", userHandler.UpdateProfile)
+
+		r.Get("/me/events", sseHandler.UserStream)
 
 		r.Post("/reservations", userHandler.CreateReservation)
 		r.Delete("/reservations/{id}", userHandler.DeleteReservation)
