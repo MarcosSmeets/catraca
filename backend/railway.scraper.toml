@@ -1,3 +1,8 @@
+# NBB scraper service.
+#
+# This service is intentionally inert by default: cmd/scraper exits early
+# unless the env var SCRAPER_ENABLED=true is set on the Railway service.
+# Leave it unset (or pause/remove the service) to keep it from running.
 [build]
 builder = "dockerfile"
 dockerfilePath = "Dockerfile.scraper"
