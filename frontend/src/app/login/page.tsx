@@ -8,7 +8,6 @@ import {
   AuthBrandingLogin,
   AuthFormInner,
 } from "@/components/auth/PublicAuthSplitLayout";
-import { SocialAuthButtons, AuthDivider } from "@/components/auth/SocialAuthButtons";
 import { Icon } from "@/components/ui/Icon";
 import { login } from "@/lib/auth-api";
 import { useAuthStore } from "@/store/auth";
@@ -191,9 +190,6 @@ export default function LoginPage() {
               {loading ? "Entrando…" : "Entrar"}
               {!loading && <Icon.arrow size={16} />}
             </button>
-
-            <AuthDivider>ou continue com</AuthDivider>
-            <SocialAuthButtons />
 
             <div
               style={{

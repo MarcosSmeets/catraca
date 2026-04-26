@@ -73,11 +73,20 @@ func LoadDemoData(ctx context.Context, pool *pgxpool.Pool, repos Repos, opts Opt
 	}
 
 	for _, e := range events {
-		if err := repos.EventRepo.Create(ctx, e); err != nil {
-			if isAlreadyExists(err) {
-				continue
-			}
+		if err := repos.EventRepo.Create(ctx, e); err != nil && !isAlreadyExists(err) {
 			return fmt.Errorf("seed event %s: %w", e.Title, err)
+		}
+		// Fall through whether the event was just created or already existed:
+		// older deploys may have inserted the event row but failed to insert
+		// its seats (e.g. a now-relaxed CHECK), and we want to backfill them.
+
+		// Skip seat generation if seats already exist for this event.
+		hasSeats, err := eventHasSeats(ctx, pool, e.ID)
+		if err != nil {
+			return fmt.Errorf("seed: check seats for event %s: %w", e.Title, err)
+		}
+		if hasSeats {
+			continue
 		}
 
 		seats := generateSeats(e.ID)
@@ -104,6 +113,15 @@ func LoadDemoData(ctx context.Context, pool *pgxpool.Pool, repos Repos, opts Opt
 	}
 
 	return nil
+}
+
+// eventHasSeats reports whether any seats exist for the given event ID.
+func eventHasSeats(ctx context.Context, pool *pgxpool.Pool, eventID uuid.UUID) (bool, error) {
+	var n int
+	if err := pool.QueryRow(ctx, `SELECT COUNT(*) FROM seats WHERE event_id = $1`, eventID).Scan(&n); err != nil {
+		return false, err
+	}
+	return n > 0, nil
 }
 
 // resetDemoEvents wipes existing demo data tied to the given event IDs.
