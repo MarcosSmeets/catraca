@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import MainLayout from "@/components/features/MainLayout";
-import Button from "@/components/ui/Button";
+import Icon from "@/components/ui/Icon";
 import { SeatMapSkeleton } from "@/components/ui/Skeleton";
 import { formatCurrency, formatDate } from "@/lib/mock-data";
 import { useResaleListingsMarketplace } from "@/lib/resale-api";
@@ -14,69 +14,183 @@ export default function RevendaMarketplacePage() {
 
   return (
     <MainLayout>
-      <div className="max-w-4xl mx-auto px-6 py-10">
-        <div className="mb-8">
-          <h1 className="font-display font-bold text-2xl sm:text-3xl uppercase text-on-surface tracking-tight">
-            Revenda
-          </h1>
-          <p className="mt-2 text-sm font-body text-on-surface/50 max-w-xl">
-            Ingressos anunciados por titulares. O pagamento é feito pela Catraca (Stripe); o repasse ao vendedor é
-            tratado pela plataforma.
-          </p>
-        </div>
+      <div style={{ maxWidth: 1100, margin: "0 auto", padding: "56px 32px 96px" }}>
+        <div className="t-eyebrow">Entre torcedores</div>
+        <h1
+          style={{
+            fontFamily: "var(--font-display)",
+            fontSize: "clamp(40px, 6vw, 64px)",
+            textTransform: "uppercase",
+            margin: "10px 0 12px",
+            letterSpacing: "0.02em",
+            fontWeight: 500,
+            lineHeight: 0.95,
+          }}
+        >
+          Revenda
+        </h1>
+        <p
+          style={{
+            color: "var(--fg-1)",
+            fontSize: 15,
+            maxWidth: 560,
+            margin: "0 0 40px",
+            lineHeight: 1.5,
+          }}
+        >
+          Ingressos anunciados por titulares. O pagamento é feito pela Catraca
+          (Asaas); o repasse ao vendedor é tratado pela plataforma.
+        </p>
 
-        {isLoading && (
-          <div className="space-y-4">
-            <SeatMapSkeleton />
+        {isLoading && <SeatMapSkeleton />}
+
+        {isError && (
+          <div
+            style={{
+              padding: 32,
+              textAlign: "center",
+              background: "var(--bg-1)",
+              borderRadius: 14,
+              border: "1px dashed var(--line)",
+              color: "var(--fg-2)",
+            }}
+          >
+            Não foi possível carregar os anúncios. Tente de novo.
           </div>
         )}
 
-        {isError && (
-          <p className="text-sm font-body text-on-surface/50">Não foi possível carregar os anúncios. Tente de novo.</p>
-        )}
-
         {!isLoading && !isError && listings && listings.length === 0 && (
-          <p className="text-sm font-body text-on-surface/50">Nenhum ingresso em revenda no momento.</p>
+          <div
+            style={{
+              padding: 64,
+              textAlign: "center",
+              background: "var(--bg-1)",
+              borderRadius: 14,
+              border: "1px dashed var(--line)",
+              color: "var(--fg-2)",
+            }}
+          >
+            <Icon.ticket
+              size={40}
+              style={{
+                margin: "0 auto 16px",
+                color: "var(--fg-3)",
+                display: "block",
+              }}
+            />
+            Nenhum ingresso em revenda no momento.
+          </div>
         )}
 
         {!isLoading && listings && listings.length > 0 && (
-          <ul className="space-y-4">
+          <div style={{ display: "grid", gap: 14 }}>
             {listings.map((l) => (
-              <li
+              <div
                 key={l.id}
-                className="rounded-sm border border-outline-variant bg-surface p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+                className="card"
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr auto",
+                  gap: 24,
+                  alignItems: "center",
+                  padding: "20px 24px",
+                }}
               >
-                <div className="min-w-0">
-                  <p className="font-display font-bold text-lg text-on-surface truncate">
-                    {l.homeTeam} <span className="text-on-surface/40 font-normal">vs</span> {l.awayTeam}
-                  </p>
-                  <p className="text-xs font-body text-on-surface/45 mt-1">
-                    {formatDate(l.eventStartsAt)}
-                    {l.section && (
-                      <>
-                        {" · "}
-                        {l.section}
-                        {l.row && ` fila ${l.row}`}
-                        {l.number && ` assento ${l.number}`}
-                      </>
-                    )}
-                  </p>
-                  <Link
-                    href={`/orgs/${encodeURIComponent(l.organizationSlug)}/events/${encodeURIComponent(l.eventId)}`}
-                    className="text-xs font-body text-primary hover:underline mt-2 inline-block"
+                <div style={{ minWidth: 0 }}>
+                  <div
+                    style={{
+                      fontFamily: "var(--font-display)",
+                      fontSize: 22,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.02em",
+                      lineHeight: 1.1,
+                    }}
                   >
-                    Ver evento
+                    {l.homeTeam}{" "}
+                    <span style={{ color: "var(--fg-2)", fontSize: 14 }}>vs</span>{" "}
+                    {l.awayTeam}
+                  </div>
+                  <div
+                    style={{
+                      color: "var(--fg-1)",
+                      fontSize: 13,
+                      marginTop: 6,
+                      display: "flex",
+                      gap: 12,
+                      flexWrap: "wrap",
+                      alignItems: "center",
+                    }}
+                  >
+                    <span
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 6,
+                      }}
+                    >
+                      <Icon.calendar size={13} stroke={1.6} />
+                      {formatDate(l.eventStartsAt)}
+                    </span>
+                    {l.section && (
+                      <span
+                        style={{
+                          fontFamily: "var(--font-mono)",
+                          fontSize: 12,
+                          color: "var(--fg-2)",
+                        }}
+                      >
+                        {l.section}
+                        {l.row && ` · Fileira ${l.row}`}
+                        {l.number && ` · Assento ${l.number}`}
+                      </span>
+                    )}
+                  </div>
+                  <Link
+                    href={`/e/${encodeURIComponent(l.organizationSlug)}/events/${encodeURIComponent(l.eventId)}`}
+                    style={{
+                      color: "var(--brand-magenta)",
+                      fontSize: 12,
+                      marginTop: 10,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 4,
+                      textDecoration: "none",
+                    }}
+                  >
+                    Ver evento <Icon.chevron size={12} />
                   </Link>
                 </div>
-                <div className="flex flex-col sm:items-end gap-2 shrink-0">
-                  <p className="font-display font-bold text-xl text-primary">{formatCurrency(l.priceCents)}</p>
-                  <Button size="sm" onClick={() => router.push(`/checkout/resale/${encodeURIComponent(l.id)}`)}>
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "flex-end",
+                    gap: 10,
+                    flexShrink: 0,
+                  }}
+                >
+                  <div
+                    style={{
+                      fontFamily: "var(--font-display)",
+                      fontSize: 26,
+                      color: "var(--brand-magenta)",
+                      letterSpacing: "0.02em",
+                    }}
+                  >
+                    {formatCurrency(l.priceCents)}
+                  </div>
+                  <button
+                    className="btn btn-primary btn-sm"
+                    onClick={() =>
+                      router.push(`/checkout/resale/${encodeURIComponent(l.id)}`)
+                    }
+                  >
                     Comprar
-                  </Button>
+                  </button>
                 </div>
-              </li>
+              </div>
             ))}
-          </ul>
+          </div>
         )}
       </div>
     </MainLayout>

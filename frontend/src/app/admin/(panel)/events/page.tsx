@@ -1,32 +1,18 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminPublishEvent, useAdminEvents } from "@/lib/admin-api";
-import { Button, FilterSelect, Pagination } from "@/components/ui";
+import { Pagination } from "@/components/ui";
+import { Icon } from "@/components/ui/Icon";
+import { SPORTS, getSportKey } from "@/lib/sports";
 import type { EventStatus } from "@/lib/mock-data";
 
-const STATUS_LABELS: Record<EventStatus, string> = {
-  DRAFT: "Rascunho",
-  ON_SALE: "À Venda",
-  SOLD_OUT: "Esgotado",
-  CANCELLED: "Cancelado",
-  EXPIRED: "Expirado",
-};
-
-const STATUS_COLORS: Record<EventStatus, string> = {
-  DRAFT: "bg-surface-high text-on-surface/60",
-  ON_SALE: "bg-accent/10 text-accent",
-  SOLD_OUT: "bg-error/10 text-error",
-  CANCELLED: "bg-surface-dim text-on-surface/40",
-  EXPIRED: "bg-on-surface/5 text-on-surface/50",
-};
-
-const STATUS_OPTIONS = [
+const STATUS_OPTIONS: Array<{ value: EventStatus | ""; label: string }> = [
   { value: "", label: "Todos os status" },
   { value: "DRAFT", label: "Rascunho" },
-  { value: "ON_SALE", label: "À Venda" },
+  { value: "ON_SALE", label: "À venda" },
   { value: "SOLD_OUT", label: "Esgotado" },
   { value: "CANCELLED", label: "Cancelado" },
   { value: "EXPIRED", label: "Expirado" },
@@ -51,6 +37,11 @@ export default function AdminEventsPage() {
     limit: PAGE_SIZE,
   });
 
+  const { data: totalAll } = useAdminEvents({ limit: 1 });
+  const { data: totalOnSale } = useAdminEvents({ status: "ON_SALE", limit: 1 });
+  const { data: totalSoldOut } = useAdminEvents({ status: "SOLD_OUT", limit: 1 });
+  const { data: totalDraft } = useAdminEvents({ status: "DRAFT", limit: 1 });
+
   const events = data?.events ?? [];
   const total = data?.total ?? 0;
 
@@ -69,11 +60,6 @@ export default function AdminEventsPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-events"] }),
   });
 
-  function applyFilter(fn: () => void) {
-    fn();
-    setPage(1);
-  }
-
   function clearFilters() {
     setQuery("");
     setStatus("");
@@ -83,6 +69,16 @@ export default function AdminEventsPage() {
   }
 
   const hasFilters = !!(query || status || dateFrom || dateTo);
+
+  const counters = useMemo(
+    () => [
+      { label: "Total", value: totalAll?.total ?? 0, color: "var(--fg-0)" },
+      { label: "À venda", value: totalOnSale?.total ?? 0, color: "var(--success)" },
+      { label: "Esgotados", value: totalSoldOut?.total ?? 0, color: "var(--danger)" },
+      { label: "Rascunho", value: totalDraft?.total ?? 0, color: "var(--fg-2)" },
+    ],
+    [totalAll, totalOnSale, totalSoldOut, totalDraft],
+  );
 
   function formatDate(iso: string) {
     return new Date(iso).toLocaleDateString("pt-BR", {
@@ -95,193 +91,296 @@ export default function AdminEventsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
+    <div>
+      <div className="admin-page-header">
         <div>
-          <h1 className="font-display font-black text-3xl text-on-surface tracking-tight">
-            Eventos
-          </h1>
-          <p className="text-on-surface/50 font-body text-sm mt-1">
+          <p className="t-eyebrow">Catálogo</p>
+          <h1 className="admin-page-header__title">Eventos</h1>
+          <p style={{ color: "var(--fg-2)", fontSize: 14, margin: 0 }}>
             Gerenciar eventos, seções e assentos.
           </p>
         </div>
-        <Link href="/admin/events/new">
-          <Button variant="primary" size="md">
-            + Novo Evento
-          </Button>
-        </Link>
+        <div style={{ marginLeft: "auto" }}>
+          <Link href="/admin/events/new" className="btn btn-primary">
+            <Icon.plus size={14} /> Novo evento
+          </Link>
+        </div>
       </div>
 
-      <div className="bg-surface-low border border-outline-variant rounded-sm p-4 flex flex-col lg:flex-row gap-3 lg:items-end">
-        <div className="flex-1 min-w-[180px]">
-          <label className="block text-xs font-display font-semibold uppercase tracking-tight text-on-surface/50 mb-2">
-            Busca
-          </label>
-          <input
-            type="text"
-            placeholder="Time, título, liga…"
-            value={query}
-            onChange={(e) => applyFilter(() => setQuery(e.target.value))}
-            className="w-full bg-surface-lowest px-4 py-2.5 text-sm text-on-surface font-body rounded-sm border border-outline-variant placeholder:text-on-surface/30 focus:outline-none focus:border-accent transition-colors duration-150"
-          />
-        </div>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+          gap: 12,
+          marginBottom: 20,
+        }}
+      >
+        {counters.map((c) => (
+          <div
+            key={c.label}
+            className="card"
+            style={{ padding: 16, display: "flex", alignItems: "center", gap: 14 }}
+          >
+            <div
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: 8,
+                background: "var(--bg-3)",
+                color: c.color,
+                display: "grid",
+                placeItems: "center",
+                flexShrink: 0,
+              }}
+            >
+              <Icon.calendar size={18} />
+            </div>
+            <div>
+              <div className="t-eyebrow" style={{ fontSize: 9 }}>
+                {c.label}
+              </div>
+              <div
+                style={{
+                  fontFamily: "var(--font-display)",
+                  fontSize: 24,
+                  letterSpacing: "0.02em",
+                  marginTop: 2,
+                  color: c.color,
+                }}
+              >
+                {String(c.value).padStart(2, "0")}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
 
-        <div className="w-full lg:w-48">
-          <FilterSelect
-            label="Status"
+      <div
+        className="card"
+        style={{
+          padding: 18,
+          marginBottom: 20,
+          display: "grid",
+          gridTemplateColumns: "1fr 180px 180px 180px 120px",
+          gap: 12,
+          alignItems: "end",
+        }}
+      >
+        <div>
+          <label className="field-label">Busca</label>
+          <div style={{ position: "relative" }}>
+            <Icon.search
+              size={15}
+              style={{ position: "absolute", left: 13, top: 14, color: "var(--fg-3)", pointerEvents: "none" }}
+            />
+            <input
+              className="input"
+              placeholder="Time, título, liga…"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setPage(1);
+              }}
+              style={{ paddingLeft: 38 }}
+            />
+          </div>
+        </div>
+        <div>
+          <label className="field-label">Status</label>
+          <select
+            className="select"
             value={status}
-            onChange={(v) => applyFilter(() => setStatus(v as EventStatus | ""))}
-            options={STATUS_OPTIONS}
-          />
+            onChange={(e) => {
+              setStatus(e.target.value as EventStatus | "");
+              setPage(1);
+            }}
+          >
+            {STATUS_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
         </div>
-
-        <div className="w-full lg:w-40">
-          <label className="block text-xs font-display font-semibold uppercase tracking-tight text-on-surface/50 mb-2">
-            De
-          </label>
+        <div>
+          <label className="field-label">De</label>
           <input
+            className="input"
             type="date"
             value={dateFrom}
-            onChange={(e) => applyFilter(() => setDateFrom(e.target.value))}
-            className="w-full bg-surface-lowest px-3 py-2.5 text-sm text-on-surface font-body rounded-sm border border-outline-variant focus:outline-none focus:border-accent transition-colors duration-150"
+            onChange={(e) => {
+              setDateFrom(e.target.value);
+              setPage(1);
+            }}
+            style={{ fontFamily: "var(--font-mono)" }}
           />
         </div>
-
-        <div className="w-full lg:w-40">
-          <label className="block text-xs font-display font-semibold uppercase tracking-tight text-on-surface/50 mb-2">
-            Até
-          </label>
+        <div>
+          <label className="field-label">Até</label>
           <input
+            className="input"
             type="date"
             value={dateTo}
-            onChange={(e) => applyFilter(() => setDateTo(e.target.value))}
-            className="w-full bg-surface-lowest px-3 py-2.5 text-sm text-on-surface font-body rounded-sm border border-outline-variant focus:outline-none focus:border-accent transition-colors duration-150"
+            onChange={(e) => {
+              setDateTo(e.target.value);
+              setPage(1);
+            }}
+            style={{ fontFamily: "var(--font-mono)" }}
           />
         </div>
-
-        {hasFilters && (
-          <button
-            type="button"
-            onClick={clearFilters}
-            className="text-xs font-body text-on-surface/50 hover:text-error underline underline-offset-2 transition-colors duration-150 lg:self-end lg:pb-3"
-          >
-            Limpar
-          </button>
-        )}
+        <button type="button" className="btn btn-secondary" onClick={clearFilters} disabled={!hasFilters}>
+          Limpar
+        </button>
       </div>
 
-      {isLoading && (
-        <div className="flex flex-col gap-2">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="h-16 bg-surface-low rounded-sm animate-pulse" />
-          ))}
-        </div>
-      )}
-
       {isError && (
-        <p className="text-sm font-body text-error bg-error/5 px-4 py-3 rounded-sm">
+        <p
+          style={{
+            color: "var(--danger)",
+            background: "var(--danger-soft)",
+            padding: "10px 14px",
+            borderRadius: 8,
+            fontSize: 13,
+            margin: "0 0 16px",
+          }}
+        >
           Falha ao carregar eventos.
         </p>
       )}
 
-      {!isLoading && !isError && events.length === 0 && (
-        <div className="text-center py-16 text-on-surface/40 font-body text-sm">
-          {hasFilters ? (
-            <>Nenhum evento encontrado com esses filtros.</>
-          ) : (
-            <>
-              Nenhum evento cadastrado.{" "}
-              <Link href="/admin/events/new" className="text-accent hover:underline">
-                Criar agora
-              </Link>
-              .
-            </>
-          )}
+      <div className="card" style={{ overflow: "hidden" }}>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "1fr 220px 140px 220px",
+            padding: "12px 24px",
+            borderBottom: "1px solid var(--line)",
+            fontSize: 10,
+            fontFamily: "var(--font-mono)",
+            letterSpacing: "0.14em",
+            textTransform: "uppercase",
+            color: "var(--fg-2)",
+            fontWeight: 600,
+            background: "var(--bg-1)",
+          }}
+        >
+          <div>Evento</div>
+          <div>Data</div>
+          <div>Status</div>
+          <div style={{ textAlign: "right" }}>Ações</div>
         </div>
-      )}
 
-      {!isLoading && events.length > 0 && (
-        <>
-          <div className="border border-outline-variant rounded-sm overflow-hidden">
-            <table className="w-full text-sm font-body">
-              <thead className="bg-surface-low border-b border-outline-variant">
-                <tr>
-                  <th className="text-left px-4 py-3 font-display font-semibold text-xs uppercase tracking-tight text-on-surface/50">
-                    Evento
-                  </th>
-                  <th className="text-left px-4 py-3 font-display font-semibold text-xs uppercase tracking-tight text-on-surface/50 hidden md:table-cell">
-                    Data
-                  </th>
-                  <th className="text-left px-4 py-3 font-display font-semibold text-xs uppercase tracking-tight text-on-surface/50">
-                    Status
-                  </th>
-                  <th className="text-right px-4 py-3 font-display font-semibold text-xs uppercase tracking-tight text-on-surface/50">
-                    Ações
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {events.map((event, idx) => (
-                  <tr
-                    key={event.id}
-                    className={[
-                      "transition-colors duration-100 hover:bg-surface-low",
-                      idx !== events.length - 1 ? "border-b border-outline-variant" : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" ")}
-                  >
-                    <td className="px-4 py-3">
-                      <p className="font-display font-semibold text-on-surface">
-                        {event.homeTeam} × {event.awayTeam}
-                      </p>
-                      <p className="text-xs text-on-surface/40 mt-0.5">{event.title}</p>
-                    </td>
-                    <td className="px-4 py-3 text-on-surface/60 hidden md:table-cell">
-                      {formatDate(event.startsAt)}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={[
-                          "inline-flex px-2 py-0.5 rounded-full text-xs font-display font-semibold",
-                          STATUS_COLORS[event.status as EventStatus],
-                        ].join(" ")}
-                      >
-                        {STATUS_LABELS[event.status as EventStatus]}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center justify-end gap-2">
-                        {event.status === "DRAFT" && (
-                          <Button
-                            variant="primary"
-                            size="sm"
-                            onClick={() => publishMutation.mutate(event.id)}
-                            disabled={publishMutation.isPending}
-                          >
-                            Publicar
-                          </Button>
-                        )}
-                        <Link href={`/admin/events/${event.id}`}>
-                          <Button variant="secondary" size="sm">
-                            Gerenciar
-                          </Button>
-                        </Link>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        {isLoading &&
+          Array.from({ length: 4 }).map((_, i) => (
+            <div
+              key={i}
+              style={{
+                height: 64,
+                background: "var(--bg-1)",
+                opacity: 0.6,
+                borderBottom: "1px solid var(--line)",
+              }}
+            />
+          ))}
+
+        {!isLoading && events.length === 0 && (
+          <div style={{ padding: 40, textAlign: "center", color: "var(--fg-3)", fontSize: 13 }}>
+            {hasFilters ? "Nenhum evento encontrado com esses filtros." : "Nenhum evento cadastrado."}
           </div>
+        )}
 
-          <Pagination
-            page={page}
-            total={total}
-            limit={PAGE_SIZE}
-            onPageChange={setPage}
-          />
-        </>
+        {!isLoading &&
+          events.map((ev, i) => {
+            const sportKey = getSportKey(ev.sport);
+            const sport = sportKey ? SPORTS[sportKey] : null;
+            return (
+              <div
+                key={ev.id}
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr 220px 140px 220px",
+                  padding: "18px 24px",
+                  alignItems: "center",
+                  borderBottom: i < events.length - 1 ? "1px solid var(--line)" : 0,
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  <span
+                    style={{
+                      width: 4,
+                      height: 40,
+                      borderRadius: 2,
+                      background: sport?.color ?? "var(--fg-3)",
+                      flexShrink: 0,
+                    }}
+                  />
+                  <div>
+                    <div style={{ color: "var(--brand-magenta)", fontWeight: 600, fontSize: 14 }}>
+                      {ev.homeTeam} × {ev.awayTeam}
+                    </div>
+                    <div
+                      style={{
+                        fontSize: 11,
+                        color: "var(--fg-2)",
+                        marginTop: 2,
+                        fontFamily: "var(--font-mono)",
+                      }}
+                    >
+                      {ev.title}
+                    </div>
+                  </div>
+                </div>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    fontSize: 13,
+                    color: "var(--brand-magenta)",
+                    fontFamily: "var(--font-mono)",
+                  }}
+                >
+                  <Icon.calendar size={14} /> {formatDate(ev.startsAt)}
+                </div>
+                <div>
+                  {ev.status === "ON_SALE" && <span className="badge badge-magenta-soft">À venda</span>}
+                  {ev.status === "SOLD_OUT" && <span className="badge badge-danger">Esgotado</span>}
+                  {ev.status === "DRAFT" && <span className="badge">Rascunho</span>}
+                  {ev.status === "CANCELLED" && <span className="badge badge-warn">Cancelado</span>}
+                  {ev.status === "EXPIRED" && <span className="badge">Expirado</span>}
+                </div>
+                <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
+                  {ev.status === "DRAFT" && (
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => publishMutation.mutate(ev.id)}
+                      disabled={publishMutation.isPending}
+                    >
+                      Publicar
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    style={{ color: "var(--fg-2)" }}
+                    aria-label="Compartilhar"
+                  >
+                    <Icon.share size={14} />
+                  </button>
+                  <Link href={`/admin/events/${ev.id}`} className="btn btn-secondary btn-sm">
+                    Gerenciar
+                  </Link>
+                </div>
+              </div>
+            );
+          })}
+      </div>
+
+      {total > PAGE_SIZE && (
+        <div style={{ marginTop: 20 }}>
+          <Pagination page={page} total={total} limit={PAGE_SIZE} onPageChange={setPage} />
+        </div>
       )}
     </div>
   );

@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Catraca — Design System</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="shared/tokens.css">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  body { min-height: 100vh; }
+  .ds-header { position: sticky; top: 0; z-index: 50; background: oklch(0.14 0.008 300 / 0.88); backdrop-filter: saturate(140%) blur(14px); border-bottom: 1px solid var(--line); }
+  .ds-header-inner { max-width: 1280px; margin: 0 auto; padding: 16px 32px; display: flex; align-items: center; gap: 24px; }
+  .ds-nav { display: flex; gap: 4px; margin-left: 24px; }
+  .ds-nav a { padding: 6px 12px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; color: var(--fg-2); border-radius: var(--r-pill); cursor: pointer; }
+  .ds-nav a:hover { color: var(--fg-0); background: var(--bg-2); }
+
+  .ds-body { max-width: 1280px; margin: 0 auto; padding: 64px 32px 120px; }
+
+  .hero { padding: 24px 0 72px; border-bottom: 1px solid var(--line); margin-bottom: 72px; }
+  .hero .eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg-2); display: flex; align-items: center; gap: 10px; }
+  .hero .eyebrow .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--brand-magenta); }
+  .hero h1 { font-family: var(--font-display); font-size: clamp(64px, 10vw, 140px); text-transform: uppercase; font-weight: 500; letter-spacing: 0.01em; line-height: 0.88; margin: 24px 0 0; }
+  .hero h1 em { font-style: normal; color: var(--brand-magenta); }
+  .hero p { font-size: 18px; color: var(--fg-1); max-width: 680px; margin-top: 28px; line-height: 1.5; }
+
+  section { margin-bottom: 96px; scroll-margin-top: 90px; }
+  .section-head { display: flex; align-items: baseline; gap: 18px; margin-bottom: 32px; }
+  .section-head .num { font-family: var(--font-mono); font-size: 12px; color: var(--fg-2); letter-spacing: 0.12em; }
+  .section-head h2 { font-family: var(--font-display); font-size: 42px; text-transform: uppercase; letter-spacing: 0.02em; font-weight: 500; margin: 0; }
+  .section-head .desc { margin-left: auto; max-width: 420px; color: var(--fg-2); font-size: 14px; line-height: 1.55; text-align: right; }
+
+  .panel { background: var(--bg-1); border: 1px solid var(--line); border-radius: var(--r-4); padding: 32px; }
+  .panel + .panel { margin-top: 20px; }
+  .panel-title { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg-2); margin: 0 0 20px; }
+
+  .grid { display: grid; gap: 16px; }
+  .grid-2 { grid-template-columns: repeat(2, 1fr); }
+  .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .grid-4 { grid-template-columns: repeat(4, 1fr); }
+  .grid-5 { grid-template-columns: repeat(5, 1fr); }
+  .grid-6 { grid-template-columns: repeat(6, 1fr); }
+
+  /* ---- COLORS ---- */
+  .swatch { border-radius: var(--r-3); border: 1px solid var(--line); overflow: hidden; background: var(--bg-2); }
+  .swatch .bar { height: 96px; }
+  .swatch .meta { padding: 12px 14px; }
+  .swatch .meta .name { font-weight: 600; font-size: 13px; color: var(--fg-0); }
+  .swatch .meta .val { font-family: var(--font-mono); font-size: 11px; color: var(--fg-2); margin-top: 2px; }
+  .swatch .meta .var { font-family: var(--font-mono); font-size: 10px; color: var(--fg-3); margin-top: 2px; letter-spacing: 0.04em; }
+
+  /* ---- TYPE ---- */
+  .type-row { display: grid; grid-template-columns: 120px 1fr auto; align-items: baseline; gap: 32px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+  .type-row:last-child { border: 0; }
+  .type-row .label { font-family: var(--font-mono); font-size: 11px; color: var(--fg-2); letter-spacing: 0.08em; text-transform: uppercase; }
+  .type-row .sample { color: var(--fg-0); }
+  .type-row .spec { font-family: var(--font-mono); font-size: 11px; color: var(--fg-3); letter-spacing: 0.04em; text-align: right; }
+
+  /* ---- SPACING / RADIUS ---- */
+  .token-grid { display: grid; grid-template-columns: 120px 1fr 120px; gap: 16px; padding: 12px 0; align-items: center; border-bottom: 1px solid var(--line); }
+  .token-grid:last-child { border: 0; }
+  .token-grid .label { font-family: var(--font-mono); font-size: 12px; color: var(--fg-1); }
+  .token-grid .viz { height: 32px; display: flex; align-items: center; }
+  .token-grid .viz .bar { height: 18px; background: var(--brand-magenta-soft); border-left: 3px solid var(--brand-magenta); }
+  .token-grid .val { font-family: var(--font-mono); font-size: 12px; color: var(--fg-2); text-align: right; }
+  .rad-demo { width: 56px; height: 56px; background: var(--bg-3); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 11px; color: var(--fg-2); }
+
+  /* ---- COMPONENTS showcase ---- */
+  .showcase { padding: 28px; background: var(--bg-1); border: 1px solid var(--line); border-radius: var(--r-4); }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+
+  /* ---- SEAT states ---- */
+  .seat { width: 28px; height: 28px; border-radius: 6px; }
+  .seat-row-demo { display: flex; gap: 10px; align-items: center; font-family: var(--font-mono); font-size: 12px; color: var(--fg-1); }
+
+  /* ---- LOGO showcase ---- */
+  .logo-tile { padding: 48px; background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--r-4); display: grid; place-items: center; position: relative; overflow: hidden; }
+  .logo-tile.light { background: #F3F1EE; color: #111; }
+  .logo-tile .caption { position: absolute; top: 12px; left: 14px; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg-3); }
+  .logo-tile.light .caption { color: #888; }
+
+  /* ---- CARDS showcase ---- */
+  .event-card {
+    position: relative;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: var(--r-4);
+    overflow: hidden;
+    transition: transform .2s var(--ease), border-color .2s var(--ease);
+  }
+  .event-card:hover { transform: translateY(-2px); border-color: var(--line-strong); }
+  .event-card .thumb { position: relative; aspect-ratio: 4/3; overflow: hidden; }
+  .event-card .thumb .stripes { position: absolute; inset: 0; background-image: repeating-linear-gradient(135deg, oklch(1 0 0 / 0.03) 0 2px, transparent 2px 14px); }
+  .event-card .thumb .glyph { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0.25; }
+  .event-card .thumb .corner { position: absolute; top: 12px; left: 12px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .event-card .thumb .date { position: absolute; right: 12px; bottom: 12px; background: oklch(0 0 0 / 0.6); backdrop-filter: blur(6px); padding: 6px 10px; border-radius: 8px; font-family: var(--font-mono); font-size: 11px; color: var(--fg-0); }
+  .event-card .meta { padding: 16px 16px 18px; }
+  .event-card .meta .league { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg-2); }
+  .event-card .meta .title { font-family: var(--font-display); font-size: 22px; text-transform: uppercase; letter-spacing: 0.02em; margin: 6px 0 8px; line-height: 1.05; }
+  .event-card .meta .venue { font-size: 13px; color: var(--fg-1); display: flex; align-items: center; gap: 6px; }
+  .event-card .footer { border-top: 1px solid var(--line); padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; }
+  .event-card .price { font-family: var(--font-display); font-size: 18px; letter-spacing: 0.02em; }
+  .event-card .price .small { font-size: 11px; color: var(--fg-2); font-family: var(--font-sans); letter-spacing: normal; text-transform: none; margin-right: 4px; }
+
+  .code { font-family: var(--font-mono); font-size: 12px; color: var(--fg-2); background: var(--bg-0); padding: 2px 6px; border-radius: 4px; border: 1px solid var(--line); }
+
+  /* ---- icon showcase ---- */
+  .icon-tile { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px; background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--r-3); }
+  .icon-tile .name { font-family: var(--font-mono); font-size: 10px; color: var(--fg-2); letter-spacing: 0.06em; }
+
+  footer.ds-foot { border-top: 1px solid var(--line); padding: 24px 32px; color: var(--fg-2); font-size: 12px; font-family: var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; display: flex; justify-content: space-between; max-width: 1280px; margin: 0 auto; }
+</style>
+</head>
+<body>
+  <header class="ds-header">
+    <div class="ds-header-inner">
+      <a href="index.html" id="logo-mount"></a>
+      <span class="t-mono" style="font-size: 11px; color: var(--fg-3); letter-spacing: 0.1em; text-transform: uppercase;">/ Design System</span>
+      <nav class="ds-nav">
+        <a href="#foundations">Foundations</a>
+        <a href="#color">Color</a>
+        <a href="#type">Type</a>
+        <a href="#spacing">Spacing</a>
+        <a href="#components">Components</a>
+        <a href="#sports">Sports</a>
+        <a href="#seats">Seats</a>
+        <a href="#cards">Cards</a>
+        <a href="#icons">Icons</a>
+      </nav>
+      <div style="flex:1"></div>
+      <a href="prototype.html" class="btn btn-secondary btn-sm">Ver protótipo →</a>
+    </div>
+  </header>
+
+  <main class="ds-body">
+    <section class="hero" id="foundations">
+      <div class="eyebrow"><span class="dot"></span> Catraca &middot; Sistema de Design &middot; v1.0</div>
+      <h1>Ingressos com<br><em>energia</em> de arena.</h1>
+      <p>
+        Um sistema construído para a emoção do esporte brasileiro. Dark-first, com um magenta
+        mais refinado, tipografia condensada pros momentos de impacto, e uma paleta por esporte
+        que dá identidade sem gritar. Pensado para futebol, basquete, vôlei e futsal — das
+        séries nacionais aos campeonatos regionais.
+      </p>
+    </section>
+
+    <!-- ========== COLOR ========== -->
+    <section id="color">
+      <div class="section-head">
+        <span class="num">01</span>
+        <h2>Color</h2>
+        <p class="desc">Dark-first. Magenta como acento principal, paleta por esporte para diferenciação discreta, e neutros roxo-quentes para manter a tela viva.</p>
+      </div>
+
+      <div class="panel">
+        <h3 class="panel-title">Brand &middot; Magenta (refinado)</h3>
+        <div class="grid grid-5">
+          <div class="swatch">
+            <div class="bar" style="background: var(--brand-magenta)"></div>
+            <div class="meta">
+              <div class="name">Magenta &middot; primary</div>
+              <div class="val">oklch(0.64 0.22 5)</div>
+              <div class="var">--brand-magenta</div>
+            </div>
+          </div>
+          <div class="swatch">
+            <div class="bar" style="background: var(--brand-magenta-hover)"></div>
+            <div class="meta">
+              <div class="name">Hover</div>
+              <div class="val">oklch(0.69 0.22 5)</div>
+              <div class="var">--brand-magenta-hover</div>
+            </div>
+          </div>
+          <div class="swatch">
+            <div class="bar" style="background: var(--brand-magenta-pressed)"></div>
+            <div class="meta">
+              <div class="name">Pressed</div>
+              <div class="val">oklch(0.58 0.22 5)</div>
+              <div class="var">--brand-magenta-pressed</div>
+            </div>
+          </div>
+          <div class="swatch">
+            <div class="bar" style="background: var(--brand-magenta-soft); border-bottom: 1px solid var(--brand-magenta-border);"></div>
+            <div class="meta">
+              <div class="name">Soft</div>
+              <div class="val">@ 0.14 alpha</div>
+              <div class="var">--brand-magenta-soft</div>
+            </div>
+          </div>
+          <div class="swatch">
+            <div class="bar" style="background: var(--bg-0); border-bottom: 1px solid var(--brand-magenta-border);"></div>
+            <div class="meta">
+              <div class="name">Border</div>
+              <div class="val">@ 0.35 alpha</div>
+              <div class="var">--brand-magenta-border</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3 class="panel-title">Surfaces &middot; Neutrals (dark)</h3>
+        <div class="grid grid-5">
+          <div class="swatch"><div class="bar" style="background: var(--bg-0)"></div>
+            <div class="meta"><div class="name">BG 0 — app</div><div class="val">0.14 L</div><div class="var">--bg-0</div></div></div>
+          <div class="swatch"><div class="bar" style="background: var(--bg-1)"></div>
+            <div class="meta"><div class="name">BG 1 — elev.</div><div class="val">0.17 L</div><div class="var">--bg-1</div></div></div>
+          <div class="swatch"><div class="bar" style="background: var(--bg-2)"></div>
+            <div class="meta"><div class="name">BG 2 — card</div><div class="val">0.20 L</div><div class="var">--bg-2</div></div></div>
+          <div class="swatch"><div class="bar" style="background: var(--bg-3)"></div>
+            <div class="meta"><div class="name">BG 3 — input</div><div class="val">0.24 L</div><div class="var">--bg-3</div></div></div>
+          <div class="swatch"><div class="bar" style="background: var(--bg-4)"></div>
+            <div class="meta"><div class="name">BG 4 — emph.</div><div class="val">0.28 L</div><div class="var">--bg-4</div></div></div>
+        </div>
+        <div class="grid grid-4" style="margin-top: 16px">
+          <div class="swatch"><div class="bar" style="background: var(--fg-0)"></div>
+            <div class="meta"><div class="name">FG 0 — primary</div><div class="val">0.98 L</div><div class="var">--fg-0</div></div></div>
+          <div class="swatch"><div class="bar" style="background: var(--fg-1)"></div>
+            <div class="meta"><div class="name">FG 1 — secondary</div><div class="val">0.78 L</div><div class="var">--fg-1</div></div></div>
+          <div class="swatch"><div class="bar" style="background: var(--fg-2)"></div>
+            <div class="meta"><div class="name">FG 2 — muted</div><div class="val">0.58 L</div><div class="var">--fg-2</div></div></div>
+          <div class="swatch"><div class="bar" style="background: var(--fg-3)"></div>
+            <div class="meta"><div class="name">FG 3 — disabled</div><div class="val">0.42 L</div><div class="var">--fg-3</div></div></div>
+        </div>
+      </div>
+
+      <div class="panel" id="sports">
+        <h3 class="panel-title">Sports palette &middot; identidade discreta por esporte</h3>
+        <p style="color: var(--fg-2); font-size: 13px; margin: 0 0 24px; max-width: 620px;">
+          Todas as cores partilham chroma próximo e L ≈ 0.74 para equilíbrio visual. Usadas em badges, filtros,
+          mapas de assentos e microacentos — nunca como fundo dominante.
+        </p>
+        <div class="grid grid-4">
+          <div class="swatch"><div class="bar" style="background: var(--sport-futebol)"></div>
+            <div class="meta"><div class="name">Futebol</div><div class="val">oklch(0.74 0.18 145)</div><div class="var">--sport-futebol</div></div></div>
+          <div class="swatch"><div class="bar" style="background: var(--sport-basquete)"></div>
+            <div class="meta"><div class="name">Basquete</div><div class="val">oklch(0.76 0.17 65)</div><div class="var">--sport-basquete</div></div></div>
+          <div class="swatch"><div class="bar" style="background: var(--sport-volei)"></div>
+            <div class="meta"><div class="name">Vôlei</div><div class="val">oklch(0.72 0.15 235)</div><div class="var">--sport-volei</div></div></div>
+          <div class="swatch"><div class="bar" style="background: var(--sport-futsal)"></div>
+            <div class="meta"><div class="name">Futsal</div><div class="val">oklch(0.72 0.17 35)</div><div class="var">--sport-futsal</div></div></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3 class="panel-title">Semantic</h3>
+        <div class="grid grid-4">
+          <div class="swatch"><div class="bar" style="background: var(--success)"></div>
+            <div class="meta"><div class="name">Success</div><div class="var">--success</div></div></div>
+          <div class="swatch"><div class="bar" style="background: var(--warn)"></div>
+            <div class="meta"><div class="name">Warn</div><div class="var">--warn</div></div></div>
+          <div class="swatch"><div class="bar" style="background: var(--danger)"></div>
+            <div class="meta"><div class="name">Danger</div><div class="var">--danger</div></div></div>
+          <div class="swatch"><div class="bar" style="background: var(--info)"></div>
+            <div class="meta"><div class="name">Info</div><div class="var">--info</div></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== TYPE ========== -->
+    <section id="type">
+      <div class="section-head">
+        <span class="num">02</span>
+        <h2>Type</h2>
+        <p class="desc">Oswald condensada para impactos e títulos — remete a placar, camisa e pauta esportiva. Manrope para corpo — limpa, boa em tamanhos pequenos. Mono pra números e códigos de ingresso.</p>
+      </div>
+
+      <div class="panel">
+        <h3 class="panel-title">Display &middot; Oswald Medium</h3>
+        <div style="font-family: var(--font-display); font-weight: 500; font-size: 160px; line-height: 0.85; text-transform: uppercase; letter-spacing: 0.01em;">Flamengo</div>
+        <div style="font-family: var(--font-display); font-weight: 400; font-size: 72px; line-height: 0.9; text-transform: uppercase; color: var(--fg-1); margin-top: 12px;">vs Fluminense</div>
+        <div style="font-family: var(--font-mono); font-size: 11px; color: var(--fg-3); margin-top: 16px; letter-spacing: 0.08em;">OSWALD 500 / 160px / UPPER / LS 0.01 / LH 0.85</div>
+      </div>
+
+      <div class="panel">
+        <h3 class="panel-title">Scale</h3>
+        <div class="type-row"><div class="label">display/6xl</div><div class="sample t-display" style="font-size: 96px">Clássico</div><div class="spec">Oswald 500 · 96 / 0.9</div></div>
+        <div class="type-row"><div class="label">display/5xl</div><div class="sample t-display" style="font-size: 68px">Ingressos</div><div class="spec">Oswald 500 · 68 / 0.95</div></div>
+        <div class="type-row"><div class="label">display/4xl</div><div class="sample t-display" style="font-size: 48px">Seu ingresso</div><div class="spec">Oswald 500 · 48 / 1.0</div></div>
+        <div class="type-row"><div class="label">title/3xl</div><div class="sample" style="font-size: 34px; font-weight: 700;">Athletico PR vs Grêmio</div><div class="spec">Manrope 700 · 34</div></div>
+        <div class="type-row"><div class="label">title/2xl</div><div class="sample" style="font-size: 26px; font-weight: 700;">Arena da Baixada</div><div class="spec">Manrope 700 · 26</div></div>
+        <div class="type-row"><div class="label">title/xl</div><div class="sample" style="font-size: 20px; font-weight: 600;">Resumo do pedido</div><div class="spec">Manrope 600 · 20</div></div>
+        <div class="type-row"><div class="label">body/lg</div><div class="sample" style="font-size: 17px;">Ingressos para todos os torcedores, de todos os clubes.</div><div class="spec">Manrope 400 · 17 / 1.5</div></div>
+        <div class="type-row"><div class="label">body/md</div><div class="sample" style="font-size: 15px;">Seus assentos serão reservados por 10 minutos.</div><div class="spec">Manrope 400 · 15 / 1.5</div></div>
+        <div class="type-row"><div class="label">body/sm</div><div class="sample" style="font-size: 13px; color: var(--fg-1);">Cartão ou Pix · Pagamento seguro via Stripe.</div><div class="spec">Manrope 400 · 13 / 1.5</div></div>
+        <div class="type-row"><div class="label">eyebrow</div><div class="sample t-eyebrow">Jogos da semana</div><div class="spec">Manrope 600 · 11 · LS 0.12</div></div>
+        <div class="type-row"><div class="label">mono</div><div class="sample t-mono" style="font-size: 13px; color: var(--fg-1);">CTR · FL-5F7WEEO1 · R$ 40,00</div><div class="spec">JetBrains Mono 400 · 13</div></div>
+      </div>
+    </section>
+
+    <!-- ========== SPACING / RADIUS / SHADOW ========== -->
+    <section id="spacing">
+      <div class="section-head">
+        <span class="num">03</span>
+        <h2>Spacing · Radius · Shadow</h2>
+        <p class="desc">Grid de 4px. Raios generosos — pills para botões, cantos de 12-16px em cards pra suavizar sem infantilizar.</p>
+      </div>
+
+      <div class="grid grid-3">
+        <div class="panel">
+          <h3 class="panel-title">Spacing (4pt)</h3>
+          <div class="token-grid"><div class="label">s-1</div><div class="viz"><div class="bar" style="width:4px"></div></div><div class="val">4px</div></div>
+          <div class="token-grid"><div class="label">s-2</div><div class="viz"><div class="bar" style="width:8px"></div></div><div class="val">8px</div></div>
+          <div class="token-grid"><div class="label">s-3</div><div class="viz"><div class="bar" style="width:12px"></div></div><div class="val">12px</div></div>
+          <div class="token-grid"><div class="label">s-4</div><div class="viz"><div class="bar" style="width:16px"></div></div><div class="val">16px</div></div>
+          <div class="token-grid"><div class="label">s-6</div><div class="viz"><div class="bar" style="width:24px"></div></div><div class="val">24px</div></div>
+          <div class="token-grid"><div class="label">s-8</div><div class="viz"><div class="bar" style="width:32px"></div></div><div class="val">32px</div></div>
+          <div class="token-grid"><div class="label">s-12</div><div class="viz"><div class="bar" style="width:48px"></div></div><div class="val">48px</div></div>
+          <div class="token-grid"><div class="label">s-16</div><div class="viz"><div class="bar" style="width:64px"></div></div><div class="val">64px</div></div>
+        </div>
+
+        <div class="panel">
+          <h3 class="panel-title">Radius</h3>
+          <div class="row" style="gap: 16px; padding-top: 8px;">
+            <div style="display:flex; flex-direction: column; align-items: center; gap: 8px;"><div class="rad-demo" style="border-radius: var(--r-1)">4</div><span class="t-mono" style="font-size: 10px; color: var(--fg-2)">r-1</span></div>
+            <div style="display:flex; flex-direction: column; align-items: center; gap: 8px;"><div class="rad-demo" style="border-radius: var(--r-2)">8</div><span class="t-mono" style="font-size: 10px; color: var(--fg-2)">r-2</span></div>
+            <div style="display:flex; flex-direction: column; align-items: center; gap: 8px;"><div class="rad-demo" style="border-radius: var(--r-3)">12</div><span class="t-mono" style="font-size: 10px; color: var(--fg-2)">r-3</span></div>
+            <div style="display:flex; flex-direction: column; align-items: center; gap: 8px;"><div class="rad-demo" style="border-radius: var(--r-4)">16</div><span class="t-mono" style="font-size: 10px; color: var(--fg-2)">r-4</span></div>
+            <div style="display:flex; flex-direction: column; align-items: center; gap: 8px;"><div class="rad-demo" style="border-radius: var(--r-5)">24</div><span class="t-mono" style="font-size: 10px; color: var(--fg-2)">r-5</span></div>
+            <div style="display:flex; flex-direction: column; align-items: center; gap: 8px;"><div class="rad-demo" style="border-radius: var(--r-pill); width: 96px;">pill</div><span class="t-mono" style="font-size: 10px; color: var(--fg-2)">r-pill</span></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3 class="panel-title">Shadow</h3>
+          <div style="display: grid; gap: 20px; padding-top: 8px;">
+            <div style="height: 72px; background: var(--bg-2); border-radius: 12px; box-shadow: var(--shadow-1); display: flex; align-items: center; padding: 0 16px; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2);">shadow-1 — subtle lift</div>
+            <div style="height: 72px; background: var(--bg-2); border-radius: 12px; box-shadow: var(--shadow-2); display: flex; align-items: center; padding: 0 16px; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2);">shadow-2 — card</div>
+            <div style="height: 72px; background: var(--bg-2); border-radius: 12px; box-shadow: var(--shadow-3); display: flex; align-items: center; padding: 0 16px; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2);">shadow-3 — modal</div>
+            <div style="height: 72px; background: var(--bg-2); border-radius: 12px; box-shadow: var(--shadow-glow); display: flex; align-items: center; padding: 0 16px; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2);">shadow-glow — focus</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== LOGO ========== -->
+    <section id="logo">
+      <div class="section-head">
+        <span class="num">04</span>
+        <h2>Brand &middot; Logo</h2>
+        <p class="desc">Refresh do logo — mantém a metáfora da catraca (acesso, entrada), com tripé geométrico mais legível e um hub em magenta que funciona como ponto focal. O "." depois de "Catraca" é a assinatura da marca.</p>
+      </div>
+
+      <div class="grid grid-3">
+        <div class="logo-tile">
+          <span class="caption">PRIMÁRIO · DARK</span>
+          <div id="logo-primary"></div>
+        </div>
+        <div class="logo-tile light">
+          <span class="caption">INVERSO · LIGHT</span>
+          <div id="logo-light"></div>
+        </div>
+        <div class="logo-tile" style="background: var(--brand-magenta)">
+          <span class="caption" style="color: oklch(1 0 0 / 0.7)">ACENTO · MAGENTA</span>
+          <div id="logo-mono"></div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top: 20px;">
+        <h3 class="panel-title">Escalas &middot; apenas símbolo</h3>
+        <div class="row" style="gap: 48px; align-items: flex-end; padding: 24px 8px;">
+          <div id="mark-xs"></div>
+          <div id="mark-sm"></div>
+          <div id="mark-md"></div>
+          <div id="mark-lg"></div>
+          <div id="mark-xl"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== COMPONENTS ========== -->
+    <section id="components">
+      <div class="section-head">
+        <span class="num">05</span>
+        <h2>Components</h2>
+        <p class="desc">Botões em pill, inputs com radius consistente, badges curtos em caps — todos otimizados pro dark mode com foco no magenta.</p>
+      </div>
+
+      <div class="panel">
+        <h3 class="panel-title">Buttons</h3>
+        <div class="row">
+          <button class="btn btn-primary">Criar conta</button>
+          <button class="btn btn-primary btn-lg">Finalizar pedido</button>
+          <button class="btn btn-primary btn-sm">Comprar</button>
+          <button class="btn btn-secondary">Ver detalhes</button>
+          <button class="btn btn-ghost">Cancelar</button>
+          <button class="btn btn-primary is-disabled">Esgotado</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3 class="panel-title">Form</h3>
+        <div class="grid grid-3">
+          <div>
+            <label class="field-label">E-mail</label>
+            <input class="input" placeholder="voce@email.com"/>
+          </div>
+          <div>
+            <label class="field-label">Esporte</label>
+            <select class="select"><option>Todos os esportes</option><option>Futebol</option><option>Basquete</option></select>
+          </div>
+          <div>
+            <label class="field-label">Senha</label>
+            <input class="input" type="password" value="••••••••"/>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3 class="panel-title">Badges</h3>
+        <div style="display: grid; gap: 20px;">
+          <div>
+            <div class="t-eyebrow" style="margin-bottom: 10px;">Status</div>
+            <div class="row">
+              <span class="badge badge-magenta">Em destaque</span>
+              <span class="badge badge-success">Válido</span>
+              <span class="badge">Utilizado</span>
+              <span class="badge badge-danger">Esgotado</span>
+              <span class="badge badge-warn">Últimos ingressos</span>
+              <span class="badge badge-ghost">Rascunho</span>
+            </div>
+          </div>
+          <div>
+            <div class="t-eyebrow" style="margin-bottom: 10px;">Contexto</div>
+            <div class="row">
+              <span class="badge badge-magenta-soft">Clássico</span>
+              <span class="badge badge-magenta-soft">Série A</span>
+              <span class="badge">NBB</span>
+              <span class="badge">Superliga</span>
+              <span class="badge">Liga Nacional de Futsal</span>
+              <span class="badge">Nordestão</span>
+            </div>
+          </div>
+          <div id="sport-badges-mount">
+            <div class="t-eyebrow" style="margin-bottom: 10px;">Esporte</div>
+            <div class="row" id="sport-badges-row"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== SEAT STATES ========== -->
+    <section id="seats">
+      <div class="section-head">
+        <span class="num">06</span>
+        <h2>Seat map states</h2>
+        <p class="desc">Estados claros, legíveis em mapas densos e densamente marcados em setores premium.</p>
+      </div>
+
+      <div class="grid grid-2">
+        <div class="panel">
+          <h3 class="panel-title">Estados</h3>
+          <div style="display: grid; gap: 16px;">
+            <div class="seat-row-demo"><div class="seat" style="background: var(--seat-available)"></div> Disponível &nbsp;·&nbsp; <span class="t-mono" style="color: var(--fg-3)">--seat-available</span></div>
+            <div class="seat-row-demo"><div class="seat" style="background: var(--seat-selected); box-shadow: 0 0 0 2px oklch(1 0 0 / 0.3) inset;"></div> Selecionado &nbsp;·&nbsp; <span class="t-mono" style="color: var(--fg-3)">--seat-selected</span></div>
+            <div class="seat-row-demo"><div class="seat" style="background: var(--seat-premium)"></div> Premium &nbsp;·&nbsp; <span class="t-mono" style="color: var(--fg-3)">--seat-premium</span></div>
+            <div class="seat-row-demo"><div class="seat" style="background: var(--seat-reserved)"></div> Reservado &nbsp;·&nbsp; <span class="t-mono" style="color: var(--fg-3)">--seat-reserved</span></div>
+            <div class="seat-row-demo"><div class="seat" style="background: var(--seat-unavailable)"></div> Indisponível &nbsp;·&nbsp; <span class="t-mono" style="color: var(--fg-3)">--seat-unavailable</span></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3 class="panel-title">Linha &middot; demo</h3>
+          <div style="display: grid; gap: 6px; padding: 16px 0;">
+            <div style="display: flex; gap: 6px; justify-content: center;">
+              <div class="seat" style="background: var(--seat-unavailable)"></div>
+              <div class="seat" style="background: var(--seat-available)"></div>
+              <div class="seat" style="background: var(--seat-available)"></div>
+              <div class="seat" style="background: var(--seat-selected); box-shadow: 0 0 0 2px oklch(1 0 0 / 0.3) inset;"></div>
+              <div class="seat" style="background: var(--seat-selected); box-shadow: 0 0 0 2px oklch(1 0 0 / 0.3) inset;"></div>
+              <div class="seat" style="background: var(--seat-available)"></div>
+              <div class="seat" style="background: var(--seat-available)"></div>
+              <div class="seat" style="background: var(--seat-unavailable)"></div>
+              <div class="seat" style="background: var(--seat-available)"></div>
+              <div class="seat" style="background: var(--seat-available)"></div>
+            </div>
+            <div style="display: flex; gap: 6px; justify-content: center;">
+              <div class="seat" style="background: var(--seat-premium)"></div>
+              <div class="seat" style="background: var(--seat-premium)"></div>
+              <div class="seat" style="background: var(--seat-premium)"></div>
+              <div class="seat" style="background: var(--seat-available)"></div>
+              <div class="seat" style="background: var(--seat-available)"></div>
+              <div class="seat" style="background: var(--seat-available)"></div>
+              <div class="seat" style="background: var(--seat-available)"></div>
+              <div class="seat" style="background: var(--seat-reserved)"></div>
+              <div class="seat" style="background: var(--seat-reserved)"></div>
+              <div class="seat" style="background: var(--seat-available)"></div>
+            </div>
+            <div style="display: flex; gap: 6px; justify-content: center;">
+              <div class="seat" style="background: var(--seat-available)"></div>
+              <div class="seat" style="background: var(--seat-available)"></div>
+              <div class="seat" style="background: var(--seat-unavailable)"></div>
+              <div class="seat" style="background: var(--seat-unavailable)"></div>
+              <div class="seat" style="background: var(--seat-available)"></div>
+              <div class="seat" style="background: var(--seat-available)"></div>
+              <div class="seat" style="background: var(--seat-available)"></div>
+              <div class="seat" style="background: var(--seat-available)"></div>
+              <div class="seat" style="background: var(--seat-available)"></div>
+              <div class="seat" style="background: var(--seat-unavailable)"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== CARDS ========== -->
+    <section id="cards">
+      <div class="section-head">
+        <span class="num">07</span>
+        <h2>Event cards</h2>
+        <p class="desc">Card único para todos os esportes — varia apenas pelo badge, tint da imagem e glyph de fundo. Badges de contexto (ESGOTADO / CLÁSSICO) ficam empilhados no topo-esquerdo.</p>
+      </div>
+      <div class="grid grid-4" id="cards-mount"></div>
+    </section>
+
+    <!-- ========== ICONS ========== -->
+    <section id="icons">
+      <div class="section-head">
+        <span class="num">08</span>
+        <h2>Icons</h2>
+        <p class="desc">Stroke 1.8px, 24px grid. Icons esportivos desenhados como placeholders funcionais.</p>
+      </div>
+      <div class="grid grid-6" id="icons-mount"></div>
+    </section>
+
+  </main>
+  <footer class="ds-foot">
+    <span>Catraca DS v1.0</span>
+    <span><a href="index.html" style="color: inherit;">← Hub</a> &nbsp; / &nbsp; <a href="prototype.html" style="color: inherit;">Protótipo →</a></span>
+  </footer>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+  <script type="text/babel" src="shared/shared.jsx"></script>
+  <script type="text/babel">
+    // ---- Render logo mounts
+    const createRoot = ReactDOM.createRoot;
+    createRoot(document.getElementById('logo-mount')).render(<LogoLockup height={22}/>);
+    createRoot(document.getElementById('logo-primary')).render(<LogoLockup height={40}/>);
+    createRoot(document.getElementById('logo-light')).render(<LogoLockup height={40} color="#111" accent="oklch(0.58 0.22 5)"/>);
+    createRoot(document.getElementById('logo-mono')).render(<LogoLockup height={40} color="#fff" accent="oklch(1 0 0 / 0.9)"/>);
+
+    createRoot(document.getElementById('mark-xs')).render(<LogoMark size={16}/>);
+    createRoot(document.getElementById('mark-sm')).render(<LogoMark size={32}/>);
+    createRoot(document.getElementById('mark-md')).render(<LogoMark size={56}/>);
+    createRoot(document.getElementById('mark-lg')).render(<LogoMark size={96}/>);
+    createRoot(document.getElementById('mark-xl')).render(<LogoMark size={140}/>);
+
+    // Sport badges row
+    createRoot(document.getElementById('sport-badges-row')).render(
+      <>
+        <SportBadge sport="futebol"/>
+        <SportBadge sport="basquete"/>
+        <SportBadge sport="volei"/>
+        <SportBadge sport="futsal"/>
+        <SportBadge sport="futebol" variant="dot"/>
+        <SportBadge sport="basquete" variant="dot"/>
+      </>
+    );
+
+    // ---- Event cards ----
+    const sampleEvents = [
+      { sport: "futebol",  league: "Série A",  title: "Flamengo vs Fluminense", venue: "Maracanã · Rio", date: "DOM 26/ABR 18:30", price: 40, tags: ["clássico", "esgotado"] },
+      { sport: "basquete", league: "NBB",      title: "Flamengo vs Franca",     venue: "Maracanãzinho",   date: "QUI 15/ABR 20:00", price: 40, tags: [] },
+      { sport: "volei",    league: "Superliga", title: "Sada vs Praia Clube",    venue: "Ginásio Divino", date: "SÁB 04/MAI 19:00", price: 25, tags: ["decisivo"] },
+      { sport: "futsal",   league: "LNF",      title: "Magnus vs Corinthians",  venue: "Ginásio do Sesi", date: "SEX 02/MAI 20:30", price: 30, tags: [] },
+    ];
+
+    function EventCard({ sport, league, title, venue, date, price, tags }) {
+      const s = SPORTS[sport];
+      const SportIcon = Icon[s.icon];
+      return (
+        <div className="event-card">
+          <div className="thumb" style={{ background: `linear-gradient(135deg, ${s.soft} 0%, var(--bg-1) 100%)` }}>
+            <div className="stripes" style={{ backgroundImage: `repeating-linear-gradient(135deg, ${s.color}22 0 2px, transparent 2px 16px)` }}/>
+            <div className="glyph" style={{ color: s.color }}><SportIcon size={120} stroke={1.2}/></div>
+            <div className="corner">
+              {tags.includes("esgotado") && <span className="badge badge-danger">Esgotado</span>}
+              {tags.includes("clássico") && <span className="badge badge-magenta-soft">Clássico</span>}
+              {tags.includes("decisivo") && <span className="badge badge-warn">Decisivo</span>}
+            </div>
+            <div className="date">{date}</div>
+          </div>
+          <div className="meta">
+            <div className="league" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <SportBadge sport={sport}/> <span style={{ color: "var(--fg-3)" }}>·</span> {league}
+            </div>
+            <div className="title">{title}</div>
+            <div className="venue"><Icon.pin size={14} stroke={1.6}/> {venue}</div>
+          </div>
+          <div className="footer">
+            <div className="price"><span className="small">a partir de</span> R${price}</div>
+            <div style={{ color: "var(--brand-magenta)", fontSize: 13, fontWeight: 600, display: "flex", alignItems: "center", gap: 4 }}>Ver <Icon.chevron size={14}/></div>
+          </div>
+        </div>
+      );
+    }
+
+    createRoot(document.getElementById('cards-mount')).render(
+      <>
+        {sampleEvents.map((e, i) => <EventCard key={i} {...e}/>)}
+      </>
+    );
+
+    // ---- Icons mount
+    const iconList = [
+      "search","calendar","map","ticket","qr","user","filter","heart","share","pin","clock","check",
+      "chevron","chevronDown","plus","minus","close","menu","sun","moon","arrow","spark","tag","trash",
+      "refresh","lock","shield","football","basketball","volleyball","futsal",
+    ];
+    createRoot(document.getElementById('icons-mount')).render(
+      <>
+        {iconList.map(name => {
+          const I = Icon[name];
+          return (
+            <div key={name} className="icon-tile">
+              <I size={24} stroke={1.8}/>
+              <span className="name">{name}</span>
+            </div>
+          );
+        })}
+      </>
+    );
+  </script>
+</body>
+</html>

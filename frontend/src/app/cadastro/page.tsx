@@ -1,10 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Button, Input } from "@/components/ui";
-import Logo from "@/components/brand/Logo";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  PublicAuthSplitLayout,
+  AuthBrandingSignup,
+  AuthFormInner,
+} from "@/components/auth/PublicAuthSplitLayout";
+import { PasswordStrength } from "@/components/auth/PasswordStrength";
+import { Icon } from "@/components/ui/Icon";
 import { register } from "@/lib/auth-api";
 import { useAuthStore } from "@/store/auth";
 import { ApiError } from "@/lib/api";
@@ -37,20 +42,37 @@ function validateCPF(cpf: string): boolean {
 }
 
 export default function CadastroPage() {
+  return (
+    <Suspense fallback={null}>
+      <CadastroForm />
+    </Suspense>
+  );
+}
+
+function CadastroForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const setAuth = useAuthStore((s) => s.setAuth);
+  const [referralCode, setReferralCode] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    const ref = searchParams.get("ref");
+    if (ref) setReferralCode(ref.trim());
+  }, [searchParams]);
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [cpf, setCpf] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [errors, setErrors] = useState<{
     name?: string;
     email?: string;
     cpf?: string;
     password?: string;
     confirmPassword?: string;
+    terms?: string;
     api?: string;
   }>({});
   const [loading, setLoading] = useState(false);
@@ -59,13 +81,11 @@ export default function CadastroPage() {
     const next: typeof errors = {};
     if (name.trim().length < 2) next.name = "Informe seu nome completo.";
     if (!validateEmail(email)) next.email = "Informe um e-mail válido.";
-    if (!cpf.trim()) {
-      next.cpf = "CPF obrigatório.";
-    } else if (!validateCPF(cpf)) {
-      next.cpf = "CPF inválido.";
-    }
+    if (!cpf.trim()) next.cpf = "CPF obrigatório.";
+    else if (!validateCPF(cpf)) next.cpf = "CPF inválido.";
     if (password.length < 8) next.password = "A senha deve ter pelo menos 8 caracteres.";
     if (confirmPassword !== password) next.confirmPassword = "As senhas não coincidem.";
+    if (!acceptedTerms) next.terms = "Você precisa aceitar os termos para continuar.";
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -76,14 +96,17 @@ export default function CadastroPage() {
     setLoading(true);
     setErrors({});
     try {
-      const res = await register({ name: name.trim(), email, password, cpf: cpf.replace(/\D/g, "") });
+      const res = await register({
+        name: name.trim(),
+        email,
+        password,
+        cpf: cpf.replace(/\D/g, ""),
+        ...(referralCode ? { referralCode } : {}),
+      });
       setAuth(res.user, res.accessToken);
-      router.push("/");
+      router.push("/cadastro/esportes");
     } catch (err) {
-      const message =
-        err instanceof ApiError
-          ? err.message
-          : "Ocorreu um erro. Tente novamente.";
+      const message = err instanceof ApiError ? err.message : "Ocorreu um erro. Tente novamente.";
       setErrors({ api: message });
     } finally {
       setLoading(false);
@@ -91,128 +114,202 @@ export default function CadastroPage() {
   }
 
   return (
-    <div className="min-h-screen flex">
-      {/* Left panel — branding */}
-      <div className="hidden lg:flex lg:w-1/2 bg-primary flex-col justify-between p-12">
-        <Link href="/" className="flex items-center group">
-          <Logo variant="lockup" className="group-hover:opacity-90 transition-opacity duration-150" />
-        </Link>
-
-        <div>
-          <h1 className="font-display font-black text-5xl text-on-primary tracking-tight leading-tight mb-6">
-            Futebol,
-            <br />
-            basquete,
-            <br />
-            vôlei e mais.
-          </h1>
-          <p className="text-on-primary/60 font-body text-base leading-relaxed max-w-sm">
-            Crie sua conta e garanta ingressos para os melhores eventos
-            esportivos do Brasil.
-          </p>
-        </div>
-
-        <p className="text-on-primary/30 font-body text-xs">
-          © {new Date().getFullYear()} Catraca. Todos os direitos reservados.
-        </p>
-      </div>
-
-      {/* Right panel — form */}
-      <div className="flex-1 bg-surface-lowest flex flex-col justify-center items-center px-6 py-12">
-        {/* Mobile logo */}
-        <div className="lg:hidden mb-10 self-start">
-          <Link href="/" className="flex items-center group">
-            <Logo variant="wordmark" className="group-hover:opacity-90 transition-opacity duration-150" />
-          </Link>
-        </div>
-
-        <div className="w-full max-w-sm">
-          <h2 className="font-display font-black text-3xl text-on-surface tracking-tight mb-1">
+    <PublicAuthSplitLayout
+      left={<AuthBrandingSignup />}
+      right={
+        <AuthFormInner>
+          <div className="t-eyebrow" style={{ color: "var(--brand-magenta)" }}>
+            Passo 1 de 3
+          </div>
+          <h2
+            style={{
+              fontFamily: "var(--font-display)",
+              fontSize: "clamp(36px, 5vw, 52px)",
+              textTransform: "uppercase",
+              letterSpacing: "0.02em",
+              fontWeight: 500,
+              margin: "10px 0 8px",
+              lineHeight: 0.95,
+            }}
+          >
             Criar conta
           </h2>
-          <p className="text-on-surface/50 font-body text-sm mb-8">
+          <p style={{ color: "var(--fg-1)", fontSize: 14, margin: "0 0 28px" }}>
             Rápido e gratuito. Comece agora.
           </p>
 
-          <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
-            <Input
-              label="Nome completo"
-              type="text"
-              placeholder="João Silva"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              error={errors.name}
-              autoComplete="name"
-            />
+          <form onSubmit={handleSubmit} noValidate style={{ display: "grid", gap: 16 }}>
+            <div>
+              <label className="field-label">Nome completo</label>
+              <input
+                className="input"
+                type="text"
+                placeholder="João Silva"
+                autoComplete="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+              {errors.name && <p style={errStyle}>{errors.name}</p>}
+            </div>
 
-            <Input
-              label="E-mail"
-              type="email"
-              placeholder="voce@email.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              error={errors.email}
-              autoComplete="email"
-            />
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              <div>
+                <label className="field-label">E-mail</label>
+                <input
+                  className="input"
+                  type="email"
+                  placeholder="voce@email.com"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+                {errors.email && <p style={errStyle}>{errors.email}</p>}
+              </div>
+              <div>
+                <label className="field-label">CPF</label>
+                <input
+                  className="input"
+                  placeholder="000.000.000-00"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={cpf}
+                  onChange={(e) => setCpf(formatCPF(e.target.value))}
+                  style={{ fontFamily: "var(--font-mono)" }}
+                />
+                {errors.cpf && <p style={errStyle}>{errors.cpf}</p>}
+              </div>
+            </div>
 
-            <Input
-              label="CPF"
-              placeholder="000.000.000-00"
-              value={cpf}
-              onChange={(e) => setCpf(formatCPF(e.target.value))}
-              error={errors.cpf}
-              inputMode="numeric"
-              autoComplete="off"
-            />
+            <div>
+              <label className="field-label">Senha</label>
+              <input
+                className="input"
+                type="password"
+                placeholder="••••••••"
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <PasswordStrength password={password} />
+              {errors.password && <p style={errStyle}>{errors.password}</p>}
+            </div>
 
-            <Input
-              label="Senha"
-              type="password"
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              error={errors.password}
-              autoComplete="new-password"
-            />
+            <div>
+              <label className="field-label">Confirmar senha</label>
+              <input
+                className="input"
+                type="password"
+                placeholder="••••••••"
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+              />
+              {errors.confirmPassword && <p style={errStyle}>{errors.confirmPassword}</p>}
+            </div>
 
-            <Input
-              label="Confirmar senha"
-              type="password"
-              placeholder="••••••••"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              error={errors.confirmPassword}
-              autoComplete="new-password"
-            />
+            <label
+              style={{
+                display: "flex",
+                alignItems: "flex-start",
+                gap: 10,
+                fontSize: 12,
+                color: "var(--fg-1)",
+                lineHeight: 1.5,
+                cursor: "pointer",
+                marginTop: 4,
+              }}
+            >
+              <span
+                style={{
+                  width: 16,
+                  height: 16,
+                  background: acceptedTerms ? "var(--brand-magenta)" : "var(--bg-3)",
+                  border: acceptedTerms ? "0" : "1px solid var(--line-strong)",
+                  borderRadius: 4,
+                  display: "grid",
+                  placeItems: "center",
+                  flexShrink: 0,
+                  marginTop: 2,
+                  transition: "background .15s",
+                }}
+                aria-hidden
+              >
+                {acceptedTerms && <Icon.check size={11} stroke={3} style={{ color: "white" }} />}
+              </span>
+              <input
+                type="checkbox"
+                checked={acceptedTerms}
+                onChange={(e) => {
+                  setAcceptedTerms(e.target.checked);
+                  if (e.target.checked) setErrors((er) => ({ ...er, terms: undefined }));
+                }}
+                style={{ position: "absolute", opacity: 0, pointerEvents: "none" }}
+              />
+              <span>
+                Concordo com os{" "}
+                <Link href="/termos" style={{ color: "var(--brand-magenta)", fontWeight: 600 }}>
+                  Termos
+                </Link>{" "}
+                e com a{" "}
+                <Link href="/privacidade" style={{ color: "var(--brand-magenta)", fontWeight: 600 }}>
+                  Política de Privacidade
+                </Link>
+                .
+              </span>
+            </label>
+            {errors.terms && <p style={errStyle}>{errors.terms}</p>}
 
             {errors.api && (
-              <p className="text-sm font-body text-error bg-error/5 px-4 py-3 rounded-sm">
+              <p
+                style={{
+                  fontSize: 13,
+                  color: "var(--danger)",
+                  background: "var(--danger-soft)",
+                  border: "1px solid oklch(0.66 0.21 25 / 0.3)",
+                  padding: "10px 14px",
+                  borderRadius: 8,
+                  margin: 0,
+                }}
+              >
                 {errors.api}
               </p>
             )}
 
-            <Button
+            <button
               type="submit"
-              variant="primary"
-              size="lg"
-              fullWidth
+              className="btn btn-primary btn-lg"
+              style={{ width: "100%" }}
               disabled={loading}
             >
-              {loading ? "Criando conta..." : "Criar conta"}
-            </Button>
-          </form>
+              {loading ? "Criando conta…" : "Criar conta"}
+              {!loading && <Icon.arrow size={16} />}
+            </button>
 
-          <p className="text-center text-sm font-body text-on-surface/50 mt-6">
-            Já tem uma conta?{" "}
-            <Link
-              href="/login"
-              className="text-on-surface font-semibold hover:underline underline-offset-2"
+            <div
+              style={{
+                textAlign: "center",
+                fontSize: 13,
+                color: "var(--fg-1)",
+                marginTop: 4,
+              }}
             >
-              Entrar
-            </Link>
-          </p>
-        </div>
-      </div>
-    </div>
+              Já tem uma conta?{" "}
+              <Link
+                href="/login"
+                style={{ color: "var(--brand-magenta)", fontWeight: 700, textDecoration: "none" }}
+              >
+                Entrar →
+              </Link>
+            </div>
+          </form>
+        </AuthFormInner>
+      }
+    />
   );
 }
+
+const errStyle: React.CSSProperties = {
+  fontSize: 12,
+  color: "var(--danger)",
+  margin: "6px 0 0",
+};

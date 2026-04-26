@@ -2,8 +2,10 @@ package main
 
 import (
 	"context"
+	"flag"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 
 	"github.com/rs/zerolog"
@@ -15,6 +17,14 @@ import (
 )
 
 func main() {
+	resetFlag := flag.Bool("reset", false, "wipe existing demo events before seeding (also enabled via SEED_RESET=true)")
+	flag.Parse()
+
+	reset := *resetFlag
+	if v := strings.ToLower(strings.TrimSpace(os.Getenv("SEED_RESET"))); v == "1" || v == "true" || v == "yes" {
+		reset = true
+	}
+
 	cfg, err := config.Load()
 	if err != nil {
 		log.Fatal().Err(err).Msg("failed to load config")
@@ -33,13 +43,15 @@ func main() {
 	}
 	defer pool.Close()
 
-	orgRepo := pginfra.NewOrganizationRepository(pool)
-	eventRepo := pginfra.NewEventRepository(pool)
-	venueRepo := pginfra.NewVenueRepository(pool)
-	seatRepo := pginfra.NewSeatRepository(pool)
+	repos := seed.Repos{
+		OrgRepo:   pginfra.NewOrganizationRepository(pool),
+		EventRepo: pginfra.NewEventRepository(pool),
+		VenueRepo: pginfra.NewVenueRepository(pool),
+		SeatRepo:  pginfra.NewSeatRepository(pool),
+	}
 
-	log.Info().Msg("loading demo data...")
-	if err := seed.LoadDemoData(ctx, orgRepo, eventRepo, venueRepo, seatRepo); err != nil {
+	log.Info().Bool("reset", reset).Msg("loading demo data...")
+	if err := seed.LoadDemoData(ctx, pool, repos, seed.Options{Reset: reset}); err != nil {
 		log.Fatal().Err(err).Msg("seed failed")
 	}
 	log.Info().Msg("demo data loaded successfully")

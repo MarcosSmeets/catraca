@@ -3,7 +3,8 @@
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { useAdminVenues, useAdminVenueStates } from "@/lib/admin-api";
-import { Button, FilterSelect, Pagination } from "@/components/ui";
+import { Icon } from "@/components/ui/Icon";
+import { Pagination } from "@/components/ui";
 
 const PAGE_SIZE = 10;
 
@@ -16,11 +17,8 @@ export default function AdminVenuesPage() {
   const { data: states } = useAdminVenueStates();
 
   const stateOptions = useMemo(
-    () => [
-      { value: "", label: "Todas as UFs" },
-      ...(states ?? []).map((s) => ({ value: s, label: s })),
-    ],
-    [states]
+    () => [{ value: "", label: "Todas as UFs" }, ...(states ?? []).map((s) => ({ value: s, label: s }))],
+    [states],
   );
 
   const { data, isLoading, isError } = useAdminVenues({
@@ -33,6 +31,7 @@ export default function AdminVenuesPage() {
 
   const venues = data?.venues ?? [];
   const total = data?.total ?? 0;
+  const totalCapacity = useMemo(() => venues.reduce((s, v) => s + (v.capacity ?? 0), 0), [venues]);
 
   useEffect(() => {
     if (isLoading) return;
@@ -44,11 +43,6 @@ export default function AdminVenuesPage() {
     if (page > totalPages) setPage(totalPages);
   }, [isLoading, total, page]);
 
-  function applyFilter(fn: () => void) {
-    fn();
-    setPage(1);
-  }
-
   function clearFilters() {
     setQuery("");
     setState("");
@@ -59,153 +53,240 @@ export default function AdminVenuesPage() {
   const hasFilters = !!(query || state || city);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
+    <div>
+      <div className="admin-page-header">
         <div>
-          <h1 className="font-display font-black text-3xl text-on-surface tracking-tight">
-            Estádios
-          </h1>
-          <p className="text-on-surface/50 font-body text-sm mt-1">
+          <p className="t-eyebrow">Infraestrutura</p>
+          <h1 className="admin-page-header__title">Estádios</h1>
+          <p style={{ color: "var(--fg-2)", fontSize: 14, margin: 0 }}>
             Gerenciar estádios cadastrados na plataforma.
           </p>
         </div>
-        <Link href="/admin/venues/new">
-          <Button variant="primary" size="md">
-            + Novo Estádio
-          </Button>
-        </Link>
+        <div style={{ marginLeft: "auto" }}>
+          <Link href="/admin/venues/new" className="btn btn-primary">
+            <Icon.plus size={14} /> Novo estádio
+          </Link>
+        </div>
       </div>
 
-      <div className="bg-surface-low border border-outline-variant rounded-sm p-4 flex flex-col lg:flex-row gap-3 lg:items-end">
-        <div className="flex-1 min-w-[180px]">
-          <label className="block text-xs font-display font-semibold uppercase tracking-tight text-on-surface/50 mb-2">
-            Busca
-          </label>
-          <input
-            type="text"
-            placeholder="Nome, cidade, UF…"
-            value={query}
-            onChange={(e) => applyFilter(() => setQuery(e.target.value))}
-            className="w-full bg-surface-lowest px-4 py-2.5 text-sm text-on-surface font-body rounded-sm border border-outline-variant placeholder:text-on-surface/30 focus:outline-none focus:border-accent transition-colors duration-150"
-          />
+      <div
+        className="card"
+        style={{
+          padding: 18,
+          marginBottom: 20,
+          display: "grid",
+          gridTemplateColumns: "1fr 180px 200px 140px",
+          gap: 12,
+          alignItems: "end",
+        }}
+      >
+        <div>
+          <label className="field-label">Busca</label>
+          <div style={{ position: "relative" }}>
+            <Icon.search
+              size={15}
+              style={{ position: "absolute", left: 13, top: 14, color: "var(--fg-3)", pointerEvents: "none" }}
+            />
+            <input
+              className="input"
+              placeholder="Nome, cidade, UF…"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setPage(1);
+              }}
+              style={{ paddingLeft: 38 }}
+            />
+          </div>
         </div>
-
-        <div className="w-full lg:w-40">
-          <FilterSelect
-            label="UF"
+        <div>
+          <label className="field-label">UF</label>
+          <select
+            className="select"
             value={state}
-            onChange={(v) => applyFilter(() => setState(v))}
-            options={stateOptions}
-          />
+            onChange={(e) => {
+              setState(e.target.value);
+              setPage(1);
+            }}
+          >
+            {stateOptions.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
         </div>
-
-        <div className="w-full lg:w-52">
-          <label className="block text-xs font-display font-semibold uppercase tracking-tight text-on-surface/50 mb-2">
-            Cidade
-          </label>
+        <div>
+          <label className="field-label">Cidade</label>
           <input
-            type="text"
+            className="input"
             placeholder="Ex: São Paulo"
             value={city}
-            onChange={(e) => applyFilter(() => setCity(e.target.value))}
-            className="w-full bg-surface-lowest px-4 py-2.5 text-sm text-on-surface font-body rounded-sm border border-outline-variant placeholder:text-on-surface/30 focus:outline-none focus:border-accent transition-colors duration-150"
+            onChange={(e) => {
+              setCity(e.target.value);
+              setPage(1);
+            }}
           />
         </div>
-
-        {hasFilters && (
-          <button
-            type="button"
-            onClick={clearFilters}
-            className="text-xs font-body text-on-surface/50 hover:text-error underline underline-offset-2 transition-colors duration-150 lg:self-end lg:pb-3"
-          >
-            Limpar
-          </button>
-        )}
+        <button type="button" className="btn btn-secondary" onClick={clearFilters} disabled={!hasFilters}>
+          Limpar
+        </button>
       </div>
 
-      {isLoading && (
-        <div className="flex flex-col gap-2">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div
-              key={i}
-              className="h-14 bg-surface-low rounded-sm animate-pulse"
-            />
-          ))}
-        </div>
-      )}
-
       {isError && (
-        <p className="text-sm font-body text-error bg-error/5 px-4 py-3 rounded-sm">
+        <p
+          style={{
+            color: "var(--danger)",
+            background: "var(--danger-soft)",
+            padding: "10px 14px",
+            borderRadius: 8,
+            fontSize: 13,
+            margin: "0 0 16px",
+          }}
+        >
           Falha ao carregar estádios.
         </p>
       )}
 
-      {!isLoading && !isError && venues.length === 0 && (
-        <div className="text-center py-16 text-on-surface/40 font-body text-sm">
-          {hasFilters ? (
-            <>Nenhum estádio encontrado com esses filtros.</>
-          ) : (
-            <>
-              Nenhum estádio cadastrado.{" "}
-              <Link href="/admin/venues/new" className="text-accent hover:underline">
-                Cadastrar agora
-              </Link>
-              .
-            </>
-          )}
+      <div className="card" style={{ overflow: "hidden" }}>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "1fr 240px 140px 140px 180px",
+            padding: "12px 24px",
+            borderBottom: "1px solid var(--line)",
+            fontSize: 10,
+            fontFamily: "var(--font-mono)",
+            letterSpacing: "0.14em",
+            textTransform: "uppercase",
+            color: "var(--fg-2)",
+            fontWeight: 600,
+            background: "var(--bg-1)",
+          }}
+        >
+          <div>Nome</div>
+          <div>Cidade · UF</div>
+          <div style={{ textAlign: "right" }}>Capacidade</div>
+          <div style={{ textAlign: "right" }}>Setores</div>
+          <div style={{ textAlign: "right" }}>Ações</div>
         </div>
-      )}
 
-      {!isLoading && venues.length > 0 && (
-        <>
-          <div className="border border-outline-variant rounded-sm overflow-hidden">
-            <table className="w-full text-sm font-body">
-              <thead className="bg-surface-low border-b border-outline-variant">
-                <tr>
-                  <th className="text-left px-4 py-3 font-display font-semibold text-xs uppercase tracking-tight text-on-surface/50">
-                    Nome
-                  </th>
-                  <th className="text-left px-4 py-3 font-display font-semibold text-xs uppercase tracking-tight text-on-surface/50">
-                    Cidade / UF
-                  </th>
-                  <th className="text-right px-4 py-3 font-display font-semibold text-xs uppercase tracking-tight text-on-surface/50">
-                    Capacidade
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {venues.map((venue, idx) => (
-                  <tr
-                    key={venue.id}
-                    className={[
-                      "transition-colors duration-100 hover:bg-surface-low",
-                      idx !== venues.length - 1 ? "border-b border-outline-variant" : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" ")}
-                  >
-                    <td className="px-4 py-3 font-display font-semibold text-on-surface">
-                      {venue.name}
-                    </td>
-                    <td className="px-4 py-3 text-on-surface/60">
-                      {venue.city} / {venue.state}
-                    </td>
-                    <td className="px-4 py-3 text-right text-on-surface/60">
-                      {venue.capacity.toLocaleString("pt-BR")}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        {isLoading &&
+          Array.from({ length: 4 }).map((_, i) => (
+            <div
+              key={i}
+              style={{
+                height: 60,
+                background: "var(--bg-1)",
+                opacity: 0.6,
+                borderBottom: "1px solid var(--line)",
+              }}
+            />
+          ))}
+
+        {!isLoading && venues.length === 0 && (
+          <div style={{ padding: 40, textAlign: "center", color: "var(--fg-3)", fontSize: 13 }}>
+            {hasFilters ? "Nenhum estádio encontrado com esses filtros." : "Nenhum estádio cadastrado."}
           </div>
+        )}
 
-          <Pagination
-            page={page}
-            total={total}
-            limit={PAGE_SIZE}
-            onPageChange={setPage}
-          />
-        </>
+        {!isLoading &&
+          venues.map((v, i) => (
+            <div
+              key={v.id}
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1fr 240px 140px 140px 180px",
+                padding: "18px 24px",
+                alignItems: "center",
+                borderBottom: i < venues.length - 1 ? "1px solid var(--line)" : 0,
+                cursor: "pointer",
+                transition: "background .15s",
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.background = "var(--bg-1)")}
+              onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <div
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: 8,
+                    background: "var(--bg-3)",
+                    color: "var(--brand-magenta)",
+                    display: "grid",
+                    placeItems: "center",
+                    flexShrink: 0,
+                  }}
+                >
+                  <Icon.pin size={16} />
+                </div>
+                <div>
+                  <div
+                    style={{
+                      color: "var(--brand-magenta)",
+                      fontWeight: 600,
+                      fontSize: 14,
+                    }}
+                  >
+                    {v.name}
+                  </div>
+                </div>
+              </div>
+              <div style={{ fontSize: 13 }}>
+                <span style={{ color: "var(--fg-1)" }}>{v.city}</span>
+                <span style={{ color: "var(--fg-3)", marginLeft: 6 }}>/</span>
+                <span className="badge" style={{ marginLeft: 6, height: 18, fontSize: 9 }}>
+                  {v.state}
+                </span>
+              </div>
+              <div style={{ fontFamily: "var(--font-mono)", fontSize: 14, textAlign: "right" }}>
+                {v.capacity.toLocaleString("pt-BR")}
+              </div>
+              <div
+                style={{
+                  fontFamily: "var(--font-mono)",
+                  fontSize: 13,
+                  color: "var(--fg-2)",
+                  textAlign: "right",
+                }}
+              >
+                —
+              </div>
+              <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  style={{ color: "var(--fg-2)" }}
+                  aria-label="Mapa do estádio"
+                >
+                  <Icon.map size={14} /> Mapa
+                </button>
+                <Link href={`/admin/venues`} className="btn btn-secondary btn-sm">
+                  Editar
+                </Link>
+              </div>
+            </div>
+          ))}
+      </div>
+
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          marginTop: 20,
+          fontSize: 12,
+          color: "var(--fg-2)",
+          fontFamily: "var(--font-mono)",
+        }}
+      >
+        {total} estádio{total === 1 ? "" : "s"} · capacidade somada {totalCapacity.toLocaleString("pt-BR")} lugares
+      </div>
+
+      {total > PAGE_SIZE && (
+        <div style={{ marginTop: 16 }}>
+          <Pagination page={page} total={total} limit={PAGE_SIZE} onPageChange={setPage} />
+        </div>
       )}
     </div>
   );

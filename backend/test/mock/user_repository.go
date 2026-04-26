@@ -68,15 +68,26 @@ func (r *UserRepository) ExistsByCPFHash(_ context.Context, cpfHash string) (boo
 	return false, nil
 }
 
-func (r *UserRepository) UpdateStripeConnect(_ context.Context, userID uuid.UUID, stripeConnectAccountID string, chargesEnabled bool) error {
+func (r *UserRepository) UpdateSubaccount(_ context.Context, userID uuid.UUID, subaccountID string, enabled bool) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	u, ok := r.users[userID]
 	if !ok {
 		return repository.ErrNotFound
 	}
-	u.StripeConnectAccountID = stripeConnectAccountID
-	u.StripeConnectChargesEnabled = chargesEnabled
+	u.GatewaySubaccountID = subaccountID
+	u.GatewaySubaccountEnabled = enabled
+	return nil
+}
+
+func (r *UserRepository) UpdateAsaasCustomerID(_ context.Context, userID uuid.UUID, customerID string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	u, ok := r.users[userID]
+	if !ok {
+		return repository.ErrNotFound
+	}
+	u.AsaasCustomerID = customerID
 	return nil
 }
 

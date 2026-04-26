@@ -14,57 +14,50 @@ import (
 	"github.com/marcos-smeets/catraca/backend/internal/handler/dto"
 	authmw "github.com/marcos-smeets/catraca/backend/internal/handler/middleware"
 	eventuc "github.com/marcos-smeets/catraca/backend/internal/usecase/event"
-	orderuc "github.com/marcos-smeets/catraca/backend/internal/usecase/order"
 	resaleuc "github.com/marcos-smeets/catraca/backend/internal/usecase/resale"
 )
 
 type ResaleHandler struct {
-	createListing   *resaleuc.CreateResaleListingUseCase
-	cancelListing   *resaleuc.CancelResaleListingUseCase
-	listMine        *resaleuc.ListMyResaleListingsUseCase
-	listByEvent     *resaleuc.ListEventResaleListingsUseCase
-	listGlobal      *resaleuc.ListGlobalResaleListingsUseCase
-	reserveHold     *resaleuc.ReserveResaleListingUseCase
-	releaseHold     *resaleuc.ReleaseResaleListingHoldUseCase
-	createCheckout  *resaleuc.CreateResaleCheckoutUseCase
-	orgRepo         repository.OrganizationRepository
-	getEventUC      *eventuc.GetEventUseCase
-	stripeEnabled   bool
-	checkoutSuccess string
-	checkoutCancel  string
+	createListing  *resaleuc.CreateResaleListingUseCase
+	cancelListing  *resaleuc.CancelResaleListingUseCase
+	listMine       *resaleuc.ListMyResaleListingsUseCase
+	listByEvent    *resaleuc.ListEventResaleListingsUseCase
+	listGlobal     *resaleuc.ListGlobalResaleListingsUseCase
+	reserveHold    *resaleuc.ReserveResaleListingUseCase
+	releaseHold    *resaleuc.ReleaseResaleListingHoldUseCase
+	createCheckout *resaleuc.CreateResaleCheckoutUseCase
+	orgRepo        repository.OrganizationRepository
+	getEventUC     *eventuc.GetEventUseCase
+	paymentEnabled bool
 }
 
 type ResaleHandlerDeps struct {
-	CreateListing   *resaleuc.CreateResaleListingUseCase
-	CancelListing   *resaleuc.CancelResaleListingUseCase
-	ListMine        *resaleuc.ListMyResaleListingsUseCase
-	ListByEvent     *resaleuc.ListEventResaleListingsUseCase
-	ListGlobal      *resaleuc.ListGlobalResaleListingsUseCase
-	ReserveHold     *resaleuc.ReserveResaleListingUseCase
-	ReleaseHold     *resaleuc.ReleaseResaleListingHoldUseCase
-	CreateCheckout  *resaleuc.CreateResaleCheckoutUseCase
+	CreateListing    *resaleuc.CreateResaleListingUseCase
+	CancelListing    *resaleuc.CancelResaleListingUseCase
+	ListMine         *resaleuc.ListMyResaleListingsUseCase
+	ListByEvent      *resaleuc.ListEventResaleListingsUseCase
+	ListGlobal       *resaleuc.ListGlobalResaleListingsUseCase
+	ReserveHold      *resaleuc.ReserveResaleListingUseCase
+	ReleaseHold      *resaleuc.ReleaseResaleListingHoldUseCase
+	CreateCheckout   *resaleuc.CreateResaleCheckoutUseCase
 	OrganizationRepo repository.OrganizationRepository
 	GetEventUC       *eventuc.GetEventUseCase
-	StripeEnabled    bool
-	CheckoutSuccess  string
-	CheckoutCancel   string
+	PaymentEnabled   bool
 }
 
 func NewResaleHandler(d ResaleHandlerDeps) *ResaleHandler {
 	return &ResaleHandler{
-		createListing:   d.CreateListing,
-		cancelListing:   d.CancelListing,
-		listMine:        d.ListMine,
-		listByEvent:     d.ListByEvent,
-		listGlobal:      d.ListGlobal,
-		reserveHold:     d.ReserveHold,
-		releaseHold:     d.ReleaseHold,
-		createCheckout:  d.CreateCheckout,
-		orgRepo:         d.OrganizationRepo,
-		getEventUC:      d.GetEventUC,
-		stripeEnabled:   d.StripeEnabled,
-		checkoutSuccess: d.CheckoutSuccess,
-		checkoutCancel:  d.CheckoutCancel,
+		createListing:  d.CreateListing,
+		cancelListing:  d.CancelListing,
+		listMine:       d.ListMine,
+		listByEvent:    d.ListByEvent,
+		listGlobal:     d.ListGlobal,
+		reserveHold:    d.ReserveHold,
+		releaseHold:    d.ReleaseHold,
+		createCheckout: d.CreateCheckout,
+		orgRepo:        d.OrganizationRepo,
+		getEventUC:     d.GetEventUC,
+		paymentEnabled: d.PaymentEnabled,
 	}
 }
 
@@ -317,8 +310,8 @@ func (h *ResaleHandler) PostResaleListingCheckout(w http.ResponseWriter, r *http
 		writeError(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}
-	if !h.stripeEnabled {
-		writeError(w, http.StatusServiceUnavailable, "stripe is not configured")
+	if !h.paymentEnabled {
+		writeError(w, http.StatusServiceUnavailable, "payment gateway is not configured")
 		return
 	}
 	listingID, err := uuid.Parse(chi.URLParam(r, "id"))
@@ -342,12 +335,10 @@ func (h *ResaleHandler) PostResaleListingCheckout(w http.ResponseWriter, r *http
 		City: body.BuyerCity, State: body.BuyerState,
 	}
 	out, err := h.createCheckout.Execute(r.Context(), resaleuc.CreateResaleCheckoutInput{
-		BuyerUserID:    claims.UserID,
-		ListingID:      listingID,
-		HoldID:         holdID,
-		Buyer:          buyer,
-		SuccessURLBase: h.checkoutSuccess,
-		CancelURLBase:  h.checkoutCancel,
+		BuyerUserID: claims.UserID,
+		ListingID:   listingID,
+		HoldID:      holdID,
+		Buyer:       buyer,
 	})
 	if err != nil {
 		switch {
@@ -357,14 +348,15 @@ func (h *ResaleHandler) PostResaleListingCheckout(w http.ResponseWriter, r *http
 			writeError(w, http.StatusBadRequest, err.Error())
 		case errors.Is(err, resaleuc.ErrInvalidResaleHold):
 			writeError(w, http.StatusBadRequest, err.Error())
-		case errors.Is(err, orderuc.ErrStripeCheckoutDisabled):
-			writeError(w, http.StatusServiceUnavailable, "stripe is not configured")
 		default:
 			writeError(w, http.StatusBadRequest, err.Error())
 		}
 		return
 	}
-	writeJSON(w, http.StatusOK, dto.CheckoutURLResponse{URL: out.URL})
+	writeJSON(w, http.StatusOK, dto.ResaleCheckoutResponse{
+		OrderID:    out.OrderID.String(),
+		TotalCents: out.TotalCents,
+	})
 }
 
 func toResaleListingResponseFromRepoPtr(l *repository.ResaleListing) dto.ResaleListingResponse {

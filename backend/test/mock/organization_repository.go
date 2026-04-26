@@ -81,7 +81,7 @@ func (r *OrganizationRepository) Update(_ context.Context, o *entity.Organizatio
 	return nil
 }
 
-func (r *OrganizationRepository) UpdateSubscription(_ context.Context, id uuid.UUID, stripeCustomerID, stripeSubscriptionID, status string, currentPeriodEnd *time.Time) error {
+func (r *OrganizationRepository) UpdateSubscription(_ context.Context, id uuid.UUID, gatewayCustomerID, gatewaySubscriptionID, status string, currentPeriodEnd *time.Time) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	o, ok := r.orgs[id]
@@ -89,9 +89,20 @@ func (r *OrganizationRepository) UpdateSubscription(_ context.Context, id uuid.U
 		o = &entity.Organization{ID: id}
 		r.orgs[id] = o
 	}
-	o.StripeCustomerID = stripeCustomerID
-	o.StripeSubscriptionID = stripeSubscriptionID
+	o.GatewayCustomerID = gatewayCustomerID
+	o.GatewaySubscriptionID = gatewaySubscriptionID
 	o.SubscriptionStatus = status
 	o.CurrentPeriodEnd = currentPeriodEnd
 	return nil
+}
+
+func (r *OrganizationRepository) GetByGatewaySubscriptionID(_ context.Context, subscriptionID string) (*entity.Organization, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	for _, o := range r.orgs {
+		if o.GatewaySubscriptionID == subscriptionID {
+			return o, nil
+		}
+	}
+	return nil, repository.ErrNotFound
 }

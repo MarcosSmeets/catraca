@@ -28,7 +28,7 @@ export default function PrivacidadePage() {
             <p>Coletamos as seguintes informações:</p>
             <ul className="list-disc list-inside space-y-1 mt-2 text-on-surface/70">
               <li>Dados de identificação: nome, CPF, e-mail, telefone</li>
-              <li>Dados de pagamento: processados pela Stripe (não armazenamos dados do cartão)</li>
+              <li>Dados de pagamento: processados pela Asaas (não armazenamos dados do cartão)</li>
               <li>Dados de uso: eventos visualizados, compras realizadas, preferências</li>
               <li>Dados técnicos: endereço IP, tipo de navegador, cookies de sessão</li>
             </ul>
@@ -54,7 +54,7 @@ export default function PrivacidadePage() {
             </h2>
             <p>
               Compartilhamos dados pessoais somente com organizadores dos eventos para fins de
-              controle de acesso, com a Stripe para processamento de pagamentos, e com autoridades
+              controle de acesso, com a Asaas para processamento de pagamentos, e com autoridades
               competentes quando exigido por lei.
             </p>
           </section>

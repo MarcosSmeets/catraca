@@ -1,12 +1,10 @@
 // ─── Type Definitions ─────────────────────────────────────────────────────────
 // These types mirror the API response shapes and are used throughout the app.
 
-export type SportType =
-  | "FOOTBALL"
-  | "BASKETBALL"
-  | "VOLLEYBALL"
-  | "FUTSAL"
-  | "ATHLETICS";
+// SportType is a slug coming from the dynamic catalog. Older code may pass
+// the legacy uppercase values; we keep them in the union for backwards
+// compatibility, but new sports come straight from the API as lowercase slugs.
+export type SportType = string;
 
 export type EventStatus = "DRAFT" | "ON_SALE" | "SOLD_OUT" | "CANCELLED" | "EXPIRED";
 
@@ -51,6 +49,7 @@ export interface Seat {
   status: SeatStatus;
   col: number;
   rowIndex: number;
+  sectionImageUrl?: string;
 }
 
 export interface Reservation {
@@ -66,7 +65,7 @@ export interface Order {
   userId: string;
   reservationIds: string[];
   totalCents: number;
-  stripePaymentId: string;
+  gatewayPaymentId: string;
   status: OrderStatus;
   createdAt: string;
 }
@@ -140,12 +139,20 @@ export function formatShortDate(iso: string): string {
 }
 
 export function sportLabel(sport: SportType): string {
-  const labels: Record<SportType, string> = {
+  const labels: Record<string, string> = {
     FOOTBALL: "Futebol",
     BASKETBALL: "Basquete",
     VOLLEYBALL: "Vôlei",
     FUTSAL: "Futsal",
     ATHLETICS: "Atletismo",
+    futebol: "Futebol",
+    basquete: "Basquete",
+    volei: "Vôlei",
+    futsal: "Futsal",
+    tenis: "Tênis",
+    natacao: "Natação",
+    atletismo: "Atletismo",
   };
-  return labels[sport];
+  if (labels[sport]) return labels[sport];
+  return sport.charAt(0).toUpperCase() + sport.slice(1);
 }

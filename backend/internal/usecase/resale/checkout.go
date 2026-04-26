@@ -4,60 +4,48 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/marcos-smeets/catraca/backend/internal/domain/entity"
 	"github.com/marcos-smeets/catraca/backend/internal/domain/repository"
-	"github.com/marcos-smeets/catraca/backend/internal/domain/service"
-	orderuc "github.com/marcos-smeets/catraca/backend/internal/usecase/order"
 )
 
 var ErrCannotBuyOwnListing = errors.New("cannot purchase your own resale listing")
 
 var ErrInvalidResaleHold = errors.New("invalid or expired resale checkout hold")
 
+// CreateResaleCheckoutInput creates a pending resale order. Payment then runs
+// through the same /orders/{id}/payment endpoint as primary orders.
 type CreateResaleCheckoutInput struct {
-	BuyerUserID    uuid.UUID
-	ListingID      uuid.UUID
-	HoldID         uuid.UUID
-	Buyer          entity.BuyerDetails
-	SuccessURLBase string
-	CancelURLBase  string
+	BuyerUserID uuid.UUID
+	ListingID   uuid.UUID
+	HoldID      uuid.UUID
+	Buyer       entity.BuyerDetails
 }
 
 type CreateResaleCheckoutOutput struct {
-	URL string
+	OrderID    uuid.UUID
+	TotalCents int64
 }
 
 type CreateResaleCheckoutUseCase struct {
 	orders   repository.OrderRepository
 	listings repository.ResaleListingRepository
 	holds    repository.ResaleListingHoldRepository
-	gw       service.PaymentGateway
 }
 
 func NewCreateResaleCheckoutUseCase(
 	orders repository.OrderRepository,
 	listings repository.ResaleListingRepository,
 	holds repository.ResaleListingHoldRepository,
-	gw service.PaymentGateway,
 ) *CreateResaleCheckoutUseCase {
 	return &CreateResaleCheckoutUseCase{
-		orders: orders, listings: listings, holds: holds, gw: gw,
+		orders: orders, listings: listings, holds: holds,
 	}
 }
 
 func (uc *CreateResaleCheckoutUseCase) Execute(ctx context.Context, in CreateResaleCheckoutInput) (*CreateResaleCheckoutOutput, error) {
-	successURL := strings.TrimSpace(in.SuccessURLBase)
-	cancelURL := strings.TrimSpace(in.CancelURLBase)
-	if successURL == "" || cancelURL == "" {
-		return nil, fmt.Errorf("success and cancel URLs are required")
-	}
-	if !uc.gw.IsConfigured() {
-		return nil, orderuc.ErrStripeCheckoutDisabled
-	}
 	if in.HoldID == uuid.Nil {
 		return nil, ErrInvalidResaleHold
 	}
@@ -118,28 +106,5 @@ func (uc *CreateResaleCheckoutUseCase) Execute(ctx context.Context, in CreateRes
 		return nil, fmt.Errorf("create resale order: %w", err)
 	}
 
-	meta := map[string]string{
-		"order_id":   o.ID.String(),
-		"user_id":    o.UserID.String(),
-		"order_kind": string(entity.OrderKindResale),
-		"listing_id": l.ID.String(),
-	}
-	sess, err := uc.gw.CreateCheckoutSession(ctx, service.CheckoutSessionInput{
-		AmountCents:                 l.PriceCents,
-		Currency:                    "brl",
-		SuccessURL:                  successURL,
-		CancelURL:                   cancelURL,
-		PaymentMethodTypes:          []string{"card"},
-		PaymentIntentMetadata:       meta,
-		ClientReferenceID:           o.ID.String(),
-		ConnectDestinationAccountID: "",
-		ApplicationFeeCents:         0,
-		LineItemName:                "Revenda de ingresso",
-	})
-	if err != nil {
-		_ = uc.orders.UpdateStatus(ctx, o.ID, entity.OrderStatusFailed)
-		_ = uc.holds.RevertToActive(ctx, in.HoldID, in.BuyerUserID)
-		return nil, fmt.Errorf("checkout session: %w", err)
-	}
-	return &CreateResaleCheckoutOutput{URL: sess.URL}, nil
+	return &CreateResaleCheckoutOutput{OrderID: o.ID, TotalCents: l.PriceCents}, nil
 }

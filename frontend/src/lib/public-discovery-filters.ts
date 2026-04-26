@@ -2,16 +2,28 @@ import type { SportType } from "@/lib/mock-data";
 
 export type PublicSportFilterOption = { value: SportType | ""; label: string };
 
+// Static fallback used until the dynamic catalog loads. Values match the
+// lowercase slugs returned by GET /catalog/sports.
 export const PUBLIC_SPORT_FILTERS: PublicSportFilterOption[] = [
   { value: "", label: "Todos os esportes" },
-  { value: "FOOTBALL", label: "Futebol" },
-  { value: "BASKETBALL", label: "Basquete" },
-  { value: "VOLLEYBALL", label: "Vôlei" },
-  { value: "FUTSAL", label: "Futsal" },
+  { value: "futebol", label: "Futebol" },
+  { value: "basquete", label: "Basquete" },
+  { value: "volei", label: "Vôlei" },
+  { value: "futsal", label: "Futsal" },
+  { value: "tenis", label: "Tênis" },
+  { value: "natacao", label: "Natação" },
 ];
 
-/** Values used by the public event search league filter (empty = all leagues). */
-export const PUBLIC_LEAGUE_FILTERS = ["", "Série A", "Série B", "NBB", "Superliga"] as const;
+/** League filters shown in the public event search. */
+export const PUBLIC_LEAGUE_FILTERS = [
+  "",
+  "Série B",
+  "Série C",
+  "Série D",
+  "LBB",
+  "Superliga B",
+  "Liga Nacional de Futsal",
+] as const;
 
 export type PublicLeagueFilterValue = (typeof PUBLIC_LEAGUE_FILTERS)[number];
 
@@ -21,13 +33,10 @@ export const PUBLIC_LEAGUE_HIGHLIGHTS = PUBLIC_LEAGUE_FILTERS.filter(
 );
 
 /**
- * Phrase fragment for auth/marketing copy, tied to catalog league exports
- * (basketball NBB + volleyball Superliga when both are present).
+ * Phrase fragment for marketing copy. Catraca's beta highlights smaller leagues,
+ * so this builds a human-readable list ("de Série B, Série C e Liga Nacional…").
  */
 export function formatMarketingNonFootballLeaguesSpan(): string {
-  const nbb = PUBLIC_LEAGUE_HIGHLIGHTS.find((l) => l === "NBB");
-  const superliga = PUBLIC_LEAGUE_HIGHLIGHTS.find((l) => l === "Superliga");
-  if (nbb && superliga) return `do ${nbb} à ${superliga}`;
   if (PUBLIC_LEAGUE_HIGHLIGHTS.length === 0) return "";
   if (PUBLIC_LEAGUE_HIGHLIGHTS.length === 1) return `do ${PUBLIC_LEAGUE_HIGHLIGHTS[0]}`;
   const allButLast = PUBLIC_LEAGUE_HIGHLIGHTS.slice(0, -1);

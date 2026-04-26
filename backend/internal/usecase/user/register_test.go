@@ -17,7 +17,7 @@ const validCPF = "52998224725"
 func TestRegister_Success(t *testing.T) {
 	repo := mock.NewUserRepository()
 	tokenSvc := jwtinfra.NewTokenService("access-secret", "refresh-secret")
-	uc := user.NewRegisterUseCase(repo, tokenSvc, testPepper)
+	uc := user.NewRegisterUseCase(repo, tokenSvc, mock.NewUserSessionRepository(), testPepper)
 
 	output, err := uc.Execute(context.Background(), user.RegisterInput{
 		Name:     "Rafael Souza",
@@ -37,7 +37,7 @@ func TestRegister_Success(t *testing.T) {
 func TestRegister_DuplicateEmail(t *testing.T) {
 	repo := mock.NewUserRepository()
 	tokenSvc := jwtinfra.NewTokenService("access-secret", "refresh-secret")
-	uc := user.NewRegisterUseCase(repo, tokenSvc, testPepper)
+	uc := user.NewRegisterUseCase(repo, tokenSvc, mock.NewUserSessionRepository(), testPepper)
 
 	input := user.RegisterInput{
 		Name:     "Rafael Souza",
@@ -57,7 +57,7 @@ func TestRegister_DuplicateEmail(t *testing.T) {
 func TestRegister_InvalidEmail(t *testing.T) {
 	repo := mock.NewUserRepository()
 	tokenSvc := jwtinfra.NewTokenService("access-secret", "refresh-secret")
-	uc := user.NewRegisterUseCase(repo, tokenSvc, testPepper)
+	uc := user.NewRegisterUseCase(repo, tokenSvc, mock.NewUserSessionRepository(), testPepper)
 
 	_, err := uc.Execute(context.Background(), user.RegisterInput{
 		Name:     "Rafael",
@@ -72,7 +72,7 @@ func TestRegister_InvalidEmail(t *testing.T) {
 func TestRegister_InvalidCPF(t *testing.T) {
 	repo := mock.NewUserRepository()
 	tokenSvc := jwtinfra.NewTokenService("access-secret", "refresh-secret")
-	uc := user.NewRegisterUseCase(repo, tokenSvc, testPepper)
+	uc := user.NewRegisterUseCase(repo, tokenSvc, mock.NewUserSessionRepository(), testPepper)
 
 	_, err := uc.Execute(context.Background(), user.RegisterInput{
 		Name:     "Rafael",

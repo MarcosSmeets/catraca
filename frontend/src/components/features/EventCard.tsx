@@ -1,93 +1,268 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { type Event, formatCurrency, formatShortDate, sportLabel } from "@/lib/mock-data";
-import Badge from "@/components/ui/Badge";
+import { useState } from "react";
+import Icon from "@/components/ui/Icon";
+import SportBadge from "@/components/features/SportBadge";
+import { type Event, formatCurrency } from "@/lib/mock-data";
+import { SPORTS, getSportKey } from "@/lib/sports";
 
-function getEventImage(event: Event): string {
-  if (event.imageUrl) return event.imageUrl;
-  return "/placeholder-event.svg";
+const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+
+function fmtShortDate(iso: string): string {
+  const d = new Date(iso);
+  return `${String(d.getDate()).padStart(2, "0")} ${MONTHS[d.getMonth()]}`.toUpperCase();
+}
+
+function fmtTime(iso: string): string {
+  const d = new Date(iso);
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
 interface EventCardProps {
   event: Event;
   orgSlug: string;
+  compact?: boolean;
 }
 
-export default function EventCard({ event, orgSlug }: EventCardProps) {
+export default function EventCard({ event, orgSlug, compact = false }: EventCardProps) {
+  const sportKey = getSportKey(event.sport) ?? "futebol";
+  const meta = SPORTS[sportKey] ?? SPORTS.futebol;
+  const SportIcon = Icon[meta.icon];
+  const isDemo = event.vibeChips?.includes("DEMO") ?? false;
   const isSoldOut = event.status === "SOLD_OUT";
-  const [imgSrc, setImgSrc] = useState(getEventImage(event));
+  const [imgError, setImgError] = useState(false);
+  const hasImage = Boolean(event.imageUrl) && !imgError;
 
   return (
-    <Link href={`/e/${orgSlug}/events/${event.id}`} className="group block">
-      <div className="bg-surface-lowest rounded-md overflow-hidden hover:shadow-[0_12px_40px_0_rgba(26,28,28,0.06)] transition-shadow duration-200">
-        {/* Image area */}
-        <div className="relative aspect-[16/9] bg-surface-dim overflow-hidden">
-          <Image
-            src={imgSrc}
-            alt={`${event.homeTeam} vs ${event.awayTeam}`}
-            fill
-            className="object-cover group-hover:scale-105 transition-transform duration-500"
-            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-            onError={() => setImgSrc("/placeholder-event.svg")}
-          />
-          {/* Gradient overlay */}
-          <div className="absolute inset-0 bg-gradient-to-t from-primary/60 via-transparent to-transparent" />
-
-          {/* Vibe chips */}
-          {event.vibeChips && event.vibeChips.length > 0 && (
-            <div className="absolute top-3 left-3 flex flex-wrap gap-1">
-              {event.vibeChips.map((chip) => (
-                <Badge key={chip} label={chip} variant="vibe" />
-              ))}
-            </div>
+    <Link
+      href={`/e/${orgSlug}/events/${event.id}`}
+      className="group block"
+      style={{ textDecoration: "none", color: "inherit" }}
+    >
+      <div
+        style={{
+          position: "relative",
+          background: "var(--bg-2)",
+          border: "1px solid var(--line)",
+          borderRadius: "var(--r-4)",
+          overflow: "hidden",
+          transition: "transform .2s var(--ease), border-color .2s",
+        }}
+        onMouseEnter={(e) => {
+          e.currentTarget.style.transform = "translateY(-2px)";
+          e.currentTarget.style.borderColor = "var(--line-strong)";
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.transform = "";
+          e.currentTarget.style.borderColor = "var(--line)";
+        }}
+      >
+        <div
+          style={{
+            position: "relative",
+            aspectRatio: compact ? "16/9" : "4/3",
+            overflow: "hidden",
+            background: `linear-gradient(135deg, ${meta.soft} 0%, var(--bg-1) 100%)`,
+          }}
+        >
+          {hasImage ? (
+            <Image
+              src={event.imageUrl}
+              alt={`${event.homeTeam} vs ${event.awayTeam}`}
+              fill
+              className="object-cover"
+              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 320px"
+              onError={() => setImgError(true)}
+            />
+          ) : (
+            <>
+              <div
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  backgroundImage: `repeating-linear-gradient(135deg, ${meta.color}18 0 2px, transparent 2px 14px)`,
+                }}
+              />
+              <div
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  display: "grid",
+                  placeItems: "center",
+                  color: meta.color,
+                  opacity: 0.22,
+                }}
+              >
+                <SportIcon size={120} stroke={1.2} />
+              </div>
+            </>
           )}
-
-          {/* Sport badge */}
-          <div className="absolute bottom-3 left-3">
-            <Badge label={sportLabel(event.sport)} variant="status" />
+          <div
+            style={{
+              position: "absolute",
+              top: 12,
+              left: 12,
+              display: "flex",
+              gap: 6,
+              flexWrap: "wrap",
+            }}
+          >
+            {isSoldOut && <span className="badge badge-danger">Esgotado</span>}
+            {event.vibeChips?.map((chip) =>
+              chip === "DEMO" ? (
+                <span
+                  key={chip}
+                  style={{
+                    background: "oklch(0.95 0.18 95)",
+                    color: "oklch(0.25 0.1 60)",
+                    fontFamily: "var(--font-mono)",
+                    fontSize: 10,
+                    letterSpacing: "0.14em",
+                    textTransform: "uppercase",
+                    padding: "4px 8px",
+                    borderRadius: 4,
+                    fontWeight: 700,
+                    border: "1px dashed oklch(0.55 0.15 60)",
+                  }}
+                  title="Modo demo — ingresso gratuito para testes"
+                >
+                  ★ DEMO
+                </span>
+              ) : (
+                <span key={chip} className="badge badge-magenta-soft">
+                  {chip}
+                </span>
+              )
+            )}
           </div>
-
-          {/* Date overlay */}
-          <div className="absolute bottom-3 right-3">
-            <span className="text-xs text-on-primary/90 font-body font-medium">
-              {formatShortDate(event.startsAt)}
-            </span>
+          <div
+            style={{
+              position: "absolute",
+              right: 12,
+              bottom: 12,
+              background: "oklch(0 0 0 / 0.6)",
+              backdropFilter: "blur(6px)",
+              padding: "6px 10px",
+              borderRadius: 8,
+              fontFamily: "var(--font-mono)",
+              fontSize: 11,
+              color: "var(--fg-0)",
+              letterSpacing: "0.04em",
+            }}
+          >
+            {fmtShortDate(event.startsAt)} · {fmtTime(event.startsAt)}
           </div>
         </div>
 
-        {/* Content */}
-        <div className="p-4">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <p className="text-xs text-on-surface/50 font-body uppercase tracking-tight truncate">
-                {event.league} · {event.venue.city}, {event.venue.state}
-              </p>
-              <h3 className="mt-0.5 font-display font-bold text-sm text-on-surface tracking-tight leading-snug line-clamp-2">
-                {event.homeTeam}
-                <span className="text-on-surface/40 font-normal"> vs </span>
-                {event.awayTeam}
-              </h3>
-            </div>
-
-            {/* Price */}
-            <div className="shrink-0 text-right">
-              {isSoldOut ? (
-                <span className="text-xs font-display font-semibold text-error uppercase tracking-tight">
-                  Esgotado
-                </span>
-              ) : (
-                <>
-                  <p className="text-xs text-on-surface/40 font-body">A partir de</p>
-                  <p className="font-display font-bold text-sm text-on-surface tracking-tight">
-                    {formatCurrency(event.minPriceCents)}
-                  </p>
-                </>
-              )}
-            </div>
+        <div style={{ padding: "14px 16px 16px" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 10,
+              fontFamily: "var(--font-mono)",
+              fontSize: 10,
+              letterSpacing: "0.12em",
+              textTransform: "uppercase",
+              color: "var(--fg-2)",
+            }}
+          >
+            <SportBadge sport={event.sport} />
+            <span style={{ color: "var(--fg-3)" }}>·</span>
+            <span
+              style={{
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {event.league} · {event.venue.city}
+            </span>
           </div>
+          <div
+            style={{
+              fontFamily: "var(--font-display)",
+              fontSize: 22,
+              textTransform: "uppercase",
+              letterSpacing: "0.02em",
+              margin: "8px 0 6px",
+              lineHeight: 1.05,
+            }}
+          >
+            {event.homeTeam} <span style={{ color: "var(--fg-2)", fontSize: 15 }}>vs</span>{" "}
+            {event.awayTeam}
+          </div>
+          <div
+            style={{
+              fontSize: 13,
+              color: "var(--fg-1)",
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+            }}
+          >
+            <Icon.pin size={13} stroke={1.6} /> {event.venue.name}
+          </div>
+        </div>
+
+        <div
+          style={{
+            borderTop: "1px solid var(--line)",
+            padding: "12px 16px",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
+        >
+          <div
+            style={{
+              fontFamily: "var(--font-display)",
+              fontSize: 18,
+              letterSpacing: "0.02em",
+            }}
+          >
+            <span
+              style={{
+                fontSize: 10,
+                color: "var(--fg-2)",
+                fontFamily: "var(--font-sans)",
+                letterSpacing: "0.08em",
+                textTransform: "uppercase",
+                marginRight: 6,
+              }}
+            >
+              a partir de
+            </span>
+            {formatCurrency(event.minPriceCents)}
+          </div>
+          {isSoldOut ? (
+            <div
+              style={{
+                color: "var(--fg-2)",
+                fontSize: 12,
+                fontWeight: 600,
+                letterSpacing: "0.06em",
+                textTransform: "uppercase",
+              }}
+            >
+              Revenda →
+            </div>
+          ) : (
+            <div
+              style={{
+                color: "var(--brand-magenta)",
+                fontSize: 13,
+                fontWeight: 600,
+                display: "flex",
+                alignItems: "center",
+                gap: 4,
+              }}
+            >
+              Ver <Icon.chevron size={14} />
+            </div>
+          )}
         </div>
       </div>
     </Link>

@@ -1,6 +1,7 @@
 package http
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strconv"
@@ -13,16 +14,27 @@ import (
 	"github.com/marcos-smeets/catraca/backend/internal/domain/repository"
 	"github.com/marcos-smeets/catraca/backend/internal/handler/dto"
 	authmw "github.com/marcos-smeets/catraca/backend/internal/handler/middleware"
+	eventuc "github.com/marcos-smeets/catraca/backend/internal/usecase/event"
 )
 
 // AdminHandler handles venue and event management for admin/organizer users.
 type AdminHandler struct {
-	venueRepo   repository.VenueRepository
-	eventRepo   repository.EventRepository
-	seatRepo    repository.SeatRepository
-	sectionRepo repository.SectionRepository
-	orgRepo     repository.OrganizationRepository
-	userRepo    repository.UserRepository
+	venueRepo     repository.VenueRepository
+	eventRepo     repository.EventRepository
+	seatRepo      repository.SeatRepository
+	sectionRepo   repository.SectionRepository
+	orgRepo       repository.OrganizationRepository
+	userRepo      repository.UserRepository
+	sportRepo     repository.SportRepository
+	leagueRepo    repository.LeagueRepository
+	cancelEventUC CancelEventUseCase
+}
+
+// CancelEventUseCase is the narrow contract the admin handler needs from the
+// event-cancellation use case. The concrete implementation lives in
+// internal/usecase/event.
+type CancelEventUseCase interface {
+	Execute(ctx context.Context, eventID uuid.UUID) (*eventuc.CancelEventResult, error)
 }
 
 func NewAdminHandler(
@@ -32,14 +44,20 @@ func NewAdminHandler(
 	sectionRepo repository.SectionRepository,
 	orgRepo repository.OrganizationRepository,
 	userRepo repository.UserRepository,
+	sportRepo repository.SportRepository,
+	leagueRepo repository.LeagueRepository,
+	cancelEventUC CancelEventUseCase,
 ) *AdminHandler {
 	return &AdminHandler{
-		venueRepo:   venueRepo,
-		eventRepo:   eventRepo,
-		seatRepo:    seatRepo,
-		sectionRepo: sectionRepo,
-		orgRepo:     orgRepo,
-		userRepo:    userRepo,
+		venueRepo:     venueRepo,
+		eventRepo:     eventRepo,
+		seatRepo:      seatRepo,
+		sectionRepo:   sectionRepo,
+		orgRepo:       orgRepo,
+		userRepo:      userRepo,
+		sportRepo:     sportRepo,
+		leagueRepo:    leagueRepo,
+		cancelEventUC: cancelEventUC,
 	}
 }
 
@@ -358,6 +376,28 @@ func (h *AdminHandler) CreateEvent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if h.sportRepo != nil {
+		sport, err := h.sportRepo.GetBySlug(r.Context(), req.Sport)
+		if err != nil {
+			if errors.Is(err, repository.ErrNotFound) {
+				writeError(w, http.StatusBadRequest, "sport not found in catalog")
+				return
+			}
+			writeError(w, http.StatusInternalServerError, "failed to validate sport")
+			return
+		}
+		if !sport.Active {
+			writeError(w, http.StatusBadRequest, "sport is inactive")
+			return
+		}
+	}
+
+	// Omitted json serviceFeePercent unmarshals as 0 — use platform default (8%).
+	serviceFee := req.ServiceFeePercent
+	if serviceFee == 0 {
+		serviceFee = 8
+	}
+
 	event := &entity.Event{
 		ID:                uuid.New(),
 		Title:             req.Title,
@@ -369,7 +409,7 @@ func (h *AdminHandler) CreateEvent(w http.ResponseWriter, r *http.Request) {
 		HomeTeam:          req.HomeTeam,
 		AwayTeam:          req.AwayTeam,
 		ImageURL:          req.ImageURL,
-		ServiceFeePercent: req.ServiceFeePercent,
+		ServiceFeePercent: serviceFee,
 		VibeChips:         req.VibeChips,
 		CreatedAt:         time.Now(),
 		UpdatedAt:         time.Now(),
@@ -475,6 +515,50 @@ func (h *AdminHandler) PublishEvent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, toEventResponse(event))
+}
+
+type CancelEventResponse struct {
+	Event           dto.EventResponse `json:"event"`
+	RefundsEnqueued int               `json:"refundsEnqueued"`
+	TicketsAffected int               `json:"ticketsAffected"`
+}
+
+func (h *AdminHandler) CancelEvent(w http.ResponseWriter, r *http.Request) {
+	idStr := chi.URLParam(r, "id")
+	eventID, err := uuid.Parse(idStr)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid event ID")
+		return
+	}
+
+	event, err := h.eventRepo.GetByID(r.Context(), eventID)
+	if err != nil {
+		if errors.Is(err, repository.ErrNotFound) {
+			writeError(w, http.StatusNotFound, "event not found")
+			return
+		}
+		writeError(w, http.StatusInternalServerError, "failed to get event")
+		return
+	}
+	if err := h.assertEventInAdminScope(r, event); err != nil {
+		writeAdminScopeError(w, err)
+		return
+	}
+
+	if h.cancelEventUC == nil {
+		writeError(w, http.StatusServiceUnavailable, "cancellation use case not configured")
+		return
+	}
+	result, err := h.cancelEventUC.Execute(r.Context(), eventID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, CancelEventResponse{
+		Event:           toEventResponse(result.Event),
+		RefundsEnqueued: result.RefundsEnqueued,
+		TicketsAffected: result.TicketsAffected,
+	})
 }
 
 // ----- Sections -----

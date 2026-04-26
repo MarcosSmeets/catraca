@@ -1,0 +1,988 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Catraca — Próximas telas & features</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="shared/tokens.css">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  body { background: var(--bg-0); }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 64px 32px 96px; }
+  .hero { display: grid; grid-template-columns: 1.4fr 1fr; gap: 48px; align-items: end; padding-bottom: 48px; border-bottom: 1px solid var(--line); }
+  h1 { font-family: var(--font-display); font-weight: 500; font-size: clamp(64px, 8vw, 112px); line-height: 0.88; letter-spacing: 0.01em; text-transform: uppercase; margin: 12px 0 0; }
+  h1 em { font-style: normal; color: var(--brand-magenta); }
+  .sub { color: var(--fg-1); font-size: 16px; max-width: 520px; line-height: 1.55; margin: 0; }
+  .legend { display: grid; gap: 14px; font-family: var(--font-mono); font-size: 11px; color: var(--fg-1); letter-spacing: 0.06em; text-transform: uppercase; }
+  .legend .row { display: flex; gap: 10px; align-items: baseline; }
+  .legend .k { color: var(--fg-3); width: 64px; }
+  .legend .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .crumb { font-family: var(--font-mono); font-size: 11px; color: var(--fg-2); letter-spacing: 0.12em; text-transform: uppercase; display: flex; gap: 10px; }
+  .crumb a { color: var(--fg-2); }
+  .crumb a:hover { color: var(--fg-0); }
+
+  .inventory { margin-top: 56px; }
+  .inventory h2 { font-family: var(--font-display); font-size: 40px; text-transform: uppercase; letter-spacing: 0.02em; margin: 0 0 20px; font-weight: 500; }
+  .have { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .have .it { padding: 14px 16px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; }
+  .have .it .n { font-family: var(--font-mono); font-size: 10px; color: var(--fg-3); letter-spacing: 0.12em; }
+  .have .it .t { font-size: 14px; font-weight: 600; margin-top: 4px; }
+  .have .it.check { border-color: oklch(0.72 0.17 150 / 0.4); }
+  .have .it.check .n { color: var(--success); }
+
+  .section { margin-top: 72px; }
+  .section-head { display: grid; grid-template-columns: auto 1fr auto; gap: 24px; align-items: end; margin-bottom: 28px; }
+  .section-head .num { font-family: var(--font-display); font-size: 108px; line-height: 0.9; letter-spacing: 0.02em; color: var(--bg-4); margin: 0; }
+  .section-head h2 { font-family: var(--font-display); font-size: 56px; text-transform: uppercase; letter-spacing: 0.02em; font-weight: 500; margin: 0; line-height: 0.95; }
+  .section-head .desc { color: var(--fg-1); font-size: 14px; max-width: 420px; line-height: 1.55; text-align: right; }
+
+  .priority-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 22px; padding: 0 10px;
+    border-radius: 999px;
+    font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600;
+  }
+  .p-critical { background: oklch(0.66 0.21 25 / 0.14); color: oklch(0.78 0.18 25); }
+  .p-high     { background: oklch(0.78 0.16 80 / 0.14); color: var(--warn); }
+  .p-medium   { background: oklch(0.72 0.15 240 / 0.14); color: var(--info); }
+  .p-low      { background: oklch(1 0 0 / 0.05); color: var(--fg-2); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 16px;
+  }
+  .card-feat {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: var(--r-4);
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+    display: flex; flex-direction: column;
+    min-height: 100%;
+  }
+  .card-feat.span-6 { grid-column: span 6; }
+  .card-feat.span-4 { grid-column: span 4; }
+  .card-feat.span-3 { grid-column: span 3; }
+  .card-feat.span-12 { grid-column: span 12; }
+  .card-feat .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  .card-feat .idx { font-family: var(--font-mono); font-size: 10px; color: var(--fg-3); letter-spacing: 0.14em; }
+  .card-feat h3 { font-family: var(--font-display); font-size: 30px; text-transform: uppercase; letter-spacing: 0.02em; margin: 0; font-weight: 500; line-height: 1; }
+  .card-feat .lede { color: var(--fg-1); font-size: 14px; line-height: 1.55; margin: 10px 0 16px; }
+  .card-feat ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+  .card-feat li { display: flex; gap: 10px; font-size: 13px; color: var(--fg-1); line-height: 1.5; }
+  .card-feat li:before {
+    content: "";
+    width: 4px; height: 4px; margin-top: 9px;
+    border-radius: 50%;
+    background: var(--brand-magenta); flex-shrink: 0;
+  }
+  .card-feat .why { margin-top: auto; padding-top: 16px; border-top: 1px dashed var(--line); display: flex; gap: 18px; font-family: var(--font-mono); font-size: 10px; color: var(--fg-2); letter-spacing: 0.08em; text-transform: uppercase; }
+  .card-feat .why b { color: var(--fg-0); font-weight: 600; font-family: var(--font-sans); letter-spacing: 0.02em; text-transform: none; }
+
+  .sketch {
+    margin: -24px -24px 16px;
+    padding: 18px 24px 14px;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(135deg, var(--bg-3), var(--bg-1));
+    position: relative;
+    overflow: hidden;
+  }
+  .sketch.sport-fut { background: linear-gradient(135deg, var(--sport-futebol-soft), var(--bg-1)); }
+  .sketch.sport-bas { background: linear-gradient(135deg, var(--sport-basquete-soft), var(--bg-1)); }
+  .sketch.sport-vol { background: linear-gradient(135deg, var(--sport-volei-soft), var(--bg-1)); }
+  .sketch.sport-mag { background: linear-gradient(135deg, var(--brand-magenta-soft), var(--bg-1)); }
+  .sketch:before {
+    content: ""; position: absolute; inset: 0;
+    background-image: repeating-linear-gradient(135deg, oklch(1 0 0 / 0.03) 0 2px, transparent 2px 14px);
+    pointer-events: none;
+  }
+
+  /* Sketch components - device frame */
+  .phone {
+    position: relative;
+    width: 140px; height: 170px;
+    background: var(--bg-0);
+    border: 1px solid var(--line-strong);
+    border-radius: 14px;
+    overflow: hidden;
+    margin: 0 auto;
+  }
+  .phone .status { height: 8px; background: var(--bg-1); border-bottom: 1px solid var(--line); }
+  .phone .body { padding: 6px; display: grid; gap: 4px; }
+  .phone .bar { height: 6px; background: var(--bg-3); border-radius: 2px; }
+  .phone .bar.m { width: 60%; background: var(--brand-magenta); }
+  .phone .bar.g { background: var(--sport-futebol); }
+  .phone .box { height: 28px; background: var(--bg-3); border: 1px solid var(--line); border-radius: 4px; }
+
+  /* Bigger sketch area */
+  .sketch-wide { height: 220px; display: grid; place-items: center; position: relative; }
+
+  /* Feature tags */
+  .ftags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .ftag { font-family: var(--font-mono); font-size: 9px; color: var(--fg-2); background: var(--bg-3); border: 1px solid var(--line); padding: 3px 8px; border-radius: 999px; letter-spacing: 0.08em; text-transform: uppercase; }
+
+  .manifest {
+    margin-top: 96px;
+    padding: 40px;
+    background: linear-gradient(135deg, var(--brand-magenta-soft), var(--bg-1));
+    border: 1px solid var(--brand-magenta-border);
+    border-radius: var(--r-5);
+  }
+  .manifest h2 { font-family: var(--font-display); font-size: 44px; text-transform: uppercase; letter-spacing: 0.02em; font-weight: 500; margin: 0 0 16px; }
+  .manifest p { color: var(--fg-1); font-size: 15px; line-height: 1.6; max-width: 640px; margin: 0 0 24px; }
+  .manifest .count-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .manifest .count { padding: 18px 20px; background: oklch(0 0 0 / 0.25); border-radius: 12px; border: 1px solid var(--line); }
+  .manifest .count .n { font-family: var(--font-display); font-size: 48px; line-height: 1; letter-spacing: 0.02em; }
+  .manifest .count .l { font-family: var(--font-mono); font-size: 10px; color: var(--fg-2); letter-spacing: 0.12em; text-transform: uppercase; margin-top: 6px; }
+
+  .returnlink { margin-top: 48px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-2); display: flex; gap: 20px; }
+  .returnlink a { color: var(--fg-2); }
+  .returnlink a:hover { color: var(--brand-magenta); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="crumb">
+    <a href="index.html">← Hub</a>
+    <span>·</span>
+    <a href="design-system.html">Design System</a>
+    <span>·</span>
+    <a href="prototype.html">Protótipo atual</a>
+    <span>·</span>
+    <span style="color:var(--fg-0)">Roadmap</span>
+  </div>
+
+  <div class="hero" style="margin-top: 40px;">
+    <div>
+      <div class="t-eyebrow" style="color: var(--brand-magenta);">Produto · v1 → v2</div>
+      <h1>O que <em>falta</em><br>pro Catraca ser<br>um produto real.</h1>
+      <p class="sub" style="margin-top: 28px;">
+        O protótipo atual cobre o essencial do ticketing — descoberta, compra, ingresso digital, revenda.
+        Abaixo, as telas e funcionalidades que faltam para transformar o Catraca de um marketplace
+        em uma <b style="color:var(--fg-0)">plataforma completa de experiência do torcedor</b>:
+        pré-jogo, dia-do-jogo, pós-jogo, organizador, operação.
+      </p>
+    </div>
+    <div class="legend">
+      <div class="row"><span class="k">Legenda</span></div>
+      <div class="row"><span class="dot" style="background:oklch(0.66 0.21 25)"></span><span>Crítico — bloqueia receita ou confiança</span></div>
+      <div class="row"><span class="dot" style="background:oklch(0.78 0.16 80)"></span><span>Alto — diferencial competitivo</span></div>
+      <div class="row"><span class="dot" style="background:oklch(0.72 0.15 240)"></span><span>Médio — melhora retenção</span></div>
+      <div class="row"><span class="dot" style="background:oklch(0.58 0.008 300)"></span><span>Baixo — nice-to-have</span></div>
+    </div>
+  </div>
+
+  <!-- INVENTORY -->
+  <section class="inventory">
+    <div class="t-eyebrow">Ponto de partida</div>
+    <h2>O que já temos</h2>
+    <div class="have">
+      <div class="it check"><div class="n">01 · Home</div><div class="t">Hero + filtros + em alta</div></div>
+      <div class="it check"><div class="n">02 · Explorar</div><div class="t">Busca, filtros, resultados</div></div>
+      <div class="it check"><div class="n">03 · Evento</div><div class="t">Detalhe + mapa + assentos</div></div>
+      <div class="it check"><div class="n">04 · Carrinho</div><div class="t">Timer + resumo</div></div>
+      <div class="it check"><div class="n">05 · Checkout</div><div class="t">Pagamento + revisão</div></div>
+      <div class="it check"><div class="n">06 · Ingressos</div><div class="t">Próximos + histórico</div></div>
+      <div class="it check"><div class="n">07 · QR Ticket</div><div class="t">Ingresso digital</div></div>
+      <div class="it check"><div class="n">08 · Revenda</div><div class="t">Marketplace P2P</div></div>
+      <div class="it check"><div class="n">09 · Login</div><div class="t">Entrada/cadastro</div></div>
+    </div>
+  </section>
+
+  <!-- SECTION 1: CRITICAL -->
+  <section class="section">
+    <div class="section-head">
+      <div class="num">01</div>
+      <h2>Bloqueios críticos</h2>
+      <div class="desc">Sem isso, o produto não fecha o ciclo. Afeta receita direta, confiança do usuário ou operação.</div>
+    </div>
+
+    <div class="grid">
+      <!-- Sign up / criar conta -->
+      <div class="card-feat span-6">
+        <div class="sketch sport-mag">
+          <div class="phone" style="width: 240px; height: 120px;">
+            <div class="status"></div>
+            <div class="body" style="padding: 10px; gap: 6px;">
+              <div class="bar" style="width: 40%; height: 8px; background: var(--brand-magenta);"></div>
+              <div class="bar" style="width: 70%; height: 5px;"></div>
+              <div class="box" style="height: 18px;"></div>
+              <div class="box" style="height: 18px;"></div>
+              <div class="box" style="height: 18px;"></div>
+              <div class="box" style="height: 22px; background: var(--brand-magenta); border-color: transparent;"></div>
+            </div>
+          </div>
+        </div>
+        <div class="head">
+          <div>
+            <div class="idx">01.01 · Onboarding</div>
+            <h3>Criar conta + verificar</h3>
+          </div>
+          <span class="priority-pill p-critical">Crítico</span>
+        </div>
+        <div class="ftags">
+          <span class="ftag">Cadastro</span><span class="ftag">CPF/Email</span><span class="ftag">SMS OTP</span><span class="ftag">LGPD</span>
+        </div>
+        <p class="lede">Hoje temos só login. Falta o fluxo completo de cadastro com verificação — essencial para meia-entrada, revenda e prevenção de fraude.</p>
+        <ul>
+          <li>Cadastro com CPF (para meia-entrada)</li>
+          <li>Verificação por SMS/email OTP</li>
+          <li>Termos + política de privacidade + LGPD</li>
+          <li>Onboarding: time do coração, esportes favoritos, cidade</li>
+          <li>Convite via link (indicação)</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> % conversão cadastro</span><span><b>Impacto:</b> receita, compliance</span></div>
+      </div>
+
+      <!-- Perfil / conta -->
+      <div class="card-feat span-6">
+        <div class="sketch">
+          <div class="phone" style="width: 240px; height: 120px;">
+            <div class="status"></div>
+            <div class="body" style="padding: 10px; gap: 5px; grid-template-columns: 32px 1fr; display: grid;">
+              <div style="width: 32px; height: 32px; border-radius: 50%; background: var(--brand-magenta);"></div>
+              <div style="display: grid; gap: 4px;">
+                <div class="bar" style="width: 70%; height: 6px;"></div>
+                <div class="bar" style="width: 50%; height: 4px;"></div>
+              </div>
+              <div style="grid-column: span 2; display: grid; gap: 4px;">
+                <div class="box" style="height: 14px;"></div>
+                <div class="box" style="height: 14px;"></div>
+                <div class="box" style="height: 14px;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="head">
+          <div>
+            <div class="idx">01.02 · Conta</div>
+            <h3>Perfil & configurações</h3>
+          </div>
+          <span class="priority-pill p-critical">Crítico</span>
+        </div>
+        <div class="ftags">
+          <span class="ftag">Dados pessoais</span><span class="ftag">Dependentes</span><span class="ftag">Notificações</span><span class="ftag">Segurança</span>
+        </div>
+        <p class="lede">Não existe tela onde o usuário altere seus dados, gerencie pagamentos, endereços e dependentes (para meia-entrada).</p>
+        <ul>
+          <li>Dados pessoais, CPF, documento, foto</li>
+          <li>Cartões salvos + endereços de cobrança</li>
+          <li>Dependentes (filhos, idosos) com documento</li>
+          <li>Preferências de notificação (email / push / SMS)</li>
+          <li>Trocar senha, 2FA, sessões ativas, sair de tudo</li>
+          <li>Central de privacidade (LGPD: exportar / excluir conta)</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> compras por usuário</span><span><b>Impacto:</b> confiança, retenção</span></div>
+      </div>
+
+      <!-- Confirmação de compra -->
+      <div class="card-feat span-4">
+        <div class="sketch" style="display: grid; place-items: center; height: 160px;">
+          <div style="width: 80px; height: 80px; border-radius: 50%; background: oklch(0.72 0.17 150 / 0.2); display: grid; place-items: center; border: 2px solid var(--success);">
+            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4 10-10"/></svg>
+          </div>
+        </div>
+        <div class="head">
+          <div>
+            <div class="idx">01.03 · Pós-compra</div>
+            <h3>Confirmação</h3>
+          </div>
+          <span class="priority-pill p-critical">Crítico</span>
+        </div>
+        <p class="lede">Depois de pagar, usuário cai direto em "Meus ingressos". Falta uma tela de celebração + instruções claras.</p>
+        <ul>
+          <li>"Pedido confirmado" com animação</li>
+          <li>Resumo + número do pedido</li>
+          <li>CTA: adicionar ao Google/Apple Wallet</li>
+          <li>Adicionar à agenda (ics)</li>
+          <li>Compartilhar "eu vou!" nas redes</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> NPS pós-compra</span></div>
+      </div>
+
+      <!-- Pagamento Pix -->
+      <div class="card-feat span-4">
+        <div class="sketch sport-mag" style="height: 160px; display: grid; place-items: center;">
+          <div style="width: 100px; height: 100px; background: white; border-radius: 8px; padding: 8px; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); gap: 1px;">
+            <div style="grid-column: span 3; grid-row: span 3; background: black;"></div>
+            <div style="grid-column: 6/span 3; grid-row: span 3; background: black;"></div>
+            <div style="grid-column: span 3; grid-row: 6/span 3; background: black;"></div>
+            <div style="grid-column: 5; grid-row: 5; background: black;"></div>
+            <div style="grid-column: 6; grid-row: 4; background: black;"></div>
+            <div style="grid-column: 4; grid-row: 6; background: black;"></div>
+          </div>
+        </div>
+        <div class="head">
+          <div>
+            <div class="idx">01.04 · Pagamento</div>
+            <h3>Pix com QR + copia-cola</h3>
+          </div>
+          <span class="priority-pill p-critical">Crítico</span>
+        </div>
+        <p class="lede">O checkout menciona Pix, mas não tem UI. Tela dedicada com QR, código copia-cola, countdown de 5 minutos e polling de status.</p>
+        <ul>
+          <li>QR Pix grande + botão "copiar código"</li>
+          <li>Timer de 5 min para expiração</li>
+          <li>Status ao vivo: aguardando → pago</li>
+          <li>Fallback: abrir no app do banco (deeplink)</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> taxa Pix vs cartão</span></div>
+      </div>
+
+      <!-- Ingresso expired / reembolso -->
+      <div class="card-feat span-4">
+        <div class="sketch" style="height: 160px; display: grid; place-items: center;">
+          <svg width="120" height="70" viewBox="0 0 120 70">
+            <rect x="4" y="10" width="112" height="50" rx="8" fill="var(--bg-3)" stroke="var(--line-strong)"/>
+            <line x1="4" y1="35" x2="116" y2="35" stroke="var(--danger)" stroke-width="3" stroke-dasharray="4 4"/>
+            <text x="60" y="26" text-anchor="middle" font-family="var(--font-mono)" font-size="8" fill="var(--danger)" letter-spacing="1">CANCELADO</text>
+            <text x="60" y="50" text-anchor="middle" font-family="var(--font-mono)" font-size="7" fill="var(--fg-2)">REEMBOLSADO</text>
+          </svg>
+        </div>
+        <div class="head">
+          <div>
+            <div class="idx">01.05 · Suporte</div>
+            <h3>Reembolso & cancelamento</h3>
+          </div>
+          <span class="priority-pill p-critical">Crítico</span>
+        </div>
+        <p class="lede">Jogo adiado, cancelado, problema no QR. Precisa de fluxo claro de reembolso, status e histórico financeiro.</p>
+        <ul>
+          <li>Solicitar reembolso (motivo + evidência)</li>
+          <li>Tracking: solicitado → analisando → aprovado → estornado</li>
+          <li>Extrato financeiro por usuário</li>
+          <li>Nota fiscal / comprovante de pagamento</li>
+          <li>Reembolso automático quando evento cancelado</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> tempo médio de reembolso</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: HIGH - DIA DO JOGO -->
+  <section class="section">
+    <div class="section-head">
+      <div class="num">02</div>
+      <h2>Dia do jogo</h2>
+      <div class="desc">O momento em que o torcedor mais usa o app. É aqui que a experiência vira marca.</div>
+    </div>
+
+    <div class="grid">
+      <!-- Game day mode -->
+      <div class="card-feat span-6">
+        <div class="sketch sport-fut" style="height: 200px; display: grid; place-items: center;">
+          <div class="phone" style="width: 160px; height: 180px; background: var(--sport-futebol-soft);">
+            <div class="status"></div>
+            <div style="padding: 12px; display: grid; gap: 8px; text-align: center;">
+              <div style="font-family: var(--font-mono); font-size: 8px; color: var(--sport-futebol); letter-spacing: 2px;">DIA DO JOGO</div>
+              <div style="font-family: var(--font-display); font-size: 22px; color: var(--fg-0); line-height: 1;">FLA × FLU</div>
+              <div style="font-family: var(--font-display); font-size: 32px; color: var(--sport-futebol); letter-spacing: 2px; line-height: 1;">02:34</div>
+              <div style="font-family: var(--font-mono); font-size: 8px; color: var(--fg-2);">ATÉ O APITO</div>
+              <div style="height: 40px; background: white; border-radius: 6px; margin-top: 4px;"></div>
+            </div>
+          </div>
+        </div>
+        <div class="head">
+          <div>
+            <div class="idx">02.01 · Match day</div>
+            <h3>Modo dia-do-jogo</h3>
+          </div>
+          <span class="priority-pill p-high">Alto</span>
+        </div>
+        <div class="ftags">
+          <span class="ftag">Contagem regressiva</span><span class="ftag">QR rápido</span><span class="ftag">Como chegar</span><span class="ftag">Portões</span>
+        </div>
+        <p class="lede">24h antes do jogo, o app vira um assistente: contagem regressiva, rota até a arena, setor + portão recomendado, clima, horário dos portões, QR na primeira tela.</p>
+        <ul>
+          <li>Contagem regressiva grande no home</li>
+          <li>Bandeira "apresente na catraca" com QR de acesso rápido</li>
+          <li>Rota até a arena (Waze / Google Maps deeplink)</li>
+          <li>Portão recomendado por setor + mapa da arena</li>
+          <li>Clima + status da partida (atrasada, em andamento)</li>
+          <li>Vagas de estacionamento / transporte público</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> tempo de entrada na catraca</span><span><b>Impacto:</b> satisfação</span></div>
+      </div>
+
+      <!-- Transfer & guests -->
+      <div class="card-feat span-6">
+        <div class="sketch" style="height: 200px; display: grid; place-items: center;">
+          <svg width="240" height="120" viewBox="0 0 240 120">
+            <g>
+              <rect x="20" y="30" width="80" height="60" rx="6" fill="var(--bg-3)" stroke="var(--line-strong)"/>
+              <circle cx="60" cy="55" r="10" fill="var(--brand-magenta)"/>
+              <rect x="40" y="72" width="40" height="4" rx="2" fill="var(--fg-2)"/>
+            </g>
+            <path d="M 105 60 L 135 60" stroke="var(--brand-magenta)" stroke-width="2" fill="none"/>
+            <path d="M 130 55 L 138 60 L 130 65" stroke="var(--brand-magenta)" stroke-width="2" fill="none"/>
+            <g>
+              <rect x="140" y="30" width="80" height="60" rx="6" fill="var(--bg-3)" stroke="var(--line-strong)"/>
+              <circle cx="180" cy="55" r="10" fill="var(--sport-futebol)"/>
+              <rect x="160" y="72" width="40" height="4" rx="2" fill="var(--fg-2)"/>
+            </g>
+          </svg>
+        </div>
+        <div class="head">
+          <div>
+            <div class="idx">02.02 · Transfer</div>
+            <h3>Transferir ingresso</h3>
+          </div>
+          <span class="priority-pill p-high">Alto</span>
+        </div>
+        <div class="ftags">
+          <span class="ftag">Enviar</span><span class="ftag">Grupos</span><span class="ftag">QR re-emitido</span>
+        </div>
+        <p class="lede">Comprou 4 ingressos, quer mandar um pra cada amigo. Hoje só existe revenda paga — falta transferência gratuita.</p>
+        <ul>
+          <li>Enviar ingresso via link, SMS, WhatsApp ou contato</li>
+          <li>Convidado aceita pelo app / cria conta se precisar</li>
+          <li>QR antigo invalidado, novo emitido no nome do convidado</li>
+          <li>Grupo de amigos: comprar em bloco, split de pagamento</li>
+          <li>Histórico de "enviados" e "recebidos"</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> ingressos transferidos/mês</span><span><b>Impacto:</b> viralidade</span></div>
+      </div>
+
+      <!-- Estacionamento + alimentação -->
+      <div class="card-feat span-6">
+        <div class="sketch sport-bas" style="height: 170px;">
+          <div style="display: flex; gap: 8px; justify-content: center; margin-top: 14px;">
+            <div style="width: 80px; padding: 10px 8px; background: var(--bg-2); border-radius: 8px; border: 1px solid var(--line); text-align: center;">
+              <div style="font-family: var(--font-display); font-size: 18px; color: var(--sport-basquete);">P</div>
+              <div style="font-family: var(--font-mono); font-size: 7px; color: var(--fg-2); margin-top: 4px; letter-spacing: 1px;">ESTACIONAR</div>
+            </div>
+            <div style="width: 80px; padding: 10px 8px; background: var(--bg-2); border-radius: 8px; border: 1px solid var(--line); text-align: center;">
+              <div style="font-family: var(--font-display); font-size: 18px; color: var(--sport-basquete);">🍔</div>
+              <div style="font-family: var(--font-mono); font-size: 7px; color: var(--fg-2); margin-top: 4px; letter-spacing: 1px;">CATRACA EATS</div>
+            </div>
+            <div style="width: 80px; padding: 10px 8px; background: var(--bg-2); border-radius: 8px; border: 1px solid var(--line); text-align: center;">
+              <div style="font-family: var(--font-display); font-size: 18px; color: var(--sport-basquete);">👕</div>
+              <div style="font-family: var(--font-mono); font-size: 7px; color: var(--fg-2); margin-top: 4px; letter-spacing: 1px;">LOJA</div>
+            </div>
+          </div>
+        </div>
+        <div class="head">
+          <div>
+            <div class="idx">02.03 · Add-ons</div>
+            <h3>Serviços na arena</h3>
+          </div>
+          <span class="priority-pill p-high">Alto</span>
+        </div>
+        <div class="ftags">
+          <span class="ftag">Estacionamento</span><span class="ftag">F&B</span><span class="ftag">Merchandise</span>
+        </div>
+        <p class="lede">Venda casada: reservar vaga, pedir lanche pro setor, comprar camisa do clube. Ticket médio sobe muito quando existe add-on.</p>
+        <ul>
+          <li>Estacionamento (vaga por setor, mapa)</li>
+          <li>F&B in-seat: pedido chega no assento, pagamento pelo app</li>
+          <li>Loja oficial do clube integrada</li>
+          <li>Upgrade de experiência (camarote, meet & greet)</li>
+          <li>Programa de pontos: acumula em todas as compras</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> ticket médio</span><span><b>Impacto:</b> receita +30-50%</span></div>
+      </div>
+
+      <!-- Wallet pass -->
+      <div class="card-feat span-6">
+        <div class="sketch" style="height: 170px; display: grid; place-items: center;">
+          <div style="width: 200px; height: 120px; background: linear-gradient(135deg, oklch(0.2 0 0), oklch(0.1 0 0)); border-radius: 14px; padding: 14px; color: white; position: relative; box-shadow: 0 8px 24px oklch(0 0 0 / 0.5);">
+            <div style="font-family: var(--font-mono); font-size: 8px; letter-spacing: 2px; color: oklch(1 0 0 / 0.7);">CATRACA · INGRESSO</div>
+            <div style="font-family: var(--font-display); font-size: 16px; margin-top: 6px; letter-spacing: 1px;">FLA × FLU</div>
+            <div style="font-size: 10px; color: oklch(1 0 0 / 0.6); margin-top: 2px;">Maracanã · Sáb 18:30</div>
+            <div style="display: flex; align-items: flex-end; justify-content: space-between; margin-top: 14px;">
+              <div><div style="font-size: 8px; color: oklch(1 0 0 / 0.5); letter-spacing: 1px;">SETOR</div><div style="font-family: var(--font-display); font-size: 14px;">LESTE</div></div>
+              <div style="width: 40px; height: 40px; background: white; border-radius: 4px;"></div>
+            </div>
+          </div>
+        </div>
+        <div class="head">
+          <div>
+            <div class="idx">02.04 · Wallet</div>
+            <h3>Apple / Google Wallet</h3>
+          </div>
+          <span class="priority-pill p-high">Alto</span>
+        </div>
+        <p class="lede">No dia do jogo, o torcedor não quer abrir o app do Catraca — quer abrir a wallet e ter o ingresso ali. Integração com .pkpass e Google Wallet.</p>
+        <ul>
+          <li>Botão "Add to Apple Wallet" / "Google Wallet"</li>
+          <li>Push automático quando estiver perto da arena</li>
+          <li>Pass atualiza ao vivo (portão, status, mudanças)</li>
+          <li>Funciona offline</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> % ingressos na wallet</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3: HIGH - ENGAJAMENTO -->
+  <section class="section">
+    <div class="section-head">
+      <div class="num">03</div>
+      <h2>Engajamento & fidelidade</h2>
+      <div class="desc">Transformar comprador ocasional em torcedor recorrente. Produtos recorrentes geram LTV.</div>
+    </div>
+
+    <div class="grid">
+      <!-- Temporada / season pass -->
+      <div class="card-feat span-6">
+        <div class="sketch sport-fut" style="height: 170px;">
+          <div style="display: flex; gap: 6px; justify-content: center; margin-top: 16px; flex-wrap: wrap;">
+            <div style="padding: 8px 10px; background: var(--bg-2); border-radius: 8px; border: 1px solid var(--sport-futebol);"><div style="font-family: var(--font-mono); font-size: 9px; color: var(--fg-2); letter-spacing: 1px;">JOGO 1</div><div style="font-family: var(--font-display); font-size: 14px; margin-top: 2px;">FLA</div></div>
+            <div style="padding: 8px 10px; background: var(--bg-2); border-radius: 8px; border: 1px solid var(--sport-futebol);"><div style="font-family: var(--font-mono); font-size: 9px; color: var(--fg-2); letter-spacing: 1px;">JOGO 2</div><div style="font-family: var(--font-display); font-size: 14px; margin-top: 2px;">PAL</div></div>
+            <div style="padding: 8px 10px; background: var(--bg-2); border-radius: 8px; border: 1px solid var(--sport-futebol);"><div style="font-family: var(--font-mono); font-size: 9px; color: var(--fg-2); letter-spacing: 1px;">JOGO 3</div><div style="font-family: var(--font-display); font-size: 14px; margin-top: 2px;">COR</div></div>
+            <div style="padding: 8px 10px; background: var(--brand-magenta); border-radius: 8px; color: white;"><div style="font-family: var(--font-mono); font-size: 9px; letter-spacing: 1px;">+19 JOGOS</div><div style="font-family: var(--font-display); font-size: 14px; margin-top: 2px;">ANUAL</div></div>
+          </div>
+        </div>
+        <div class="head">
+          <div>
+            <div class="idx">03.01 · Temporada</div>
+            <h3>Pacote de jogos / season ticket</h3>
+          </div>
+          <span class="priority-pill p-high">Alto</span>
+        </div>
+        <div class="ftags">
+          <span class="ftag">Assinatura</span><span class="ftag">Cadeira cativa</span><span class="ftag">Fidelidade</span>
+        </div>
+        <p class="lede">Hoje vendemos jogo-a-jogo. Falta o modelo mais rentável: pacote da temporada, cadeira cativa, fidelidade do clube integrada.</p>
+        <ul>
+          <li>Pacote temporada (todos os jogos em casa)</li>
+          <li>Mini-pacote (top 5 clássicos, Libertadores…)</li>
+          <li>Cadeira cativa anual com renovação automática</li>
+          <li>Integração com programas de sócio-torcedor existentes</li>
+          <li>Descontos por volume + parcelamento em 10x</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> receita recorrente</span><span><b>Impacto:</b> LTV 5-10×</span></div>
+      </div>
+
+      <!-- Notificações + wishlist -->
+      <div class="card-feat span-6">
+        <div class="sketch" style="height: 170px;">
+          <div style="display: grid; gap: 6px; max-width: 240px; margin: 14px auto;">
+            <div style="padding: 10px 12px; background: var(--bg-2); border-left: 3px solid var(--brand-magenta); border-radius: 6px; display: flex; gap: 10px; align-items: center;">
+              <div style="width: 28px; height: 28px; border-radius: 6px; background: var(--brand-magenta);"></div>
+              <div style="flex: 1;"><div style="font-size: 10px; font-weight: 600;">Ingressos para Fla×Flu liberados</div><div style="font-size: 8px; color: var(--fg-2); margin-top: 2px;">há 5 min · Toque para comprar</div></div>
+            </div>
+            <div style="padding: 10px 12px; background: var(--bg-2); border-left: 3px solid var(--sport-futebol); border-radius: 6px; display: flex; gap: 10px; align-items: center;">
+              <div style="width: 28px; height: 28px; border-radius: 6px; background: var(--sport-futebol);"></div>
+              <div style="flex: 1;"><div style="font-size: 10px; font-weight: 600;">Preço baixou: Leste R$ 120</div><div style="font-size: 8px; color: var(--fg-2); margin-top: 2px;">há 1h · Revenda</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="head">
+          <div>
+            <div class="idx">03.02 · Alerta</div>
+            <h3>Favoritos & alertas de preço</h3>
+          </div>
+          <span class="priority-pill p-high">Alto</span>
+        </div>
+        <div class="ftags">
+          <span class="ftag">Wishlist</span><span class="ftag">Alertas</span><span class="ftag">Push</span>
+        </div>
+        <p class="lede">Botão "lembrar-me" no hero já existe, mas não tem lógica. Sistema de wishlist + alertas de preço + ingressos disponíveis.</p>
+        <ul>
+          <li>Favoritar evento, time, arena</li>
+          <li>Alerta: "abriu a venda para…"</li>
+          <li>Alerta de revenda abaixo de preço-alvo</li>
+          <li>Digest semanal: jogos do seu time + ligas favoritas</li>
+          <li>Inbox de notificações dentro do app</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> DAU, conversão push</span></div>
+      </div>
+
+      <!-- Perfil do torcedor -->
+      <div class="card-feat span-4">
+        <div class="sketch sport-mag" style="height: 170px; display: grid; place-items: center;">
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; max-width: 220px;">
+            <div style="padding: 10px 8px; background: oklch(0 0 0 / 0.35); border-radius: 6px; text-align: center;"><div style="font-family: var(--font-display); font-size: 22px; color: var(--brand-magenta);">47</div><div style="font-family: var(--font-mono); font-size: 7px; color: var(--fg-2); letter-spacing: 1px;">JOGOS</div></div>
+            <div style="padding: 10px 8px; background: oklch(0 0 0 / 0.35); border-radius: 6px; text-align: center;"><div style="font-family: var(--font-display); font-size: 22px; color: var(--brand-magenta);">12</div><div style="font-family: var(--font-mono); font-size: 7px; color: var(--fg-2); letter-spacing: 1px;">ARENAS</div></div>
+            <div style="padding: 10px 8px; background: oklch(0 0 0 / 0.35); border-radius: 6px; text-align: center;"><div style="font-family: var(--font-display); font-size: 22px; color: var(--brand-magenta);">4</div><div style="font-family: var(--font-mono); font-size: 7px; color: var(--fg-2); letter-spacing: 1px;">ESPORTES</div></div>
+          </div>
+        </div>
+        <div class="head">
+          <div>
+            <div class="idx">03.03 · Perfil</div>
+            <h3>Passaporte do torcedor</h3>
+          </div>
+          <span class="priority-pill p-medium">Médio</span>
+        </div>
+        <p class="lede">Gamification leve. Todo jogo assistido vira entrada num passaporte. Acumula conquistas, badges por arenas, por clássicos.</p>
+        <ul>
+          <li>Mural de jogos + arenas visitadas</li>
+          <li>Badges (5 clássicos, 10 arenas, maratona)</li>
+          <li>Resumo anual "Catraca Wrapped"</li>
+          <li>Comparar com amigos</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> compartilhamentos</span></div>
+      </div>
+
+      <!-- Calendar -->
+      <div class="card-feat span-4">
+        <div class="sketch" style="height: 170px;">
+          <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; max-width: 240px; margin: 14px auto;">
+            <div style="height: 20px;"></div><div style="height: 20px;"></div>
+            <div style="height: 20px; background: var(--sport-futebol-soft); border-radius: 3px; display: grid; place-items: center; font-size: 8px; color: var(--sport-futebol); font-family: var(--font-mono);">FLA</div>
+            <div style="height: 20px;"></div>
+            <div style="height: 20px; background: var(--sport-basquete-soft); border-radius: 3px; display: grid; place-items: center; font-size: 8px; color: var(--sport-basquete); font-family: var(--font-mono);">NBB</div>
+            <div style="height: 20px;"></div><div style="height: 20px;"></div>
+            <div style="height: 20px;"></div>
+            <div style="height: 20px; background: var(--sport-volei-soft); border-radius: 3px; display: grid; place-items: center; font-size: 8px; color: var(--sport-volei); font-family: var(--font-mono);">VOL</div>
+            <div style="height: 20px;"></div><div style="height: 20px;"></div><div style="height: 20px;"></div>
+            <div style="height: 20px; background: var(--brand-magenta); border-radius: 3px;"></div>
+            <div style="height: 20px;"></div>
+            <div style="height: 20px;"></div><div style="height: 20px;"></div>
+            <div style="height: 20px; background: var(--sport-futebol-soft); border-radius: 3px;"></div>
+            <div style="height: 20px;"></div><div style="height: 20px;"></div><div style="height: 20px;"></div><div style="height: 20px;"></div>
+          </div>
+        </div>
+        <div class="head">
+          <div>
+            <div class="idx">03.04 · Agenda</div>
+            <h3>Calendário do torcedor</h3>
+          </div>
+          <span class="priority-pill p-medium">Médio</span>
+        </div>
+        <p class="lede">Uma view de calendário dos seus times + jogos na sua cidade + jogos na sua arena favorita. Sync com Google Calendar.</p>
+        <ul>
+          <li>Calendário com todos os seus interesses</li>
+          <li>Sync ical / Google Calendar</li>
+          <li>Alerta: "seu time tem jogo essa semana"</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> retorno ao app</span></div>
+      </div>
+
+      <!-- Refer & earn -->
+      <div class="card-feat span-4">
+        <div class="sketch" style="height: 170px; display: grid; place-items: center;">
+          <div style="text-align: center;">
+            <div style="font-family: var(--font-mono); font-size: 9px; color: var(--fg-2); letter-spacing: 2px;">INDIQUE & GANHE</div>
+            <div style="font-family: var(--font-display); font-size: 48px; color: var(--brand-magenta); margin-top: 6px; letter-spacing: 1px; line-height: 1;">R$ 25</div>
+            <div style="font-family: var(--font-mono); font-size: 8px; color: var(--fg-2); margin-top: 8px;">POR AMIGO QUE COMPRAR</div>
+          </div>
+        </div>
+        <div class="head">
+          <div>
+            <div class="idx">03.05 · Growth</div>
+            <h3>Indique & ganhe</h3>
+          </div>
+          <span class="priority-pill p-medium">Médio</span>
+        </div>
+        <p class="lede">Programa de indicação: crédito pra você e pro amigo. CAC orgânico, viralidade pré-estabelecida nos grupos de WhatsApp do time.</p>
+        <ul>
+          <li>Link/código único por usuário</li>
+          <li>Dashboard de indicados e créditos</li>
+          <li>Crédito aplicado no checkout</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> CAC orgânico</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 4: ORGANIZER -->
+  <section class="section">
+    <div class="section-head">
+      <div class="num">04</div>
+      <h2>Lado B: clubes & organizadores</h2>
+      <div class="desc">Ticketing é um produto de 2 lados. Hoje só tem o lado do torcedor. Sem o painel do organizador, não existe negócio.</div>
+    </div>
+
+    <div class="grid">
+      <!-- Dashboard organizer -->
+      <div class="card-feat span-6">
+        <div class="sketch" style="height: 200px; display: grid; place-items: center;">
+          <svg width="260" height="140" viewBox="0 0 260 140">
+            <rect x="0" y="0" width="260" height="140" rx="8" fill="var(--bg-1)" stroke="var(--line)"/>
+            <rect x="12" y="12" width="60" height="36" rx="4" fill="var(--bg-3)"/>
+            <text x="18" y="26" font-family="var(--font-mono)" font-size="7" fill="var(--fg-2)" letter-spacing="1">VENDAS HOJE</text>
+            <text x="18" y="42" font-family="var(--font-display)" font-size="16" fill="var(--fg-0)">R$ 48.2k</text>
+            <rect x="80" y="12" width="60" height="36" rx="4" fill="var(--bg-3)"/>
+            <text x="86" y="26" font-family="var(--font-mono)" font-size="7" fill="var(--fg-2)" letter-spacing="1">INGRESSOS</text>
+            <text x="86" y="42" font-family="var(--font-display)" font-size="16" fill="var(--fg-0)">1.204</text>
+            <rect x="148" y="12" width="60" height="36" rx="4" fill="var(--bg-3)"/>
+            <text x="154" y="26" font-family="var(--font-mono)" font-size="7" fill="var(--fg-2)" letter-spacing="1">OCUPAÇÃO</text>
+            <text x="154" y="42" font-family="var(--font-display)" font-size="16" fill="var(--brand-magenta)">87%</text>
+            <polyline points="12,110 40,95 70,100 100,80 130,85 160,70 190,60 220,65 248,50" fill="none" stroke="var(--brand-magenta)" stroke-width="2"/>
+            <line x1="12" y1="120" x2="248" y2="120" stroke="var(--line)"/>
+          </svg>
+        </div>
+        <div class="head">
+          <div>
+            <div class="idx">04.01 · Organizador</div>
+            <h3>Painel do organizador</h3>
+          </div>
+          <span class="priority-pill p-critical">Crítico</span>
+        </div>
+        <div class="ftags">
+          <span class="ftag">B2B</span><span class="ftag">Vendas</span><span class="ftag">Lotes</span><span class="ftag">Financeiro</span>
+        </div>
+        <p class="lede">Dashboard do clube/liga pra criar eventos, montar mapa de setores, configurar lotes, ver vendas em tempo real, gerenciar financeiro.</p>
+        <ul>
+          <li>Criar evento (data, setores, preços, meia-entrada)</li>
+          <li>Editor visual de mapa de assentos</li>
+          <li>Lotes de venda (1º, 2º, 3º) com cronograma</li>
+          <li>Códigos promocionais / cortesias</li>
+          <li>Dashboard em tempo real: vendas, ocupação, receita</li>
+          <li>Repasse financeiro + notas fiscais</li>
+          <li>Múltiplos usuários por organização (roles)</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> eventos ativos</span><span><b>Impacto:</b> habilita o negócio</span></div>
+      </div>
+
+      <!-- Check-in / catraca -->
+      <div class="card-feat span-6">
+        <div class="sketch sport-mag" style="height: 200px; display: grid; place-items: center;">
+          <div style="text-align: center;">
+            <div style="width: 180px; height: 120px; background: oklch(0 0 0 / 0.6); border-radius: 14px; padding: 14px; position: relative;">
+              <div style="font-family: var(--font-mono); font-size: 8px; letter-spacing: 2px; color: oklch(1 0 0 / 0.5);">OPERADOR · PORTÃO 4</div>
+              <div style="font-family: var(--font-display); font-size: 40px; color: var(--success); margin-top: 16px; line-height: 1; letter-spacing: 1px;">✓ VÁLIDO</div>
+              <div style="font-family: var(--font-mono); font-size: 10px; color: oklch(1 0 0 / 0.7); margin-top: 8px;">LESTE · FILEIRA 12 · ASSENTO 22</div>
+              <div style="font-size: 9px; color: var(--fg-2); margin-top: 10px;">Rafael T. · CPF ***.***.***-45</div>
+            </div>
+          </div>
+        </div>
+        <div class="head">
+          <div>
+            <div class="idx">04.02 · Operação</div>
+            <h3>App da catraca (operador)</h3>
+          </div>
+          <span class="priority-pill p-critical">Crítico</span>
+        </div>
+        <div class="ftags">
+          <span class="ftag">Scanner</span><span class="ftag">Anti-fraude</span><span class="ftag">Offline</span>
+        </div>
+        <p class="lede">A marca se chama <b>Catraca</b> — e não existe o app que roda na catraca! Aplicativo para o operador de portaria escanear ingressos.</p>
+        <ul>
+          <li>Leitor de QR em tempo real (câmera)</li>
+          <li>Funciona offline com sync</li>
+          <li>Feedback visual/sonoro: válido / duplicado / inválido</li>
+          <li>Mostra foto + dados do titular (anti-fraude)</li>
+          <li>Estatísticas do portão ao vivo</li>
+          <li>Modo "boca de caixa" para venda no dia</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> tempo por scan</span></div>
+      </div>
+
+      <!-- Acesso físico -->
+      <div class="card-feat span-6">
+        <div class="sketch" style="height: 160px;">
+          <div style="display: grid; grid-template-columns: 40px 1fr; gap: 10px; max-width: 280px; margin: 14px auto;">
+            <div style="display: flex; flex-direction: column; gap: 4px;">
+              <div style="height: 30px; background: var(--bg-3); border-radius: 4px; display: grid; place-items: center; font-family: var(--font-mono); font-size: 8px; color: var(--fg-2);">P1</div>
+              <div style="height: 30px; background: var(--bg-3); border-radius: 4px; display: grid; place-items: center; font-family: var(--font-mono); font-size: 8px; color: var(--fg-2);">P2</div>
+              <div style="height: 30px; background: var(--brand-magenta); border-radius: 4px; display: grid; place-items: center; font-family: var(--font-mono); font-size: 8px; color: white;">P3</div>
+              <div style="height: 30px; background: var(--bg-3); border-radius: 4px; display: grid; place-items: center; font-family: var(--font-mono); font-size: 8px; color: var(--fg-2);">P4</div>
+            </div>
+            <div style="background: var(--bg-2); border: 1px solid var(--line); border-radius: 6px; padding: 10px; display: grid; gap: 4px;">
+              <div style="font-family: var(--font-mono); font-size: 8px; color: var(--fg-2); letter-spacing: 1px;">PORTÃO 3 · LESTE</div>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;"><span style="font-family: var(--font-display); font-size: 24px; color: var(--sport-futebol);">2.847</span><span style="font-family: var(--font-mono); font-size: 9px; color: var(--fg-2);">ENTRARAM</span></div>
+              <div style="height: 6px; background: var(--bg-3); border-radius: 3px; overflow: hidden;"><div style="width: 82%; height: 100%; background: var(--sport-futebol);"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="head">
+          <div>
+            <div class="idx">04.03 · Ops</div>
+            <h3>Controle de portaria</h3>
+          </div>
+          <span class="priority-pill p-high">Alto</span>
+        </div>
+        <p class="lede">Painel ao vivo de ocupação por portão + setor. Gestor coordena fluxo, abre portões extras, identifica gargalos.</p>
+        <ul>
+          <li>Heatmap ao vivo de ocupação</li>
+          <li>Média de tempo por portão</li>
+          <li>Alerta de fila / gargalo</li>
+          <li>Histórico por setor</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> tempo médio de entrada</span></div>
+      </div>
+
+      <!-- Anti-scalping + fraude -->
+      <div class="card-feat span-6">
+        <div class="sketch" style="height: 160px; display: grid; place-items: center;">
+          <svg width="200" height="110" viewBox="0 0 200 110">
+            <path d="M 100 8 L 180 30 L 180 65 C 180 85 140 100 100 102 C 60 100 20 85 20 65 L 20 30 Z" fill="var(--bg-3)" stroke="var(--brand-magenta)" stroke-width="2"/>
+            <path d="M 75 55 L 92 72 L 125 42" fill="none" stroke="var(--brand-magenta)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="head">
+          <div>
+            <div class="idx">04.04 · Segurança</div>
+            <h3>Anti-cambismo & fraude</h3>
+          </div>
+          <span class="priority-pill p-high">Alto</span>
+        </div>
+        <div class="ftags">
+          <span class="ftag">KYC</span><span class="ftag">Rate limit</span><span class="ftag">Teto preço</span>
+        </div>
+        <p class="lede">Cambismo é o risco #1 da categoria. Controles invisíveis que protegem torcedor e clube.</p>
+        <ul>
+          <li>Limite de ingressos por CPF por evento</li>
+          <li>Nominal + obrigatório mostrar doc na portaria</li>
+          <li>Teto de revenda (ex: até 150% do original)</li>
+          <li>KYC leve para vendedores de revenda</li>
+          <li>Detecção de bots (CAPTCHA, rate limit)</li>
+          <li>Auditoria de tentativas suspeitas</li>
+        </ul>
+        <div class="why"><span><b>Métrica:</b> ingressos revendidos abusivamente</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 5: OUTRAS -->
+  <section class="section">
+    <div class="section-head">
+      <div class="num">05</div>
+      <h2>Complementares</h2>
+      <div class="desc">Não bloqueiam, mas completam a experiência e a marca. Ordem decrescente de prioridade.</div>
+    </div>
+
+    <div class="grid">
+      <!-- Ajuda / suporte -->
+      <div class="card-feat span-3">
+        <div class="head">
+          <div>
+            <div class="idx">05.01</div>
+            <h3>Central de ajuda</h3>
+          </div>
+          <span class="priority-pill p-medium">Médio</span>
+        </div>
+        <p class="lede">FAQ, chat com suporte, status do pedido, disputa de revenda.</p>
+        <ul>
+          <li>Busca na base de conhecimento</li>
+          <li>Chat (humano ou IA)</li>
+          <li>Tickets abertos + histórico</li>
+        </ul>
+      </div>
+
+      <!-- Sobre arena -->
+      <div class="card-feat span-3">
+        <div class="head">
+          <div>
+            <div class="idx">05.02</div>
+            <h3>Página da arena</h3>
+          </div>
+          <span class="priority-pill p-medium">Médio</span>
+        </div>
+        <p class="lede">SEO + info. Cada arena tem sua página com todos os jogos, fotos, acesso.</p>
+        <ul>
+          <li>Todos os jogos naquela arena</li>
+          <li>Como chegar, estacionamento, acessibilidade</li>
+          <li>Fotos 360°</li>
+        </ul>
+      </div>
+
+      <!-- Sobre clube -->
+      <div class="card-feat span-3">
+        <div class="head">
+          <div>
+            <div class="idx">05.03</div>
+            <h3>Página do clube</h3>
+          </div>
+          <span class="priority-pill p-medium">Médio</span>
+        </div>
+        <p class="lede">Hub de cada clube: próximos jogos, mando de campo, assinaturas.</p>
+        <ul>
+          <li>Próximos jogos (casa/fora)</li>
+          <li>Venda de pacotes + cadeira cativa</li>
+          <li>Link pra loja do clube</li>
+        </ul>
+      </div>
+
+      <!-- Acessibilidade -->
+      <div class="card-feat span-3">
+        <div class="head">
+          <div>
+            <div class="idx">05.04</div>
+            <h3>Acessibilidade</h3>
+          </div>
+          <span class="priority-pill p-high">Alto</span>
+        </div>
+        <p class="lede">PCD, cadeira de rodas, acompanhante, autismo — setor dedicado com compra acessível.</p>
+        <ul>
+          <li>Seleção de tipo de cadeira</li>
+          <li>Setor inclusivo destacado</li>
+          <li>Acompanhante gratuito</li>
+        </ul>
+      </div>
+
+      <!-- Mobile web -->
+      <div class="card-feat span-4">
+        <div class="head">
+          <div>
+            <div class="idx">05.05</div>
+            <h3>Versão mobile web</h3>
+          </div>
+          <span class="priority-pill p-high">Alto</span>
+        </div>
+        <p class="lede">O protótipo hoje é desktop-first, mas <b>80%+ do tráfego será mobile</b>. Todas as telas precisam de versão mobile nativa — não só responsiva.</p>
+        <ul>
+          <li>Navegação inferior (home, explorar, ingressos, conta)</li>
+          <li>Seat map em tela cheia com pinch-zoom</li>
+          <li>Filtros em bottom sheet</li>
+          <li>PWA instalável, push nativo</li>
+        </ul>
+      </div>
+
+      <!-- Descoberta social -->
+      <div class="card-feat span-4">
+        <div class="head">
+          <div>
+            <div class="idx">05.06</div>
+            <h3>Descoberta social</h3>
+          </div>
+          <span class="priority-pill p-low">Baixo</span>
+        </div>
+        <p class="lede">"Quem vai?", stories de arquibancada, check-in no jogo. Social leve para aumentar engajamento.</p>
+        <ul>
+          <li>Ver amigos que compraram o mesmo jogo</li>
+          <li>Check-in na arena</li>
+          <li>Stories pós-jogo</li>
+        </ul>
+      </div>
+
+      <!-- Landing / institucional -->
+      <div class="card-feat span-4">
+        <div class="head">
+          <div>
+            <div class="idx">05.07</div>
+            <h3>Site institucional</h3>
+          </div>
+          <span class="priority-pill p-medium">Médio</span>
+        </div>
+        <p class="lede">Páginas públicas sem login: home institucional, "para organizadores", imprensa, careers, termos, privacidade.</p>
+        <ul>
+          <li>Landing "vender pela Catraca" (B2B)</li>
+          <li>Cases + números</li>
+          <li>Termos, privacidade, LGPD</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Manifest / summary -->
+  <section class="manifest">
+    <div class="t-eyebrow" style="color: var(--brand-magenta);">Resumo executivo</div>
+    <h2>De marketplace a<br>plataforma do torcedor.</h2>
+    <p>
+      O que o protótipo cobre hoje é o <b style="color:var(--fg-0)">loop de transação</b>.
+      As 23 telas/features acima transformam o Catraca em uma plataforma completa:
+      antes do jogo (descoberta, fidelidade), durante (match day, check-in, F&B),
+      depois (histórico, passaporte), e para o outro lado do marketplace (clubes, operação).
+    </p>
+    <div class="count-row">
+      <div class="count"><div class="n" style="color: oklch(0.78 0.18 25);">5</div><div class="l">Críticos</div></div>
+      <div class="count"><div class="n" style="color: var(--warn);">9</div><div class="l">Alto impacto</div></div>
+      <div class="count"><div class="n" style="color: var(--info);">6</div><div class="l">Médio</div></div>
+      <div class="count"><div class="n" style="color: var(--fg-2);">2</div><div class="l">Baixo</div></div>
+    </div>
+  </section>
+
+  <div class="returnlink">
+    <a href="index.html">← Hub</a>
+    <a href="design-system.html">Design System</a>
+    <a href="prototype.html">Protótipo</a>
+  </div>
+</div>
+</body>
+</html>

@@ -49,6 +49,7 @@ type ResaleCheckoutRequest struct {
 	BuyerState        string `json:"buyerState"`
 }
 
-type CheckoutURLResponse struct {
-	URL string `json:"url"`
+type ResaleCheckoutResponse struct {
+	OrderID    string `json:"orderId"`
+	TotalCents int64  `json:"totalCents"`
 }

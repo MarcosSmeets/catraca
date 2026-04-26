@@ -27,9 +27,15 @@ UPDATE users
 SET organization_id = $2, role = $3, updated_at = NOW()
 WHERE id = $1 AND deleted_at IS NULL;
 
--- name: UpdateUserStripeConnect :exec
+-- name: UpdateUserSubaccount :exec
 UPDATE users
-SET stripe_connect_account_id = $2,
-    stripe_connect_charges_enabled = $3,
+SET gateway_subaccount_id = $2,
+    gateway_subaccount_enabled = $3,
+    updated_at = NOW()
+WHERE id = $1 AND deleted_at IS NULL;
+
+-- name: UpdateUserAsaasCustomerID :exec
+UPDATE users
+SET asaas_customer_id = $2,
     updated_at = NOW()
 WHERE id = $1 AND deleted_at IS NULL;

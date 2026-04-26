@@ -9,6 +9,10 @@ type TokenClaims struct {
 	Email            string
 	Role             string
 	OrganizationID   *uuid.UUID
+	// SessionID identifies the device session this token belongs to. Refresh
+	// rejects tokens whose session has been revoked (single-device policy).
+	// Optional for legacy tokens issued before the feature shipped.
+	SessionID        *uuid.UUID
 }
 
 type TokenPair struct {

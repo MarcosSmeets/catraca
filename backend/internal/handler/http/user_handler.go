@@ -3,6 +3,7 @@ package http
 import (
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -11,10 +12,11 @@ import (
 
 	"github.com/marcos-smeets/catraca/backend/internal/domain/entity"
 	"github.com/marcos-smeets/catraca/backend/internal/domain/repository"
+	"github.com/marcos-smeets/catraca/backend/internal/domain/service"
 	"github.com/marcos-smeets/catraca/backend/internal/handler/dto"
 	"github.com/marcos-smeets/catraca/backend/internal/handler/http/sse"
 	authmw "github.com/marcos-smeets/catraca/backend/internal/handler/middleware"
-	stripeinfra "github.com/marcos-smeets/catraca/backend/internal/infra/stripe"
+	asaasinfra "github.com/marcos-smeets/catraca/backend/internal/infra/asaas"
 	orderuc "github.com/marcos-smeets/catraca/backend/internal/usecase/order"
 	reservationuc "github.com/marcos-smeets/catraca/backend/internal/usecase/reservation"
 	ticketuc "github.com/marcos-smeets/catraca/backend/internal/usecase/ticket"
@@ -22,59 +24,56 @@ import (
 
 // UserHandler handles profile, orders, tickets, and reservation routes.
 type UserHandler struct {
-	userRepo                  repository.UserRepository
-	orgRepo                   repository.OrganizationRepository
-	sseHub                    *sse.Hub
-	reserveSeatUC             *reservationuc.ReserveSeatUseCase
-	releaseSeatUC             *reservationuc.ReleaseSeatUseCase
-	createOrderUC             *orderuc.CreateOrderUseCase
-	createCheckoutSessionUC   *orderuc.CreateCheckoutSessionUseCase
-	createPaymentIntentUC     *orderuc.CreatePaymentIntentUseCase
-	getOrderUC                *orderuc.GetOrderUseCase
-	listOrdersUC              *orderuc.ListOrdersUseCase
-	listTicketsUC             *ticketuc.ListTicketsUseCase
-	getTicketUC               *ticketuc.GetTicketUseCase
-	stripeEnabled             bool
-	checkoutSuccessURL        string
-	checkoutCancelURL         string
+	userRepo               repository.UserRepository
+	orgRepo                repository.OrganizationRepository
+	sseHub                 *sse.Hub
+	reserveSeatUC          *reservationuc.ReserveSeatUseCase
+	releaseSeatUC          *reservationuc.ReleaseSeatUseCase
+	createOrderUC          *orderuc.CreateOrderUseCase
+	createPaymentUC        *orderuc.CreatePaymentUseCase
+	regeneratePixUC        *orderuc.RegeneratePixUseCase
+	getOrderUC             *orderuc.GetOrderUseCase
+	listOrdersUC           *orderuc.ListOrdersUseCase
+	listTicketsUC          *ticketuc.ListTicketsUseCase
+	listTicketsPaginatedUC *ticketuc.ListTicketsPaginatedUseCase
+	getTicketUC            *ticketuc.GetTicketUseCase
+	paymentEnabled         bool
 }
 
 // UserDeps holds all dependencies for UserHandler.
 type UserDeps struct {
-	UserRepo                  repository.UserRepository
-	OrganizationRepo          repository.OrganizationRepository
-	SSEHub                    *sse.Hub
-	ReserveSeatUC             *reservationuc.ReserveSeatUseCase
-	ReleaseSeatUC             *reservationuc.ReleaseSeatUseCase
-	CreateOrderUC             *orderuc.CreateOrderUseCase
-	CreateCheckoutSessionUC   *orderuc.CreateCheckoutSessionUseCase
-	CreatePaymentIntentUC     *orderuc.CreatePaymentIntentUseCase
-	GetOrderUC                *orderuc.GetOrderUseCase
-	ListOrdersUC              *orderuc.ListOrdersUseCase
-	ListTicketsUC             *ticketuc.ListTicketsUseCase
-	GetTicketUC               *ticketuc.GetTicketUseCase
-	StripeEnabled             bool
-	CheckoutSuccessURL        string
-	CheckoutCancelURL         string
+	UserRepo               repository.UserRepository
+	OrganizationRepo       repository.OrganizationRepository
+	SSEHub                 *sse.Hub
+	ReserveSeatUC          *reservationuc.ReserveSeatUseCase
+	ReleaseSeatUC          *reservationuc.ReleaseSeatUseCase
+	CreateOrderUC          *orderuc.CreateOrderUseCase
+	CreatePaymentUC        *orderuc.CreatePaymentUseCase
+	RegeneratePixUC        *orderuc.RegeneratePixUseCase
+	GetOrderUC             *orderuc.GetOrderUseCase
+	ListOrdersUC           *orderuc.ListOrdersUseCase
+	ListTicketsUC          *ticketuc.ListTicketsUseCase
+	ListTicketsPaginatedUC *ticketuc.ListTicketsPaginatedUseCase
+	GetTicketUC            *ticketuc.GetTicketUseCase
+	PaymentEnabled         bool
 }
 
 func NewUserHandler(deps UserDeps) *UserHandler {
 	return &UserHandler{
-		userRepo:                  deps.UserRepo,
-		orgRepo:                   deps.OrganizationRepo,
-		sseHub:                    deps.SSEHub,
-		reserveSeatUC:             deps.ReserveSeatUC,
-		releaseSeatUC:             deps.ReleaseSeatUC,
-		createOrderUC:             deps.CreateOrderUC,
-		createCheckoutSessionUC:   deps.CreateCheckoutSessionUC,
-		createPaymentIntentUC:     deps.CreatePaymentIntentUC,
-		getOrderUC:                deps.GetOrderUC,
-		listOrdersUC:              deps.ListOrdersUC,
-		listTicketsUC:             deps.ListTicketsUC,
-		getTicketUC:               deps.GetTicketUC,
-		stripeEnabled:             deps.StripeEnabled,
-		checkoutSuccessURL:        deps.CheckoutSuccessURL,
-		checkoutCancelURL:         deps.CheckoutCancelURL,
+		userRepo:               deps.UserRepo,
+		orgRepo:                deps.OrganizationRepo,
+		sseHub:                 deps.SSEHub,
+		reserveSeatUC:          deps.ReserveSeatUC,
+		releaseSeatUC:          deps.ReleaseSeatUC,
+		createOrderUC:          deps.CreateOrderUC,
+		createPaymentUC:        deps.CreatePaymentUC,
+		regeneratePixUC:        deps.RegeneratePixUC,
+		getOrderUC:             deps.GetOrderUC,
+		listOrdersUC:           deps.ListOrdersUC,
+		listTicketsUC:          deps.ListTicketsUC,
+		listTicketsPaginatedUC: deps.ListTicketsPaginatedUC,
+		getTicketUC:            deps.GetTicketUC,
+		paymentEnabled:         deps.PaymentEnabled,
 	}
 }
 
@@ -226,7 +225,6 @@ func (h *UserHandler) CreateReservation(w http.ResponseWriter, r *http.Request) 
 			Status:    res.Status.String(),
 		})
 		expiresAt = res.ExpiresAt.Format(time.RFC3339)
-		// Broadcast seat status change to SSE subscribers
 		if h.sseHub != nil {
 			h.sseHub.Broadcast(eventID, sse.SeatUpdateEvent{
 				Type:    "seat_update",
@@ -355,13 +353,14 @@ func (h *UserHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusCreated, dto.CreateOrderResponse{
-		OrderID:       output.Order.ID.String(),
-		TotalCents:    output.Order.TotalCents,
-		StripeEnabled: h.stripeEnabled,
+		OrderID:        output.Order.ID.String(),
+		TotalCents:     output.Order.TotalCents,
+		PaymentEnabled: h.paymentEnabled,
 	})
 }
 
-func (h *UserHandler) CreateCheckoutSession(w http.ResponseWriter, r *http.Request) {
+// CreatePayment processes payment for an order via Asaas (PIX or credit card).
+func (h *UserHandler) CreatePayment(w http.ResponseWriter, r *http.Request) {
 	claims := authmw.GetUserClaims(r.Context())
 	if claims == nil {
 		writeError(w, http.StatusUnauthorized, "unauthorized")
@@ -375,22 +374,62 @@ func (h *UserHandler) CreateCheckoutSession(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	var req dto.CreateCheckoutSessionRequest
+	var req dto.CreatePaymentRequest
 	if err := decodeJSON(r, &req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
 
-	out, err := h.createCheckoutSessionUC.Execute(r.Context(), orderuc.CreateCheckoutSessionInput{
-		UserID:         claims.UserID,
-		OrderID:        orderID,
-		SuccessURLBase: h.checkoutSuccessURL,
-		CancelURLBase:  h.checkoutCancelURL,
-	})
+	method := service.PaymentMethod(strings.ToUpper(strings.TrimSpace(req.Method)))
+	in := orderuc.CreatePaymentInput{
+		UserID:       claims.UserID,
+		OrderID:      orderID,
+		Method:       method,
+		Installments: req.Installments,
+		RemoteIP:     clientIP(r),
+	}
+	if savedID := strings.TrimSpace(req.SavedCardID); savedID != "" {
+		uid, err := uuid.Parse(savedID)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "invalid savedCardId")
+			return
+		}
+		in.SavedPaymentMethodID = &uid
+	}
+	if req.Card != nil {
+		in.Card = &service.CardInput{
+			HolderName:  req.Card.HolderName,
+			Number:      req.Card.Number,
+			ExpiryMonth: req.Card.ExpiryMonth,
+			ExpiryYear:  req.Card.ExpiryYear,
+			CCV:         req.Card.CCV,
+		}
+	}
+
+	// Build CardHolderInfo from the order buyer details (loaded by the use case).
+	// We let the use case fetch order/user; but we also need to pass holder data — populate from request body fallback.
+	if in.Card != nil && in.Holder == nil {
+		// The use case needs holder info for tokenization. Fetch the order to populate it.
+		ord, err := h.getOrderUC.Execute(r.Context(), orderID, claims.UserID)
+		if err != nil {
+			writeError(w, http.StatusNotFound, "order not found")
+			return
+		}
+		in.Holder = &service.CardHolderInfo{
+			Name:          ord.BuyerName,
+			Email:         ord.BuyerEmail,
+			CpfCnpj:       ord.BuyerCPF,
+			PostalCode:    ord.BuyerCEP,
+			AddressNumber: pickAddressNumber(ord.BuyerStreet),
+			Phone:         ord.BuyerPhone,
+		}
+	}
+
+	out, err := h.createPaymentUC.Execute(r.Context(), in)
 	if err != nil {
-		var stripeSessErr *stripeinfra.CheckoutSessionError
-		if errors.As(err, &stripeSessErr) {
-			writeError(w, http.StatusBadRequest, stripeSessErr.Message)
+		var apiErr *asaasinfra.APIError
+		if errors.As(err, &apiErr) {
+			writeError(w, http.StatusBadRequest, apiErr.Message)
 			return
 		}
 		switch {
@@ -398,24 +437,42 @@ func (h *UserHandler) CreateCheckoutSession(w http.ResponseWriter, r *http.Reque
 			writeError(w, http.StatusNotFound, "order not found")
 		case errors.Is(err, orderuc.ErrOrderNotPending):
 			writeError(w, http.StatusConflict, "order is not pending payment")
-		case errors.Is(err, orderuc.ErrStripeCheckoutDisabled):
-			writeError(w, http.StatusServiceUnavailable, "stripe checkout is not configured")
+		case errors.Is(err, orderuc.ErrPaymentNotConfigured):
+			writeError(w, http.StatusServiceUnavailable, "payment gateway is not configured")
+		case errors.Is(err, orderuc.ErrInvalidPaymentMethod):
+			writeError(w, http.StatusBadRequest, "invalid payment method")
+		case errors.Is(err, orderuc.ErrCardDataRequired):
+			writeError(w, http.StatusBadRequest, "card data is required")
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to create checkout session")
+			writeError(w, http.StatusInternalServerError, "failed to create payment")
 		}
 		return
 	}
 
-	writeJSON(w, http.StatusOK, dto.CreateCheckoutSessionResponse{URL: out.URL})
+	resp := dto.CreatePaymentResponse{
+		PaymentID:       out.PaymentID,
+		Status:          out.Status,
+		Method:          string(out.Method),
+		AmountCents:     out.AmountCents,
+		PixEncodedImage: out.PixEncodedImage,
+		PixPayload:      out.PixPayload,
+		CardBrand:       out.CardBrand,
+		CardLast4:       out.CardLast4,
+	}
+	if out.PixExpirationDate != nil {
+		resp.PixExpirationDate = out.PixExpirationDate.Format(time.RFC3339)
+	}
+	writeJSON(w, http.StatusOK, resp)
 }
 
-func (h *UserHandler) CreatePaymentIntent(w http.ResponseWriter, r *http.Request) {
+// RegeneratePixPayment issues a fresh Asaas PIX charge for a still-pending order
+// whose previous QR has expired. The seat reservation must still be active.
+func (h *UserHandler) RegeneratePixPayment(w http.ResponseWriter, r *http.Request) {
 	claims := authmw.GetUserClaims(r.Context())
 	if claims == nil {
 		writeError(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}
-
 	idStr := chi.URLParam(r, "id")
 	orderID, err := uuid.Parse(idStr)
 	if err != nil {
@@ -423,28 +480,44 @@ func (h *UserHandler) CreatePaymentIntent(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	out, err := h.createPaymentIntentUC.Execute(r.Context(), orderuc.CreatePaymentIntentInput{
-		UserID:  claims.UserID,
-		OrderID: orderID,
+	out, err := h.regeneratePixUC.Execute(r.Context(), orderuc.RegeneratePixInput{
+		UserID:   claims.UserID,
+		OrderID:  orderID,
+		RemoteIP: clientIP(r),
 	})
 	if err != nil {
+		var apiErr *asaasinfra.APIError
+		if errors.As(err, &apiErr) {
+			writeError(w, http.StatusBadRequest, apiErr.Message)
+			return
+		}
 		switch {
 		case errors.Is(err, repository.ErrNotFound):
 			writeError(w, http.StatusNotFound, "order not found")
 		case errors.Is(err, orderuc.ErrOrderNotPending):
 			writeError(w, http.StatusConflict, "order is not pending payment")
-		case errors.Is(err, orderuc.ErrStripeCheckoutDisabled):
-			writeError(w, http.StatusServiceUnavailable, "stripe is not configured")
+		case errors.Is(err, orderuc.ErrReservationExpired):
+			writeError(w, http.StatusGone, "reservation expired")
+		case errors.Is(err, orderuc.ErrPaymentNotConfigured):
+			writeError(w, http.StatusServiceUnavailable, "payment gateway is not configured")
 		default:
-			writeError(w, http.StatusInternalServerError, "failed to create payment intent")
+			writeError(w, http.StatusInternalServerError, "failed to regenerate pix")
 		}
 		return
 	}
 
-	writeJSON(w, http.StatusOK, dto.CreatePaymentIntentResponse{
-		ClientSecret: out.ClientSecret,
-		AmountCents:  out.AmountCents,
-	})
+	resp := dto.CreatePaymentResponse{
+		PaymentID:       out.PaymentID,
+		Status:          out.Status,
+		Method:          string(out.Method),
+		AmountCents:     out.AmountCents,
+		PixEncodedImage: out.PixEncodedImage,
+		PixPayload:      out.PixPayload,
+	}
+	if out.PixExpirationDate != nil {
+		resp.PixExpirationDate = out.PixExpirationDate.Format(time.RFC3339)
+	}
+	writeJSON(w, http.StatusOK, resp)
 }
 
 func (h *UserHandler) GetOrder(w http.ResponseWriter, r *http.Request) {
@@ -514,6 +587,60 @@ func (h *UserHandler) ListTickets(w http.ResponseWriter, r *http.Request) {
 		resp = append(resp, toTicketResponse(t))
 	}
 	writeJSON(w, http.StatusOK, resp)
+}
+
+func (h *UserHandler) ListTicketsPaginated(w http.ResponseWriter, r *http.Request) {
+	claims := authmw.GetUserClaims(r.Context())
+	if claims == nil {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+
+	scope := repository.TicketScopePast
+	switch r.URL.Query().Get("scope") {
+	case "upcoming":
+		scope = repository.TicketScopeUpcoming
+	case "past", "":
+		scope = repository.TicketScopePast
+	default:
+		writeError(w, http.StatusBadRequest, "invalid scope")
+		return
+	}
+
+	limit := 10
+	if lim := r.URL.Query().Get("limit"); lim != "" {
+		if v, err := strconv.Atoi(lim); err == nil && v > 0 {
+			limit = v
+		}
+	}
+	if limit > 50 {
+		limit = 50
+	}
+
+	page := 1
+	if p := r.URL.Query().Get("page"); p != "" {
+		if v, err := strconv.Atoi(p); err == nil && v > 0 {
+			page = v
+		}
+	}
+	offset := (page - 1) * limit
+
+	tickets, total, err := h.listTicketsPaginatedUC.Execute(r.Context(), claims.UserID, scope, limit, offset)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to list tickets")
+		return
+	}
+
+	items := make([]dto.TicketResponse, 0, len(tickets))
+	for _, t := range tickets {
+		items = append(items, toTicketResponse(t))
+	}
+	writeJSON(w, http.StatusOK, dto.TicketListResponse{
+		Tickets: items,
+		Total:   total,
+		Page:    page,
+		Limit:   limit,
+	})
 }
 
 func (h *UserHandler) GetTicket(w http.ResponseWriter, r *http.Request) {
@@ -588,4 +715,37 @@ func toTicketResponse(t *repository.TicketWithDetails) dto.TicketResponse {
 		},
 	}
 	return resp
+}
+
+// clientIP extracts the public client IP, honoring chi's RealIP middleware (which already
+// rewrites RemoteAddr from X-Forwarded-For / X-Real-IP).
+func clientIP(r *http.Request) string {
+	addr := r.RemoteAddr
+	if i := strings.LastIndex(addr, ":"); i > 0 {
+		// Strip port: handles both "1.2.3.4:5678" and "[::1]:5678".
+		host := addr[:i]
+		host = strings.TrimPrefix(host, "[")
+		host = strings.TrimSuffix(host, "]")
+		return host
+	}
+	return addr
+}
+
+// pickAddressNumber pulls a numeric address number out of a free-form street string.
+// Asaas requires it for risk analysis. If we can't find one, we send the whole string
+// (Asaas accepts arbitrary text on this field).
+func pickAddressNumber(street string) string {
+	street = strings.TrimSpace(street)
+	if street == "" {
+		return "S/N"
+	}
+	// Look for the last token that looks like a number.
+	tokens := strings.Fields(street)
+	for i := len(tokens) - 1; i >= 0; i-- {
+		t := strings.TrimRight(tokens[i], ",.")
+		if _, err := strconv.Atoi(t); err == nil {
+			return t
+		}
+	}
+	return street
 }

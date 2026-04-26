@@ -20,6 +20,24 @@ func (uc *ListTicketsUseCase) Execute(ctx context.Context, userID uuid.UUID) ([]
 	return uc.ticketRepo.ListByUserIDWithDetails(ctx, userID)
 }
 
+// ListTicketsPaginatedUseCase lists tickets for a user filtered by lifecycle scope, paginated.
+type ListTicketsPaginatedUseCase struct {
+	ticketRepo repository.TicketRepository
+}
+
+func NewListTicketsPaginatedUseCase(ticketRepo repository.TicketRepository) *ListTicketsPaginatedUseCase {
+	return &ListTicketsPaginatedUseCase{ticketRepo: ticketRepo}
+}
+
+func (uc *ListTicketsPaginatedUseCase) Execute(
+	ctx context.Context,
+	userID uuid.UUID,
+	scope repository.TicketScope,
+	limit, offset int,
+) ([]*repository.TicketWithDetails, int64, error) {
+	return uc.ticketRepo.ListByUserIDWithDetailsPaginated(ctx, userID, scope, limit, offset)
+}
+
 // GetTicketUseCase fetches a single ticket with enriched data, enforcing ownership by current holder.
 type GetTicketUseCase struct {
 	ticketRepo repository.TicketRepository

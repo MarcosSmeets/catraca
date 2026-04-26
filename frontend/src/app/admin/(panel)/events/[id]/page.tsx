@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { useParams } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   adminGetEvent,
   adminPublishEvent,
+  adminCancelEvent,
   adminListSections,
   adminListEventSeats,
 } from "@/lib/admin-api";
@@ -71,6 +73,21 @@ export default function AdminEventDetailPage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-events"] });
       qc.invalidateQueries({ queryKey: ["admin-event", id] });
+    },
+  });
+
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelConfirm, setCancelConfirm] = useState("");
+  const cancelMutation = useMutation({
+    mutationFn: adminCancelEvent,
+    onSuccess: (data) => {
+      qc.invalidateQueries({ queryKey: ["admin-events"] });
+      qc.invalidateQueries({ queryKey: ["admin-event", id] });
+      setCancelOpen(false);
+      setCancelConfirm("");
+      alert(
+        `Evento cancelado. ${data.ticketsAffected} ingresso(s) marcados como cancelados e ${data.refundsEnqueued} reembolso(s) na fila.`
+      );
     },
   });
 
@@ -141,8 +158,69 @@ export default function AdminEventDetailPage() {
               {publishMutation.isPending ? "Publicando..." : "Publicar Evento"}
             </Button>
           )}
+          {(status === "ON_SALE" || status === "SOLD_OUT") && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setCancelOpen(true)}
+            >
+              Cancelar Evento
+            </Button>
+          )}
         </div>
       </div>
+
+      {cancelOpen && event && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/50 p-4">
+          <div className="w-full max-w-md bg-surface-lowest rounded-sm p-6 flex flex-col gap-4">
+            <h2 className="font-display font-black text-lg text-on-surface tracking-tight">
+              Cancelar evento?
+            </h2>
+            <p className="text-sm font-body text-on-surface/70">
+              Esta ação marca o evento como <strong>CANCELADO</strong>, cancela todos os ingressos
+              vendidos e enfileira reembolso integral para cada compra. Não pode ser desfeita.
+            </p>
+            <p className="text-xs font-body text-on-surface/50">
+              Para confirmar, digite o nome do evento:{" "}
+              <span className="font-display font-semibold text-on-surface">{event.title}</span>
+            </p>
+            <input
+              type="text"
+              value={cancelConfirm}
+              onChange={(e) => setCancelConfirm(e.target.value)}
+              className="w-full border border-outline-variant focus:border-primary rounded-sm px-3 py-2 text-sm font-body bg-surface-lowest text-on-surface outline-none"
+              placeholder={event.title}
+              autoFocus
+            />
+            {cancelMutation.isError && (
+              <p className="text-xs font-body text-error">
+                {(cancelMutation.error as Error)?.message ?? "Falha ao cancelar evento"}
+              </p>
+            )}
+            <div className="flex justify-end gap-2 pt-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setCancelOpen(false);
+                  setCancelConfirm("");
+                }}
+                disabled={cancelMutation.isPending}
+              >
+                Voltar
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => cancelMutation.mutate(id)}
+                disabled={cancelConfirm !== event.title || cancelMutation.isPending}
+              >
+                {cancelMutation.isPending ? "Cancelando..." : "Cancelar evento"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Info grid */}
       <div className="bg-surface-low border border-outline-variant rounded-sm p-6 grid grid-cols-2 md:grid-cols-4 gap-6">

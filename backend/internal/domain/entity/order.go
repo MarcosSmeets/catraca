@@ -23,7 +23,7 @@ type Order struct {
 	TotalCents       int64
 	// SellerPayoutCents is set for resale orders: listing price minus platform fee (ledger for manual payout).
 	SellerPayoutCents *int64
-	StripePaymentID  string
+	GatewayPaymentID  string
 	Status           OrderStatus
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
@@ -59,7 +59,7 @@ func NewOrder(
 	reservationIDs []uuid.UUID,
 	resaleListingID *uuid.UUID,
 	totalCents int64,
-	stripePaymentID string,
+	gatewayPaymentID string,
 	buyer BuyerDetails,
 ) (*Order, error) {
 	o := &Order{
@@ -69,7 +69,7 @@ func NewOrder(
 		ReservationIDs:    reservationIDs,
 		ResaleListingID:   resaleListingID,
 		TotalCents:        totalCents,
-		StripePaymentID:   stripePaymentID,
+		GatewayPaymentID:  gatewayPaymentID,
 		Status:            OrderStatusPending,
 		CreatedAt:         time.Now(),
 		UpdatedAt:         time.Now(),

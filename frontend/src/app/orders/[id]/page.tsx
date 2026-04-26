@@ -1,12 +1,15 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import MainLayout from "@/components/features/MainLayout";
 import Button from "@/components/ui/Button";
 import Badge from "@/components/ui/Badge";
 import { formatCurrency } from "@/lib/mock-data";
 import { useOrder } from "@/lib/orders-api";
+import { useRefundForOrder } from "@/lib/refund-api";
+import { RefundModal } from "@/components/features/refunds/RefundModal";
+import { RefundTimeline } from "@/components/features/refunds/RefundTimeline";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -29,6 +32,11 @@ const ORDER_STATUS_VARIANTS: Record<string, "vibe" | "status" | "outline"> = {
 export default function OrderPage({ params }: Props) {
   const { id } = React.use(params);
   const { data: order, isLoading } = useOrder(id);
+  const { data: refund } = useRefundForOrder(order?.id);
+  const [refundOpen, setRefundOpen] = useState(false);
+
+  const refundEligible =
+    order?.status === "PAID" && !refund;
 
   if (isLoading) {
     return (
@@ -127,6 +135,21 @@ export default function OrderPage({ params }: Props) {
             </div>
           </div>
 
+          {/* Refund status */}
+          {refund && (
+            <div className="bg-surface-lowest rounded-md p-5">
+              <h2 className="font-display font-bold text-xs uppercase tracking-widest text-on-surface/40 mb-4">
+                Status do reembolso
+              </h2>
+              <RefundTimeline status={refund.status} events={refund.events} />
+              {refund.notes && (
+                <p style={{ marginTop: 16, fontSize: 12, color: "var(--fg-2)" }}>
+                  Motivo: <b style={{ color: "var(--fg-1)" }}>{refund.notes}</b>
+                </p>
+              )}
+            </div>
+          )}
+
           {/* Actions */}
           <div className="flex flex-col sm:flex-row gap-3">
             <Link href="/tickets" className="flex-1">
@@ -136,8 +159,20 @@ export default function OrderPage({ params }: Props) {
               <Button fullWidth variant="secondary">Explorar mais eventos</Button>
             </Link>
           </div>
+
+          {refundEligible && (
+            <button
+              type="button"
+              onClick={() => setRefundOpen(true)}
+              className="btn btn-ghost"
+              style={{ alignSelf: "flex-start", fontSize: 13, color: "var(--danger)" }}
+            >
+              Solicitar reembolso →
+            </button>
+          )}
         </div>
       </div>
+      <RefundModal orderId={id} open={refundOpen} onClose={() => setRefundOpen(false)} />
     </MainLayout>
   );
 }

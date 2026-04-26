@@ -29,15 +29,11 @@ async function createOrder(data: CreateOrderRequest): Promise<CreateOrderRespons
   });
 }
 
-/** Response from POST /orders — payment continues via Stripe Checkout redirect or dev simulation. */
+/** Response from POST /orders — payment continues via POST /orders/{id}/payment (Asaas). */
 export interface CreateOrderResponse {
   orderId: string;
   totalCents: number;
-  stripeEnabled: boolean;
-}
-
-export interface CreateCheckoutSessionResponse {
-  url: string;
+  paymentEnabled: boolean;
 }
 
 export function useOrders() {

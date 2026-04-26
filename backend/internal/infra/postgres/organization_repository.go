@@ -64,6 +64,17 @@ func (r *OrganizationRepository) GetBySlug(ctx context.Context, slug string) (*e
 	return dbOrgToEntity(row), nil
 }
 
+func (r *OrganizationRepository) GetByGatewaySubscriptionID(ctx context.Context, subscriptionID string) (*entity.Organization, error) {
+	row, err := r.queries.GetOrganizationByGatewaySubscriptionID(ctx, subscriptionID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, repository.ErrNotFound
+		}
+		return nil, fmt.Errorf("OrganizationRepository.GetByGatewaySubscriptionID: %w", err)
+	}
+	return dbOrgToEntity(row), nil
+}
+
 func (r *OrganizationRepository) List(ctx context.Context, limit, offset int) ([]*entity.Organization, error) {
 	rows, err := r.queries.ListOrganizations(ctx, pgdb.ListOrganizationsParams{
 		Limit:  int32(limit),
@@ -99,17 +110,17 @@ func (r *OrganizationRepository) Update(ctx context.Context, o *entity.Organizat
 	return nil
 }
 
-func (r *OrganizationRepository) UpdateSubscription(ctx context.Context, id uuid.UUID, stripeCustomerID, stripeSubscriptionID, status string, currentPeriodEnd *time.Time) error {
+func (r *OrganizationRepository) UpdateSubscription(ctx context.Context, id uuid.UUID, gatewayCustomerID, gatewaySubscriptionID, status string, currentPeriodEnd *time.Time) error {
 	var end pgtype.Timestamptz
 	if currentPeriodEnd != nil {
 		end = pgtype.Timestamptz{Time: *currentPeriodEnd, Valid: true}
 	}
 	err := r.queries.UpdateOrganizationSubscription(ctx, pgdb.UpdateOrganizationSubscriptionParams{
-		ID:                   id,
-		StripeCustomerID:     stripeCustomerID,
-		StripeSubscriptionID: stripeSubscriptionID,
-		SubscriptionStatus:   status,
-		CurrentPeriodEnd:     end,
+		ID:                    id,
+		GatewayCustomerID:     gatewayCustomerID,
+		GatewaySubscriptionID: gatewaySubscriptionID,
+		SubscriptionStatus:    status,
+		CurrentPeriodEnd:      end,
 	})
 	if err != nil {
 		return fmt.Errorf("OrganizationRepository.UpdateSubscription: %w", err)
@@ -129,15 +140,15 @@ func dbOrgToEntity(o pgdb.Organization) *entity.Organization {
 		periodEnd = &t
 	}
 	return &entity.Organization{
-		ID:                   o.ID,
-		Name:                 o.Name,
-		Slug:                 o.Slug,
-		StripeCustomerID:     o.StripeCustomerID,
-		StripeSubscriptionID: o.StripeSubscriptionID,
-		SubscriptionStatus:   o.SubscriptionStatus,
-		CurrentPeriodEnd:     periodEnd,
-		CreatedAt:            o.CreatedAt,
-		UpdatedAt:            o.UpdatedAt,
-		DeletedAt:            deletedAt,
+		ID:                    o.ID,
+		Name:                  o.Name,
+		Slug:                  o.Slug,
+		GatewayCustomerID:     o.GatewayCustomerID,
+		GatewaySubscriptionID: o.GatewaySubscriptionID,
+		SubscriptionStatus:    o.SubscriptionStatus,
+		CurrentPeriodEnd:      periodEnd,
+		CreatedAt:             o.CreatedAt,
+		UpdatedAt:             o.UpdatedAt,
+		DeletedAt:             deletedAt,
 	}
 }

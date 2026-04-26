@@ -141,7 +141,7 @@ func main() {
 			VenueID:           venueID,
 			StartsAt:          g.Date,
 			Status:            status,
-			ServiceFeePercent: 10,
+			ServiceFeePercent: 8,
 			HomeTeam:          g.HomeTeam,
 			AwayTeam:          g.AwayTeam,
 			ImageURL:          defaultBasketballImage,
@@ -212,7 +212,7 @@ func main() {
 func backfillExistingEvents(ctx context.Context, pool *pgxpool.Pool, seatRepo *pginfra.SeatRepository) error {
 	// 1. Set default image on events that have an empty image_url.
 	tag, err := pool.Exec(ctx,
-		`UPDATE events SET image_url = $1 WHERE sport = 'BASKETBALL' AND image_url = ''`,
+		`UPDATE events SET image_url = $1 WHERE sport = 'basquete' AND image_url = ''`,
 		defaultBasketballImage,
 	)
 	if err != nil {
@@ -225,7 +225,7 @@ func backfillExistingEvents(ctx context.Context, pool *pgxpool.Pool, seatRepo *p
 		SELECT e.id
 		FROM   events e
 		LEFT   JOIN seats s ON s.event_id = e.id
-		WHERE  e.sport = 'BASKETBALL'
+		WHERE  e.sport = 'basquete'
 		GROUP  BY e.id
 		HAVING COUNT(s.id) = 0
 	`)

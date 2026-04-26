@@ -12,7 +12,8 @@ type UserRepository interface {
 	GetByID(ctx context.Context, id uuid.UUID) (*entity.User, error)
 	GetByEmail(ctx context.Context, email string) (*entity.User, error)
 	Update(ctx context.Context, user *entity.User) error
-	UpdateStripeConnect(ctx context.Context, userID uuid.UUID, stripeConnectAccountID string, chargesEnabled bool) error
+	UpdateSubaccount(ctx context.Context, userID uuid.UUID, subaccountID string, enabled bool) error
+	UpdateAsaasCustomerID(ctx context.Context, userID uuid.UUID, customerID string) error
 	ExistsByCPFHash(ctx context.Context, cpfHash string) (bool, error)
 	SetOrganizationAndRole(ctx context.Context, userID, organizationID uuid.UUID, role entity.UserRole) error
 }

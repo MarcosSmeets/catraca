@@ -5,14 +5,15 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { useAuthStore } from "@/store/auth";
 import { logout } from "@/lib/auth-api";
-import ThemeToggle from "@/components/ui/ThemeToggle";
-import CatracaHeaderBrand from "@/components/brand/CatracaHeaderBrand";
+import LogoLockup from "@/components/brand/LogoLockup";
+import Icon from "@/components/ui/Icon";
 
 const navLinks = [
-  { href: "/", label: "INÍCIO" },
-  { href: "/search", label: "EXPLORAR" },
-  { href: "/revenda", label: "REVENDA" },
-  { href: "/tickets", label: "MEUS INGRESSOS" },
+  { href: "/", label: "Início" },
+  { href: "/search", label: "Explorar" },
+  { href: "/packages", label: "Cadeira cativa" },
+  { href: "/revenda", label: "Revenda" },
+  { href: "/tickets", label: "Meus Ingressos" },
 ] as const;
 
 function getInitials(name: string) {
@@ -24,7 +25,7 @@ function getInitials(name: string) {
     .toUpperCase();
 }
 
-function linkActive(pathname: string, href: string) {
+function isLinkActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname.startsWith(href);
 }
 
@@ -55,89 +56,95 @@ export default function Navbar() {
     try {
       await logout(accessToken);
     } catch {
-      // proceed with client-side clear regardless
+      // proceed regardless
     }
     clear();
     setMenuOpen(false);
     router.push("/login");
   }
 
-  const headerBar =
-    "border-b border-outline-variant bg-surface-lowest/80 backdrop-blur-[20px]";
-
-  const navLinkClass = (active: boolean) =>
-    [
-      "whitespace-nowrap text-sm font-body transition-colors duration-150 shrink-0",
-      active
-        ? "font-semibold text-accent"
-        : "text-on-surface/50 hover:text-on-surface",
-    ].join(" ");
-
   return (
     <>
-      <header className={`fixed top-0 left-0 right-0 z-50 ${headerBar}`}>
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:gap-3 sm:px-6">
-          <Link
-            href="/"
-            className="flex min-h-0 min-w-0 shrink-0 items-center py-1 opacity-95 transition-opacity duration-150 hover:opacity-100"
-          >
-            <CatracaHeaderBrand />
+      <header
+        className="sticky top-0 z-50"
+        style={{
+          background: "oklch(0.14 0.008 300 / 0.88)",
+          backdropFilter: "saturate(140%) blur(14px)",
+          borderBottom: "1px solid var(--line)",
+        }}
+      >
+        <div className="mx-auto flex max-w-[1280px] items-center gap-6 px-6 sm:px-8" style={{ padding: "14px 28px" }}>
+          <Link href="/" className="shrink-0">
+            <LogoLockup height={22} />
           </Link>
 
-          <nav
-            className="mx-2 hidden min-w-0 flex-1 items-center justify-center gap-6 overflow-x-auto md:flex lg:gap-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            aria-label="Principal"
-          >
+          <nav className="hidden flex-1 items-center gap-1 md:flex" aria-label="Principal">
             {navLinks.map((link) => {
-              const active = linkActive(pathname, link.href);
+              const active = isLinkActive(pathname, link.href);
               return (
-                <Link key={link.href} href={link.href} className={navLinkClass(active)}>
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  style={{
+                    padding: "8px 14px",
+                    fontSize: 13,
+                    letterSpacing: "0.04em",
+                    textTransform: "uppercase",
+                    fontWeight: 600,
+                    color: active ? "var(--brand-magenta)" : "var(--fg-1)",
+                    borderRadius: "var(--r-pill)",
+                    transition: "color 0.15s, background 0.15s",
+                    whiteSpace: "nowrap",
+                  }}
+                >
                   {link.label}
                 </Link>
               );
             })}
           </nav>
 
-          <div className="ml-auto flex shrink-0 items-center gap-1 md:ml-0">
-            <ThemeToggle />
+          <div className="ml-auto flex shrink-0 items-center gap-2">
             <Link
               href="/cart"
-              className="relative rounded-sm p-2 text-on-surface/50 transition-colors duration-150 hover:bg-surface-high hover:text-on-surface"
+              className="btn btn-ghost btn-sm"
               aria-label="Carrinho"
+              style={{ padding: "0 10px" }}
             >
-              <CartIcon />
+              <Icon.cart size={18} />
             </Link>
 
-            <div className="ml-2 hidden items-center gap-2 md:flex">
+            <div className="hidden items-center gap-2 md:flex">
               {user ? (
                 <>
                   <Link
                     href="/profile"
-                    className="flex h-8 w-8 items-center justify-center rounded-sm bg-primary text-xs font-display font-bold text-on-primary"
+                    className="flex items-center justify-center"
                     title={user.name}
+                    style={{
+                      height: 34,
+                      width: 34,
+                      borderRadius: "var(--r-pill)",
+                      background: "var(--bg-3)",
+                      border: "1px solid var(--line)",
+                      fontFamily: "var(--font-display)",
+                      fontSize: 12,
+                      fontWeight: 600,
+                      color: "var(--fg-0)",
+                      letterSpacing: "0.05em",
+                    }}
                   >
                     {getInitials(user.name)}
                   </Link>
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="text-xs font-body text-on-surface/40 transition-colors duration-150 hover:text-on-surface"
-                  >
+                  <button type="button" onClick={handleLogout} className="btn btn-ghost btn-sm">
                     Sair
                   </button>
                 </>
               ) : (
                 <>
-                  <Link
-                    href="/login"
-                    className="text-sm font-body text-on-surface/50 transition-colors duration-150 hover:text-on-surface"
-                  >
+                  <Link href="/login" className="btn btn-ghost btn-sm">
                     Entrar
                   </Link>
-                  <Link
-                    href="/cadastro"
-                    className="rounded-sm bg-gradient-to-br from-accent to-accent/85 px-4 py-2 text-sm font-display font-semibold tracking-tight text-on-accent transition-opacity duration-150 hover:opacity-90"
-                  >
+                  <Link href="/cadastro" className="btn btn-primary btn-sm">
                     Criar conta
                   </Link>
                 </>
@@ -146,61 +153,84 @@ export default function Navbar() {
 
             <button
               type="button"
-              className="ml-1 rounded-sm p-2 text-on-surface/60 transition-colors duration-150 hover:bg-surface-high hover:text-on-surface md:hidden"
+              className="btn btn-ghost btn-sm md:hidden"
+              style={{ padding: "0 10px" }}
               onClick={() => setMenuOpen((v) => !v)}
               aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
               aria-expanded={menuOpen}
             >
-              {menuOpen ? <CloseIcon /> : <HamburgerIcon />}
+              {menuOpen ? <Icon.close size={18} /> : <Icon.menu size={18} />}
             </button>
           </div>
         </div>
       </header>
 
-      {menuOpen && (
+      {menuOpen ? (
         <div
-          className="fixed inset-0 z-40 flex flex-col bg-surface pt-16 md:hidden"
+          className="fixed inset-0 z-40 flex flex-col md:hidden"
           aria-modal="true"
           role="dialog"
           aria-label="Menu de navegação"
+          style={{ background: "var(--bg-0)", paddingTop: 64 }}
         >
           <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-6 py-6">
             {navLinks.map((link) => {
-              const active = linkActive(pathname, link.href);
+              const active = isLinkActive(pathname, link.href);
               return (
                 <Link
                   key={link.href}
                   href={link.href}
                   onClick={() => setMenuOpen(false)}
-                  className={[
-                    "rounded-sm px-4 py-4 text-base font-display font-semibold tracking-tight transition-colors duration-150",
-                    active
-                      ? "bg-accent text-on-accent"
-                      : "text-on-surface/70 hover:bg-surface-low hover:text-on-surface",
-                  ].join(" ")}
+                  style={{
+                    padding: "14px 16px",
+                    borderRadius: "var(--r-3)",
+                    fontFamily: "var(--font-display)",
+                    fontSize: 20,
+                    fontWeight: 500,
+                    letterSpacing: "0.02em",
+                    textTransform: "uppercase",
+                    color: active ? "var(--brand-magenta)" : "var(--fg-0)",
+                    background: active ? "var(--brand-magenta-soft)" : "transparent",
+                  }}
                 >
                   {link.label}
                 </Link>
               );
             })}
-            <Link
-              href="/cart"
-              onClick={() => setMenuOpen(false)}
-              className="rounded-sm px-4 py-4 text-base font-display font-semibold tracking-tight text-on-surface/70 transition-colors duration-150 hover:bg-surface-low hover:text-on-surface"
-            >
-              Carrinho
-            </Link>
 
-            <div className="my-4 border-t border-outline-variant" />
+            <div className="divider" style={{ margin: "16px 0" }} />
 
             {user ? (
               <>
                 <Link
                   href="/profile"
                   onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-4 rounded-sm px-4 py-4 text-base font-display font-semibold tracking-tight text-on-surface/70 transition-colors duration-150 hover:bg-surface-low hover:text-on-surface"
+                  style={{
+                    padding: "14px 16px",
+                    borderRadius: "var(--r-3)",
+                    fontFamily: "var(--font-sans)",
+                    fontSize: 15,
+                    color: "var(--fg-0)",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 12,
+                  }}
                 >
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm bg-primary text-xs font-display font-bold text-on-primary">
+                  <span
+                    style={{
+                      height: 36,
+                      width: 36,
+                      borderRadius: "var(--r-pill)",
+                      background: "var(--bg-3)",
+                      border: "1px solid var(--line)",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontFamily: "var(--font-display)",
+                      fontSize: 13,
+                      fontWeight: 600,
+                    }}
+                  >
                     {getInitials(user.name)}
                   </span>
                   {user.name}
@@ -208,91 +238,25 @@ export default function Navbar() {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="rounded-sm px-4 py-4 text-left text-base font-display font-semibold tracking-tight text-on-surface/40 transition-colors duration-150 hover:bg-error/10 hover:text-error"
+                  className="btn btn-ghost"
+                  style={{ justifyContent: "flex-start", height: 48 }}
                 >
                   Sair
                 </button>
               </>
             ) : (
-              <div className="flex flex-col gap-3 px-4 pt-2">
-                <Link
-                  href="/login"
-                  onClick={() => setMenuOpen(false)}
-                  className="w-full rounded-sm border border-outline-variant py-3 text-center text-base font-display font-semibold tracking-tight text-on-surface transition-colors duration-150 hover:bg-surface-low"
-                >
+              <div className="flex flex-col gap-3 pt-2">
+                <Link href="/login" onClick={() => setMenuOpen(false)} className="btn btn-secondary">
                   Entrar
                 </Link>
-                <Link
-                  href="/cadastro"
-                  onClick={() => setMenuOpen(false)}
-                  className="w-full rounded-sm bg-gradient-to-br from-accent to-accent/85 py-3 text-center text-base font-display font-semibold tracking-tight text-on-accent transition-opacity duration-150 hover:opacity-90"
-                >
+                <Link href="/cadastro" onClick={() => setMenuOpen(false)} className="btn btn-primary">
                   Criar conta
                 </Link>
               </div>
             )}
           </nav>
         </div>
-      )}
+      ) : null}
     </>
-  );
-}
-
-function CartIcon() {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z" />
-      <line x1="3" y1="6" x2="21" y2="6" />
-      <path d="M16 10a4 4 0 01-8 0" />
-    </svg>
-  );
-}
-
-function HamburgerIcon({ className = "" }: { className?: string }) {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      <line x1="3" y1="6" x2="21" y2="6" />
-      <line x1="3" y1="12" x2="21" y2="12" />
-      <line x1="3" y1="18" x2="21" y2="18" />
-    </svg>
-  );
-}
-
-function CloseIcon() {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <line x1="18" y1="6" x2="6" y2="18" />
-      <line x1="6" y1="6" x2="18" y2="18" />
-    </svg>
   );
 }

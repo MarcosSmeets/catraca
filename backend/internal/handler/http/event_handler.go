@@ -20,6 +20,7 @@ type EventHandler struct {
 	getEventUC   *eventuc.GetEventUseCase
 	listSeatsUC  *eventuc.ListSeatsUseCase
 	orgRepo      repository.OrganizationRepository
+	sectionRepo  repository.SectionRepository
 }
 
 func NewEventHandler(
@@ -27,12 +28,14 @@ func NewEventHandler(
 	getEventUC *eventuc.GetEventUseCase,
 	listSeatsUC *eventuc.ListSeatsUseCase,
 	orgRepo repository.OrganizationRepository,
+	sectionRepo repository.SectionRepository,
 ) *EventHandler {
 	return &EventHandler{
 		listEventsUC: listEventsUC,
 		getEventUC:   getEventUC,
 		listSeatsUC:  listSeatsUC,
 		orgRepo:      orgRepo,
+		sectionRepo:  sectionRepo,
 	}
 }
 
@@ -187,9 +190,27 @@ func (h *EventHandler) ListSeatsByOrganization(w http.ResponseWriter, r *http.Re
 		return
 	}
 
+	// Best-effort enrichment with per-section image URLs. Sections live in a
+	// separate table; if the lookup fails we still return seats without
+	// section images rather than 500-ing on an otherwise-working endpoint.
+	imageBySection := map[string]string{}
+	if h.sectionRepo != nil {
+		if sections, secErr := h.sectionRepo.ListByEventID(r.Context(), eventID); secErr == nil {
+			for _, s := range sections {
+				if s.ImageURL != "" {
+					imageBySection[s.Name] = s.ImageURL
+				}
+			}
+		}
+	}
+
 	resp := make([]dto.SeatResponse, 0, len(seats))
 	for _, s := range seats {
-		resp = append(resp, toSeatResponse(s))
+		sr := toSeatResponse(s)
+		if url, ok := imageBySection[s.Section]; ok {
+			sr.SectionImageURL = url
+		}
+		resp = append(resp, sr)
 	}
 
 	writeJSON(w, http.StatusOK, resp)

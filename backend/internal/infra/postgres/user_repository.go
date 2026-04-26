@@ -104,13 +104,23 @@ func (r *UserRepository) Update(ctx context.Context, u *entity.User) error {
 	return nil
 }
 
-func (r *UserRepository) UpdateStripeConnect(ctx context.Context, userID uuid.UUID, stripeConnectAccountID string, chargesEnabled bool) error {
-	if err := r.queries.UpdateUserStripeConnect(ctx, pgdb.UpdateUserStripeConnectParams{
-		ID:                          userID,
-		StripeConnectAccountID:      stripeConnectAccountID,
-		StripeConnectChargesEnabled: chargesEnabled,
+func (r *UserRepository) UpdateSubaccount(ctx context.Context, userID uuid.UUID, subaccountID string, enabled bool) error {
+	if err := r.queries.UpdateUserSubaccount(ctx, pgdb.UpdateUserSubaccountParams{
+		ID:                       userID,
+		GatewaySubaccountID:      subaccountID,
+		GatewaySubaccountEnabled: enabled,
 	}); err != nil {
-		return fmt.Errorf("UserRepository.UpdateStripeConnect: %w", err)
+		return fmt.Errorf("UserRepository.UpdateSubaccount: %w", err)
+	}
+	return nil
+}
+
+func (r *UserRepository) UpdateAsaasCustomerID(ctx context.Context, userID uuid.UUID, customerID string) error {
+	if err := r.queries.UpdateUserAsaasCustomerID(ctx, pgdb.UpdateUserAsaasCustomerIDParams{
+		ID:              userID,
+		AsaasCustomerID: pgtype.Text{String: customerID, Valid: customerID != ""},
+	}); err != nil {
+		return fmt.Errorf("UserRepository.UpdateAsaasCustomerID: %w", err)
 	}
 	return nil
 }
@@ -159,8 +169,9 @@ func (r *UserRepository) dbUserToEntity(u pgdb.User) (*entity.User, error) {
 		Phone:                       phone,
 		Role:                        entity.UserRole(u.Role),
 		OrganizationID:              orgPtr,
-		StripeConnectAccountID:      u.StripeConnectAccountID,
-		StripeConnectChargesEnabled: u.StripeConnectChargesEnabled,
+		GatewaySubaccountID:         u.GatewaySubaccountID,
+		GatewaySubaccountEnabled:    u.GatewaySubaccountEnabled,
+		AsaasCustomerID:             u.AsaasCustomerID.String,
 		CreatedAt:                   u.CreatedAt,
 		UpdatedAt:                   u.UpdatedAt,
 		DeletedAt:                   deletedAt,

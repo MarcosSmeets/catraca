@@ -1,140 +1,280 @@
 "use client";
 
-import Image from "next/image";
+import LogoMark from "@/components/brand/LogoMark";
 import type { Ticket } from "@/lib/mock-data";
+import { SPORTS, getSportKey } from "@/lib/sports";
 import { TicketQr } from "./TicketQr";
+import { LiveTicketQr } from "./LiveTicketQr";
 
 function formatTicketWhen(iso: string): string {
   const d = new Date(iso);
-  const datePart = new Intl.DateTimeFormat("pt-BR", {
+  const date = new Intl.DateTimeFormat("pt-BR", {
     weekday: "short",
     day: "2-digit",
     month: "short",
+    year: "numeric",
     timeZone: "America/Sao_Paulo",
   }).format(d);
-  const timePart = new Intl.DateTimeFormat("pt-BR", {
-    hour: "numeric",
+  const time = new Intl.DateTimeFormat("pt-BR", {
+    hour: "2-digit",
     minute: "2-digit",
     timeZone: "America/Sao_Paulo",
   }).format(d);
-  return `${datePart} | ${timePart}`;
-}
-
-/**
- * Semicircular scalloped edge — visible only in dark mode (light mode
- * uses var(--color-surface) which blends with the page background).
- * In dark mode a lighter gray creates visible "perforated" notches.
- */
-function ScallopedEdge({ flip }: { flip?: boolean }) {
-  const pos = flip ? "0%" : "100%";
-  return (
-    <div className="w-full h-[14px] shrink-0 relative" aria-hidden>
-      {/* Light mode: dark scallops against white card */}
-      <div
-        className="absolute inset-0 dark:hidden"
-        style={{
-          background: `radial-gradient(circle at 50% ${pos}, transparent 5px, #1a1c1c 5.5px)`,
-          backgroundSize: "18px 14px",
-        }}
-      />
-      {/* Dark mode: contrasting gray so the scallops are visible */}
-      <div
-        className="absolute inset-0 hidden dark:block"
-        style={{
-          background: `radial-gradient(circle at 50% ${pos}, transparent 5px, #2a2c2d 5.5px)`,
-          backgroundSize: "18px 14px",
-        }}
-      />
-    </div>
-  );
+  return `${date}, ${time}`;
 }
 
 type TicketFaceProps = {
   ticket: Ticket;
-  /** When false, QR block shows placeholder message */
   showQr: boolean;
 };
 
-/** Visual ticket pass (reference layout: premium strip, branding, event block, pink band, QR, seat line). */
 export function TicketFace({ ticket, showQr }: TicketFaceProps) {
   const ev = ticket.event;
   const seat = ticket.seat;
-  const title =
-    ev && ev.homeTeam && ev.awayTeam
-      ? `${ev.homeTeam} vs ${ev.awayTeam}`
-      : "Evento";
+  const sportKey = getSportKey(ev?.sport) ?? "futebol";
+  const meta = SPORTS[sportKey];
+
+  const home = ev?.homeTeam ?? "Time";
+  const away = ev?.awayTeam ?? "Time";
   const when = ev?.startsAt ? formatTicketWhen(ev.startsAt) : "—";
   const venue = ev?.venueName ?? "—";
-  const seatLine =
-    seat != null
-      ? `SETOR ${seat.section}  FILEIRA ${seat.row}  ASSENTO ${seat.number}`
-      : "—";
+  const code = `CTR·${(ev?.id ?? "").slice(0, 6).toUpperCase()}·${ticket.id.slice(0, 6).toUpperCase()}`;
 
   return (
-    <div className="w-[min(100%,340px)] mx-auto bg-surface-lowest text-on-surface shadow-[0_12px_40px_rgba(0,0,0,0.35)] rounded-sm overflow-hidden border border-outline-variant/30">
-      <ScallopedEdge />
-      <div className="bg-[#0a0a0a] text-center py-2.5 px-3">
-          <span className="font-display font-bold text-[11px] tracking-[0.35em] text-white uppercase">
-            Premium
+    <div style={{ position: "relative", margin: "0 auto", maxWidth: 440 }}>
+      <div
+        style={{
+          background: "oklch(0.97 0.004 300)",
+          color: "oklch(0.16 0.006 300)",
+          borderRadius: 18,
+          overflow: "hidden",
+          boxShadow:
+            "0 20px 60px oklch(0 0 0 / 0.5), 0 4px 12px oklch(0 0 0 / 0.4)",
+          fontFamily: "var(--font-sans)",
+        }}
+      >
+        {/* Sport-colored header */}
+        <div
+          style={{
+            background: meta.color,
+            color: "oklch(0.15 0 0)",
+            padding: "14px 24px",
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+          }}
+        >
+          <div
+            style={{
+              width: 6,
+              height: 6,
+              borderRadius: "50%",
+              background: "oklch(0.15 0 0)",
+            }}
+          />
+          <span
+            style={{
+              fontFamily: "var(--font-mono)",
+              fontSize: 11,
+              letterSpacing: "0.12em",
+              textTransform: "uppercase",
+              fontWeight: 700,
+            }}
+          >
+            Ingresso · {meta.label}
           </span>
         </div>
 
-        <div className="bg-white px-5 pt-5 pb-4 border-b-2 border-accent">
-          <div className="flex flex-col items-center gap-3">
-            <Image
-              src="/logo.png"
-              alt="Catraca"
-              width={120}
-              height={48}
-              className="h-10 w-auto object-contain"
+        <div style={{ padding: "28px 24px 0", textAlign: "center" }}>
+          {/* Brand */}
+          <div
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 8,
+              marginBottom: 4,
+            }}
+          >
+            <LogoMark
+              size={20}
+              color="oklch(0.15 0 0)"
+              accent="oklch(0.58 0.22 5)"
             />
-            <p className="font-display font-black text-2xl tracking-tight text-[#0a0a0a] uppercase">
-              C<span className="text-accent">A</span>TR<span className="text-accent">A</span>C<span className="text-accent">A</span>
-            </p>
+            <span
+              style={{
+                fontFamily: "var(--font-display)",
+                fontSize: 14,
+                letterSpacing: "0.14em",
+                textTransform: "uppercase",
+                fontWeight: 700,
+              }}
+            >
+              Catraca
+            </span>
           </div>
-        </div>
 
-        <div className="relative bg-[#141416] px-4 py-5 text-white">
-          <p className="font-display font-black text-base sm:text-lg text-center uppercase tracking-tight leading-snug">
-            {title}
-          </p>
-          <p className="mt-2 text-center text-sm text-white/95 font-body">{when}</p>
-          <p className="mt-1 text-center text-xs text-white/55 font-body">{venue}</p>
-        </div>
+          <div
+            style={{
+              fontFamily: "var(--font-display)",
+              fontSize: 28,
+              textTransform: "uppercase",
+              letterSpacing: "0.02em",
+              lineHeight: 1,
+              marginTop: 14,
+            }}
+          >
+            {home}
+          </div>
+          <div
+            style={{
+              fontFamily: "var(--font-sans)",
+              fontSize: 14,
+              color: "oklch(0.45 0 0)",
+              marginTop: 4,
+            }}
+          >
+            vs
+          </div>
+          <div
+            style={{
+              fontFamily: "var(--font-display)",
+              fontSize: 28,
+              textTransform: "uppercase",
+              letterSpacing: "0.02em",
+              lineHeight: 1,
+              marginTop: 4,
+            }}
+          >
+            {away}
+          </div>
 
-        <div className="relative bg-accent h-3">
-          <span
-            className="absolute left-0 top-1/2 -translate-y-1/2 w-3.5 h-7 rounded-r-full bg-[#141416]"
-            aria-hidden
-          />
-          <span
-            className="absolute right-0 top-1/2 -translate-y-1/2 w-3.5 h-7 rounded-l-full bg-[#141416]"
-            aria-hidden
-          />
-        </div>
+          <div
+            style={{
+              margin: "20px 0 18px",
+              fontSize: 13,
+              color: "oklch(0.35 0 0)",
+            }}
+          >
+            {when}
+            <br />
+            <span style={{ fontWeight: 600, color: "oklch(0.16 0 0)" }}>{venue}</span>
+          </div>
 
-        <div className="bg-[#141416] px-4 pt-5 pb-4 flex flex-col items-center">
-          {showQr ? (
-            <>
-              <TicketQr value={ticket.qrCode} size={200} className="rounded-sm" />
-              <p className="mt-3 text-[10px] font-mono text-white/50 text-center break-all max-w-full px-1">
-                {ticket.qrCode}
-              </p>
-            </>
+          {/* Perforated divider */}
+          <div
+            style={{
+              height: 16,
+              background:
+                "repeating-linear-gradient(90deg, oklch(0.8 0 0) 0 6px, transparent 6px 12px)",
+              margin: "0 -24px 22px",
+              position: "relative",
+            }}
+          >
+            <div
+              style={{
+                position: "absolute",
+                left: -10,
+                top: -4,
+                width: 24,
+                height: 24,
+                borderRadius: "50%",
+                background: "var(--bg-0)",
+              }}
+            />
+            <div
+              style={{
+                position: "absolute",
+                right: -10,
+                top: -4,
+                width: 24,
+                height: 24,
+                borderRadius: "50%",
+                background: "var(--bg-0)",
+              }}
+            />
+          </div>
+
+          {/* QR */}
+          {showQr && ticket.qrCode ? (
+            <div
+              style={{
+                display: "inline-block",
+                padding: 12,
+                background: "white",
+                borderRadius: 8,
+                border: "1px solid oklch(0.9 0 0)",
+              }}
+            >
+              <LiveTicketQr ticketId={ticket.id} fallbackValue={ticket.qrCode} size={200} />
+            </div>
           ) : (
-            <div className="py-8 px-4 text-center text-white/45 text-sm font-body">
+            <div
+              style={{
+                padding: "32px 12px",
+                fontSize: 13,
+                color: "oklch(0.45 0 0)",
+              }}
+            >
               QR indisponível para este status.
             </div>
           )}
-        </div>
 
-        <div className="bg-[#141416] px-4 pb-5 pt-0">
-          <p className="text-center text-[11px] sm:text-xs font-display font-semibold tracking-wide text-white uppercase">
-            {seatLine}
-          </p>
-        </div>
+          <div
+            style={{
+              fontFamily: "var(--font-mono)",
+              fontSize: 10,
+              color: "oklch(0.5 0 0)",
+              marginTop: 14,
+              letterSpacing: "0.14em",
+            }}
+          >
+            {code}
+          </div>
 
-      <ScallopedEdge flip />
+          {/* Seat grid */}
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr 1fr",
+              gap: 6,
+              margin: "20px -4px 0",
+              padding: "16px 0 24px",
+              borderTop: "1px dashed oklch(0.85 0 0)",
+            }}
+          >
+            <SeatField label="Setor" value={seat?.section ?? "—"} />
+            <SeatField label="Fileira" value={seat?.row ?? "—"} />
+            <SeatField label="Assento" value={seat?.number ?? "—"} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SeatField({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <div
+        style={{
+          fontSize: 9,
+          color: "oklch(0.45 0 0)",
+          letterSpacing: "0.12em",
+          textTransform: "uppercase",
+          fontWeight: 700,
+        }}
+      >
+        {label}
+      </div>
+      <div
+        style={{
+          fontFamily: "var(--font-display)",
+          fontSize: 17,
+          marginTop: 2,
+        }}
+      >
+        {value}
+      </div>
     </div>
   );
 }

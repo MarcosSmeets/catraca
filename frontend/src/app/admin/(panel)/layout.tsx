@@ -5,20 +5,41 @@ import { useState, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAdminAuthStore } from "@/store/admin-auth";
 import { adminAuthLogout } from "@/lib/admin-auth-api";
-import Logo from "@/components/brand/Logo";
+import LogoLockup from "@/components/brand/LogoLockup";
+import LogoMark from "@/components/brand/LogoMark";
+import { AdminNavIcon, type AdminNavIconName } from "@/components/admin/AdminSidebarIcons";
+import { AdminTopbar } from "@/components/admin/AdminTopbar";
 
-const baseNavItems = [
-  { href: "/admin", label: "Dashboard", icon: "⬛" },
-  { href: "/admin/venues", label: "Estádios", icon: "🏟" },
-  { href: "/admin/events", label: "Eventos", icon: "📅" },
-  { href: "/admin/tickets/scan", label: "Validar Ingresso", icon: "✓" },
+type NavItem = { href: string; label: string; icon: AdminNavIconName };
+
+const baseNavItems: NavItem[] = [
+  { href: "/admin", label: "Dashboard", icon: "dashboard" },
+  { href: "/admin/venues", label: "Estádios", icon: "venues" },
+  { href: "/admin/events", label: "Eventos", icon: "events" },
+  { href: "/admin/catalogo", label: "Catálogo", icon: "catalog" },
+  { href: "/admin/tickets/scan", label: "Validar Ingresso", icon: "scan" },
 ];
 
-const platformNavItem = {
+const equipeNavItem: NavItem = { href: "/admin/equipe", label: "Equipe", icon: "equipe" };
+
+const platformNavItem: NavItem = {
   href: "/admin/organizacoes",
   label: "Organizações",
-  icon: "🏢",
+  icon: "orgs",
 };
+
+function sidebarNavForRole(role: string | undefined): NavItem[] {
+  if (role === "staff") {
+    return [{ href: "/admin/tickets/scan", label: "Validar Ingresso", icon: "scan" }];
+  }
+  if (role === "platform_admin") {
+    return [baseNavItems[0], platformNavItem, ...baseNavItems.slice(1)];
+  }
+  if (role === "admin" || role === "organizer") {
+    return [baseNavItems[0], equipeNavItem, ...baseNavItems.slice(1)];
+  }
+  return baseNavItems;
+}
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -26,7 +47,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const { adminUser, clear } = useAdminAuthStore();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  // Close sidebar on navigation
   useEffect(() => {
     setSidebarOpen(false);
   }, [pathname]);
@@ -40,19 +60,23 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     }
   }
 
+  const navLinkClass = (isActive: boolean) =>
+    [
+      "flex items-center gap-2.5 px-3 py-2.5 text-sm font-display font-semibold tracking-wide transition-colors duration-150 rounded-[var(--r-3)]",
+      isActive
+        ? "bg-[var(--brand-magenta)] text-white"
+        : "text-[var(--fg-1)] hover:bg-[var(--bg-3)] hover:text-[var(--fg-0)]",
+    ].join(" ");
+
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-surface-lowest">
-      {/* Mobile top bar */}
       <header className="lg:hidden flex items-center justify-between px-4 h-14 bg-surface-low border-b border-outline-variant shrink-0">
-        <Link href="/" className="flex items-center group">
-          <Logo
-            variant="wordmark"
-            className="!h-9 !max-h-10 max-w-[min(100%,260px)] sm:!h-10 group-hover:opacity-90 transition-opacity duration-150"
-          />
+        <Link href="/" className="flex items-center group" style={{ textDecoration: "none" }}>
+          <LogoLockup height={22} className="group-hover:opacity-90 transition-opacity duration-150" />
         </Link>
         <button
           onClick={() => setSidebarOpen((v) => !v)}
-          className="p-2 text-on-surface/60 hover:text-on-surface transition-colors duration-150 rounded-sm"
+          className="p-2 text-[var(--fg-2)] hover:text-[var(--fg-0)] transition-colors duration-150 rounded-[var(--r-3)]"
           aria-label={sidebarOpen ? "Fechar menu" : "Abrir menu"}
           aria-expanded={sidebarOpen}
         >
@@ -60,7 +84,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </button>
       </header>
 
-      {/* Backdrop */}
       {sidebarOpen && (
         <div
           className="fixed inset-0 z-30 bg-black/40 lg:hidden"
@@ -69,65 +92,69 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         />
       )}
 
-      {/* Sidebar */}
       <aside
         className={[
-          "fixed lg:static inset-y-0 left-0 z-40 w-60 shrink-0",
+          "fixed lg:static inset-y-0 left-0 z-40 w-[240px] shrink-0",
           "bg-surface-low border-r border-outline-variant flex flex-col",
           "transition-transform duration-300 ease-in-out",
           sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
         ].join(" ")}
       >
-        {/* Sidebar header — desktop */}
-        <div className="hidden lg:flex px-6 py-5 border-b border-outline-variant flex-col">
-          <Link href="/" className="flex items-center group">
-            <Logo
-              variant="wordmark"
-              className="!h-10 !max-h-11 max-w-[220px] shrink-0 lg:!h-11 lg:!max-h-11 lg:max-w-[240px] group-hover:opacity-90 transition-opacity duration-150"
-            />
+        <div className="hidden lg:flex px-5 py-5 border-b border-outline-variant items-center gap-3">
+          <Link href="/" style={{ textDecoration: "none", display: "flex", alignItems: "center" }}>
+            <LogoMark size={26} />
           </Link>
-          <p className="text-xs font-body text-on-surface/40 mt-1">Painel Administrativo</p>
+          <div>
+            <div
+              style={{
+                fontFamily: "var(--font-display)",
+                fontSize: 15,
+                letterSpacing: "0.08em",
+                lineHeight: 1,
+                textTransform: "uppercase",
+                color: "var(--fg-0)",
+              }}
+            >
+              Catraca<span style={{ color: "var(--brand-magenta)" }}>.</span>
+            </div>
+            <div
+              style={{
+                fontFamily: "var(--font-mono)",
+                fontSize: 9,
+                color: "var(--fg-2)",
+                letterSpacing: "0.14em",
+                textTransform: "uppercase",
+                marginTop: 3,
+              }}
+            >
+              Painel Admin
+            </div>
+          </div>
         </div>
 
-        {/* Mobile sidebar header */}
-        <div className="lg:hidden px-6 py-4 border-b border-outline-variant">
-          <p className="text-xs font-body text-on-surface/40 uppercase tracking-wider">Painel Administrativo</p>
+        <div className="lg:hidden px-4 py-4 border-b border-outline-variant">
+          <p
+            className="text-[10px] uppercase tracking-[0.12em]"
+            style={{ color: "var(--fg-3)", fontFamily: "var(--font-mono)" }}
+          >
+            Painel administrativo
+          </p>
         </div>
 
-        <nav className="flex-1 px-3 py-4 flex flex-col gap-1">
-          {(adminUser?.role === "platform_admin"
-            ? [
-                baseNavItems[0],
-                platformNavItem,
-                ...baseNavItems.slice(1),
-              ]
-            : baseNavItems
-          ).map((item) => {
+        <nav className="flex-1 px-2 py-3 flex flex-col gap-0.5">
+          {sidebarNavForRole(adminUser?.role).map((item) => {
             const isActive =
-              item.href === "/admin"
-                ? pathname === "/admin"
-                : pathname.startsWith(item.href);
+              item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
             return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={[
-                  "flex items-center gap-3 px-3 py-2.5 rounded-sm text-sm font-display font-semibold transition-colors duration-150",
-                  isActive
-                    ? "bg-accent text-on-accent"
-                    : "text-on-surface/60 hover:bg-surface-high hover:text-on-surface",
-                ]
-                  .filter(Boolean)
-                  .join(" ")}
-              >
-                <span className="text-base leading-none">{item.icon}</span>
+              <Link key={item.href} href={item.href} className={navLinkClass(isActive)}>
+                <AdminNavIcon name={item.icon} className="shrink-0 opacity-90" />
                 {item.label}
               </Link>
             );
           })}
         </nav>
 
-        <div className="px-4 py-4 border-t border-outline-variant flex flex-col gap-2">
+        <div className="px-3 py-4 border-t border-outline-variant flex flex-col gap-2">
           <div className="px-2">
             <p className="text-xs font-body text-on-surface/40 truncate">{adminUser?.email}</p>
             <p className="text-xs font-display font-semibold text-on-surface/60 uppercase tracking-tight mt-0.5">
@@ -135,20 +162,43 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </p>
           </div>
           <button
+            type="button"
             onClick={handleLogout}
-            className="flex items-center gap-2 px-3 py-2 rounded-sm text-xs font-display font-semibold text-on-surface/50 hover:bg-error/10 hover:text-error transition-colors duration-150 w-full text-left"
+            className="flex items-center gap-2 px-3 py-2 rounded-[var(--r-3)] text-xs font-display font-semibold text-on-surface/50 hover:bg-error/10 hover:text-error transition-colors duration-150 w-full text-left"
           >
-            <span>↩</span>
+            <LogoutGlyph />
             Sair do painel
           </button>
         </div>
       </aside>
 
-      {/* Main content */}
-      <main className="flex-1 overflow-auto min-w-0">
-        <div className="max-w-5xl mx-auto px-4 md:px-8 py-6 md:py-8">{children}</div>
+      <main className="flex-1 overflow-auto min-w-0 flex flex-col">
+        <div className="hidden lg:block">
+          <AdminTopbar />
+        </div>
+        <div className="flex-1 max-w-[1400px] w-full mx-auto px-4 md:px-8 py-6 md:py-8">{children}</div>
       </main>
     </div>
+  );
+}
+
+function LogoutGlyph() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <polyline points="16 17 21 12 16 7" />
+      <line x1="21" y1="12" x2="9" y2="12" />
+    </svg>
   );
 }
 
