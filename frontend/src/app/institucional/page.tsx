@@ -98,6 +98,7 @@ function Nav() {
             ["Problema", "#problema"],
             ["Como funciona", "#como-funciona"],
             ["Produto", "#produto"],
+            ["Roadmap", "/roadmap"],
             ["Fundador", "#fundador"],
             ["Investidores", "#investidores"],
           ].map(([l, href]) => (
@@ -1939,6 +1940,7 @@ function Footer() {
             items={[
               { l: "Home do Catraca", href: "/" },
               { l: "Sobre", href: "/sobre" },
+              { l: "Roadmap", href: "/roadmap" },
               { l: "Para organizadores", href: "/para-organizadores" },
             ]}
           />
