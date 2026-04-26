@@ -9,7 +9,13 @@ import { formatCurrency, formatDate, type Order } from "@/lib/mock-data";
 import { useCartStore } from "@/store/cart";
 import { useAuthStore } from "@/store/auth";
 import { apiFetch, ApiError } from "@/lib/api";
-import { PENDING_CHECKOUT_ORDER_ID_KEY } from "@/lib/checkout-storage";
+import {
+  PENDING_CHECKOUT_ORDER_ID_KEY,
+  clearCheckoutDraft,
+  readCheckoutDraft,
+  writeCheckoutDraft,
+  type CheckoutDraft,
+} from "@/lib/checkout-storage";
 import { createPayment, type CreatePaymentResponse } from "@/lib/payment-api";
 import { toast } from "sonner";
 
@@ -119,6 +125,7 @@ function CheckoutPageInner() {
     expirationDate?: string;
     orderId: string;
   } | null>(null);
+  const [hydrated, setHydrated] = useState(false);
   const canceledToastShown = useRef(false);
 
   useEffect(() => {
@@ -146,6 +153,93 @@ function CheckoutPageInner() {
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [cepLoading, setCepLoading] = useState(false);
+
+  // Hydrate `step`, buyer form, payment method, and PIX payload from a session
+  // draft when the user returns to /checkout while an order is still pending.
+  // Without this, React state resets and the user is sent back to the first
+  // step even though their order/cart is intact.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const draft = readCheckoutDraft();
+      const pendingId =
+        typeof window !== "undefined"
+          ? window.sessionStorage.getItem(PENDING_CHECKOUT_ORDER_ID_KEY)
+          : null;
+
+      if (!draft || !pendingId || draft.orderId !== pendingId) {
+        if (draft) clearCheckoutDraft();
+        setHydrated(true);
+        return;
+      }
+
+      // Verify the pending order is still PENDING before restoring UI state.
+      // If it's already paid, /checkout redirects to /tickets via ensureOrder
+      // on the next confirm; here we just bail on hydration.
+      if (accessToken) {
+        try {
+          const existing = await apiFetch<Order>(`/me/orders/${pendingId}`, { accessToken });
+          if (cancelled) return;
+          if (existing.status !== "PENDING") {
+            clearCheckoutDraft();
+            setHydrated(true);
+            return;
+          }
+        } catch {
+          if (cancelled) return;
+          clearCheckoutDraft();
+          setHydrated(true);
+          return;
+        }
+      }
+
+      setForm(draft.form);
+      setPaymentMethod(draft.paymentMethod);
+      setInstallments(draft.installments);
+
+      if (draft.step === "pix" && draft.pixPayload) {
+        const exp = draft.pixPayload.expirationDate
+          ? new Date(draft.pixPayload.expirationDate).getTime()
+          : null;
+        if (exp && exp <= Date.now()) {
+          // QR expired — drop the user back on the payment step so they can regenerate.
+          clearCheckoutDraft();
+          setStep("payment");
+          toast.message("O PIX expirou. Gere um novo.");
+        } else {
+          setPixPayload(draft.pixPayload);
+          setStep("pix");
+        }
+      } else {
+        setStep(draft.step);
+      }
+      setHydrated(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // Run once on mount; deps intentionally empty.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Persist the in-flight checkout state once an order has been created. We
+  // gate on the pending order id (set by ensureOrder) so we don't write a
+  // draft for someone who hasn't started a real order yet.
+  useEffect(() => {
+    if (!hydrated) return;
+    if (typeof window === "undefined") return;
+    const pendingId = window.sessionStorage.getItem(PENDING_CHECKOUT_ORDER_ID_KEY);
+    if (!pendingId) return;
+    const draft: CheckoutDraft = {
+      orderId: pendingId,
+      step,
+      paymentMethod,
+      installments,
+      form,
+      pixPayload: pixPayload ?? undefined,
+    };
+    writeCheckoutDraft(draft);
+  }, [hydrated, step, paymentMethod, installments, form, pixPayload]);
 
   function updateField(key: keyof typeof form, value: string) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -288,6 +382,7 @@ function CheckoutPageInner() {
             method: "POST",
             accessToken,
           });
+          clearCheckoutDraft();
           clearCart();
           router.push("/checkout/success");
         } catch {
@@ -332,6 +427,7 @@ function CheckoutPageInner() {
       }
 
       // Credit card: status CONFIRMED is captured immediately. Webhook fulfills the order.
+      clearCheckoutDraft();
       clearCart();
       router.push("/checkout/success");
     } catch (err) {
@@ -354,11 +450,14 @@ function CheckoutPageInner() {
         const order = await apiFetch<Order>(`/me/orders/${pixPayload.orderId}`, { accessToken });
         if (cancelled) return;
         if (order.status === "PAID") {
+          clearCheckoutDraft();
           clearCart();
           router.push("/checkout/success");
         }
         if (order.status === "FAILED") {
           setSubmitError("Pagamento falhou ou expirou.");
+          setPixPayload(null);
+          clearCheckoutDraft();
           setStep("payment");
         }
       } catch {
@@ -370,6 +469,10 @@ function CheckoutPageInner() {
       window.clearInterval(interval);
     };
   }, [step, pixPayload, accessToken, clearCart, router]);
+
+  if (!hydrated) {
+    return <CheckoutPageFallback />;
+  }
 
   return (
     <MainLayout>
