@@ -97,7 +97,13 @@ export async function apiFetch<T>(
     const hadSession = useAuthStore.getState().user !== null;
     useAuthStore.getState().clear();
     if (hadSession && typeof window !== "undefined") {
-      window.location.href = `/login?redirect=${encodeURIComponent(window.location.pathname)}`;
+      // Defer the hard navigation so React can finish the current render.
+      // Navigating synchronously while a render is in flight aborts the
+      // document load and Chrome/Firefox surface a generic neterror page.
+      const target = `/login?redirect=${encodeURIComponent(window.location.pathname)}`;
+      queueMicrotask(() => {
+        window.location.href = target;
+      });
     }
     throw new ApiError(401, "Session expired. Please log in again.");
   }

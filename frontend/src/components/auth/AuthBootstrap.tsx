@@ -15,8 +15,13 @@ import { PUBLIC_API_BASE_URL } from "@/lib/public-api-base";
  */
 export function AuthBootstrap() {
   useEffect(() => {
-    const { user, setAuth, clear } = useAuthStore.getState();
-    if (!user) return;
+    const { user, accessToken, setAuth, clear } = useAuthStore.getState();
+    // Only reconcile when the access token is missing — that's the actual
+    // phantom-login state (localStorage user outlived the cookie). When the
+    // token is already present (fresh login, normal reload), an immediate
+    // /auth/refresh racing the first /me/* requests can tear render state and
+    // surface the browser's neterror page.
+    if (!user || accessToken) return;
 
     const controller = new AbortController();
     fetch(`${PUBLIC_API_BASE_URL}/auth/refresh`, {
