@@ -13,8 +13,14 @@ export function MatchdayHero() {
   const { data: tickets = [] } = useTickets();
 
   const upcoming = tickets
-    .filter((t) => t.status === "VALID" && t.event?.startsAt)
-    .map((t) => ({ ...t, hoursAway: t.event ? hoursUntil(t.event.startsAt) : Number.POSITIVE_INFINITY }))
+    .filter(
+      (t) =>
+        t.status === "VALID" &&
+        t.event?.startsAt &&
+        t.event.venueName &&
+        t.event.venueCity,
+    )
+    .map((t) => ({ ...t, hoursAway: hoursUntil(t.event!.startsAt) }))
     .filter((t) => t.hoursAway >= -3 && t.hoursAway <= 24)
     .sort((a, b) => a.hoursAway - b.hoursAway);
 
