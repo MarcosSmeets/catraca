@@ -27,7 +27,7 @@ export function LiveTicketQr({ ticketId, fallbackValue, size, className }: Props
     let cancelled = false;
     let es: EventSource | null = null;
 
-    const url = new URL(`${PUBLIC_API_BASE_URL}/me/tickets/${ticketId}/qr/live`);
+    const url = new URL(`${PUBLIC_API_BASE_URL}/me/tickets/${ticketId}/qr/live`, window.location.origin);
     url.searchParams.set("access_token", accessToken);
     es = new EventSource(url.toString(), { withCredentials: true });
 

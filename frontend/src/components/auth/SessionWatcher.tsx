@@ -33,7 +33,10 @@ export function SessionWatcher() {
       // The backend's auth middleware already accepts Authorization header tokens; we
       // rely on the Next.js proxy to forward credentials. As a fallback, the cookie
       // refresh path will catch a stale session within 15 minutes.
-      const url = new URL(`${PUBLIC_API_BASE_URL}/me/events`);
+      // PUBLIC_API_BASE_URL is relative in prod (e.g. "/api"), so new URL needs
+      // a base. Resolving against window.location keeps the request same-origin
+      // and lets the Next proxy forward the HttpOnly cookie.
+      const url = new URL(`${PUBLIC_API_BASE_URL}/me/events`, window.location.origin);
       url.searchParams.set("access_token", accessToken);
       es = new EventSource(url.toString(), { withCredentials: true });
 
