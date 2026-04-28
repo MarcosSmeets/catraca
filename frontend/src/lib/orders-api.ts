@@ -29,10 +29,13 @@ async function createOrder(data: CreateOrderRequest): Promise<CreateOrderRespons
   });
 }
 
-/** Response from POST /orders — payment continues via POST /orders/{id}/payment (Asaas). */
+/** Response from POST /orders. For free orders (totalCents === 0) the backend
+ * fulfills inline and returns status="PAID"; otherwise payment continues via
+ * POST /orders/{id}/payment (Asaas). */
 export interface CreateOrderResponse {
   orderId: string;
   totalCents: number;
+  status: string;
   paymentEnabled: boolean;
 }
 

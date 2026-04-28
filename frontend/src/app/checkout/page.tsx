@@ -316,7 +316,7 @@ function CheckoutPageInner() {
     return opts;
   }, [total]);
 
-  async function ensureOrder(): Promise<{ orderId: string; paymentEnabled: boolean } | null> {
+  async function ensureOrder(): Promise<{ orderId: string; paymentEnabled: boolean; status: string } | null> {
     const pendingId =
       typeof window !== "undefined" ? sessionStorage.getItem(PENDING_CHECKOUT_ORDER_ID_KEY) : null;
     if (pendingId && accessToken) {
@@ -328,7 +328,7 @@ function CheckoutPageInner() {
           return null;
         }
         if (existing.status === "PENDING") {
-          return { orderId: pendingId, paymentEnabled: true };
+          return { orderId: pendingId, paymentEnabled: true, status: "PENDING" };
         }
         sessionStorage.removeItem(PENDING_CHECKOUT_ORDER_ID_KEY);
       } catch (e) {
@@ -346,6 +346,7 @@ function CheckoutPageInner() {
     const orderRes = await apiFetch<{
       orderId: string;
       totalCents: number;
+      status: string;
       paymentEnabled: boolean;
     }>("/orders", {
       method: "POST",
@@ -364,8 +365,11 @@ function CheckoutPageInner() {
         buyerState: form.state,
       }),
     });
-    sessionStorage.setItem(PENDING_CHECKOUT_ORDER_ID_KEY, orderRes.orderId);
-    return { orderId: orderRes.orderId, paymentEnabled: orderRes.paymentEnabled };
+    // Free orders are fulfilled inline by the backend — no pending id to track.
+    if (orderRes.status !== "PAID") {
+      sessionStorage.setItem(PENDING_CHECKOUT_ORDER_ID_KEY, orderRes.orderId);
+    }
+    return { orderId: orderRes.orderId, paymentEnabled: orderRes.paymentEnabled, status: orderRes.status };
   }
 
   async function handleConfirm() {
@@ -374,6 +378,14 @@ function CheckoutPageInner() {
     try {
       const ord = await ensureOrder();
       if (!ord) return;
+
+      // Free order: backend already marked as PAID and issued tickets.
+      if (ord.status === "PAID") {
+        clearCheckoutDraft();
+        clearCart();
+        router.push("/checkout/success");
+        return;
+      }
 
       // Dev path: gateway disabled.
       if (!ord.paymentEnabled) {

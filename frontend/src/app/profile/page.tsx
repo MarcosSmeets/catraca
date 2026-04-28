@@ -10,7 +10,6 @@ import { ProfileTabs, type ProfileTab } from "@/components/profile/ProfileTabs";
 import { PerfilDados } from "@/components/profile/PerfilDados";
 import { PerfilPedidos } from "@/components/profile/PerfilPedidos";
 import { PerfilMetodos } from "@/components/profile/PerfilMetodos";
-import { PerfilNotifs } from "@/components/profile/PerfilNotifs";
 import { PerfilDependentes } from "@/components/profile/PerfilDependentes";
 import { PerfilInteresses } from "@/components/profile/PerfilInteresses";
 import { PerfilSeguranca } from "@/components/profile/PerfilSeguranca";
@@ -73,7 +72,6 @@ export default function ProfilePage() {
         {tab === "pedidos" && <PerfilPedidos />}
         {tab === "metodos" && <PerfilMetodos />}
         {tab === "dependentes" && <PerfilDependentes />}
-        {tab === "notifs" && <PerfilNotifs />}
         {tab === "seguranca" && <PerfilSeguranca />}
         {tab === "privacidade" && <PerfilPrivacidade />}
       </div>

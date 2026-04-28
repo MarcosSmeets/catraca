@@ -518,22 +518,7 @@ a { color: inherit; text-decoration: none; }
   letter-spacing: 0.04em;
   color: white;
   box-shadow: 0 12px 32px oklch(0.64 0.22 5 / 0.35);
-  position: relative;
   text-transform: uppercase;
-}
-.profile-hero__avatar-edit {
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--bg-2);
-  border: 2px solid var(--bg-0);
-  display: grid;
-  place-items: center;
-  color: var(--fg-0);
-  cursor: pointer;
 }
 .profile-hero__name {
   font-family: var(--font-display);

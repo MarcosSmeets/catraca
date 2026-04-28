@@ -355,6 +355,7 @@ func (h *UserHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, dto.CreateOrderResponse{
 		OrderID:        output.Order.ID.String(),
 		TotalCents:     output.Order.TotalCents,
+		Status:         string(output.Order.Status),
 		PaymentEnabled: h.paymentEnabled,
 	})
 }

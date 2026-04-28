@@ -11,7 +11,7 @@ export function PerfilDados({ paidOrders }: { paidOrders: number }) {
   const { data: user } = useProfile();
   const update = useUpdateProfile();
   const { data: favorites = [] } = useFavoriteSports();
-  const [form, setForm] = useState({ name: "", email: "", phone: "", birthdate: "" });
+  const [form, setForm] = useState({ name: "", email: "", phone: "" });
 
   useEffect(() => {
     if (user) {
@@ -39,10 +39,9 @@ export function PerfilDados({ paidOrders }: { paidOrders: number }) {
   }
 
   const items = [
-    { label: "E-mail verificado", done: Boolean(user?.email) },
+    { label: "E-mail cadastrado", done: Boolean(user?.email) },
     { label: "CPF validado", done: true },
-    { label: "Telefone + OTP", done: Boolean(form.phone) },
-    { label: "Foto de perfil", done: false },
+    { label: "Telefone", done: Boolean(form.phone) },
     { label: "Esportes favoritos", done: favorites.length > 0 },
   ];
 
@@ -102,34 +101,22 @@ export function PerfilDados({ paidOrders }: { paidOrders: number }) {
                 />
               </div>
             </div>
-            <div className="perfil-dados__row-2">
-              <div>
-                <label className="field-label">CPF</label>
-                <div style={{ position: "relative" }}>
-                  <input
-                    className="input"
-                    defaultValue="•••.•••.•••-••"
-                    readOnly
-                    style={{ background: "var(--bg-0)", color: "var(--fg-1)", fontFamily: "var(--font-mono)" }}
-                  />
-                  <Icon.lock
-                    size={14}
-                    style={{ position: "absolute", right: 14, top: 15, color: "var(--fg-3)", pointerEvents: "none" }}
-                  />
-                </div>
-                <div style={{ fontSize: 11, color: "var(--fg-2)", marginTop: 6, lineHeight: 1.5 }}>
-                  O CPF não pode ser alterado após o cadastro.
-                </div>
-              </div>
-              <div>
-                <label className="field-label">Data de nascimento</label>
+            <div>
+              <label className="field-label">CPF</label>
+              <div style={{ position: "relative" }}>
                 <input
                   className="input"
-                  placeholder="DD/MM/AAAA"
-                  value={form.birthdate}
-                  onChange={(e) => field("birthdate", e.target.value)}
-                  style={{ fontFamily: "var(--font-mono)" }}
+                  defaultValue="•••.•••.•••-••"
+                  readOnly
+                  style={{ background: "var(--bg-0)", color: "var(--fg-1)", fontFamily: "var(--font-mono)" }}
                 />
+                <Icon.lock
+                  size={14}
+                  style={{ position: "absolute", right: 14, top: 15, color: "var(--fg-3)", pointerEvents: "none" }}
+                />
+              </div>
+              <div style={{ fontSize: 11, color: "var(--fg-2)", marginTop: 6, lineHeight: 1.5 }}>
+                O CPF não pode ser alterado após o cadastro.
               </div>
             </div>
           </div>
@@ -151,42 +138,6 @@ export function PerfilDados({ paidOrders }: { paidOrders: number }) {
             </div>
           </div>
 
-          <div
-            style={{
-              marginTop: 24,
-              padding: "18px 20px",
-              background: "var(--bg-1)",
-              borderRadius: 12,
-              border: "1px solid var(--line)",
-              display: "flex",
-              alignItems: "center",
-              gap: 16,
-            }}
-          >
-            <div
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: 10,
-                background: "var(--info-soft)",
-                color: "var(--info)",
-                display: "grid",
-                placeItems: "center",
-                flexShrink: 0,
-              }}
-            >
-              <Icon.shield size={20} />
-            </div>
-            <div style={{ flex: 1 }}>
-              <div style={{ fontWeight: 700, fontSize: 14 }}>Autenticação em dois fatores</div>
-              <div style={{ fontSize: 12, color: "var(--fg-2)", marginTop: 2 }}>
-                Ative por SMS ou app autenticador. Recomendado.
-              </div>
-            </div>
-            <button type="button" className="btn btn-secondary btn-sm">
-              Ativar
-            </button>
-          </div>
         </section>
 
         <div style={{ display: "flex", gap: 12, justifyContent: "flex-end" }}>
