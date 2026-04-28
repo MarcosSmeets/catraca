@@ -112,8 +112,8 @@ func (o *Order) Validate() error {
 	if o.Kind != OrderKindPrimary && o.Kind != OrderKindResale {
 		return errors.New("invalid order kind")
 	}
-	if o.TotalCents <= 0 {
-		return errors.New("order total must be positive")
+	if o.TotalCents < 0 {
+		return errors.New("order total must not be negative")
 	}
 	return nil
 }

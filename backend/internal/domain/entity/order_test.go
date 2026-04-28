@@ -30,9 +30,15 @@ func TestNewOrder_EmptyReservations(t *testing.T) {
 	assert.EqualError(t, err, "order must have at least one reservation")
 }
 
-func TestNewOrder_ZeroTotal(t *testing.T) {
-	_, err := entity.NewOrder(uuid.New(), entity.OrderKindPrimary, []uuid.UUID{uuid.New()}, nil, 0, "pi_test", testBuyer())
-	assert.EqualError(t, err, "order total must be positive")
+func TestNewOrder_ZeroTotal_Allowed(t *testing.T) {
+	o, err := entity.NewOrder(uuid.New(), entity.OrderKindPrimary, []uuid.UUID{uuid.New()}, nil, 0, "", testBuyer())
+	require.NoError(t, err)
+	assert.Equal(t, int64(0), o.TotalCents)
+}
+
+func TestNewOrder_NegativeTotal(t *testing.T) {
+	_, err := entity.NewOrder(uuid.New(), entity.OrderKindPrimary, []uuid.UUID{uuid.New()}, nil, -1, "pi_test", testBuyer())
+	assert.EqualError(t, err, "order total must not be negative")
 }
 
 func TestNewOrder_Resale_Valid(t *testing.T) {

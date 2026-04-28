@@ -131,7 +131,7 @@ func main() {
 	reserveSeatUC := reservationuc.NewReserveSeatUseCase(seatRepo, reservationRepo, eventRepo, seatLocker)
 	releaseSeatUC := reservationuc.NewReleaseSeatUseCase(reservationRepo, seatRepo, seatLocker)
 
-	createOrderUC := orderuc.NewCreateOrderUseCase(reservationRepo, seatRepo, eventRepo, orderRepo)
+	createOrderUC := orderuc.NewCreateOrderUseCase(reservationRepo, seatRepo, eventRepo, orderRepo, ticketRepo, sseSeatBroadcaster{hub: sseHub})
 	createPaymentUC := orderuc.NewCreatePaymentUseCase(orderRepo, userRepo, paymentMethodRepo, paymentGateway, cfg.AsaasDueDateDays)
 	regeneratePixUC := orderuc.NewRegeneratePixUseCase(orderRepo, userRepo, reservationRepo, paymentGateway, cfg.AsaasDueDateDays)
 	getOrderUC := orderuc.NewGetOrderUseCase(orderRepo)
@@ -438,4 +438,20 @@ func main() {
 		log.Error().Err(err).Msg("server exited with error")
 	}
 	log.Info().Msg("server stopped")
+}
+
+// sseSeatBroadcaster adapts *sse.Hub to the orderuc.SeatBroadcaster port so
+// the use case stays free of handler/http imports.
+type sseSeatBroadcaster struct{ hub *sse.Hub }
+
+func (b sseSeatBroadcaster) BroadcastSeatUpdate(eventID, seatID uuid.UUID, status string) {
+	if b.hub == nil {
+		return
+	}
+	b.hub.Broadcast(eventID, sse.SeatUpdateEvent{
+		Type:    "seat_update",
+		SeatID:  seatID.String(),
+		Status:  status,
+		EventID: eventID.String(),
+	})
 }
