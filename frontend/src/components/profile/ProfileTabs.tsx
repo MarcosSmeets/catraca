@@ -8,7 +8,6 @@ export type ProfileTab =
   | "pedidos"
   | "metodos"
   | "dependentes"
-  | "notifs"
   | "seguranca"
   | "privacidade";
 
@@ -24,7 +23,6 @@ const TABS: TabDef[] = [
   { key: "pedidos", label: "Pedidos", icon: "ticket" },
   { key: "metodos", label: "Pagamento", icon: "lock" },
   { key: "dependentes", label: "Dependentes", icon: "user" },
-  { key: "notifs", label: "Notificações", icon: "spark" },
   { key: "seguranca", label: "Segurança", icon: "shield" },
   { key: "privacidade", label: "Privacidade (LGPD)", icon: "lock" },
 ];
