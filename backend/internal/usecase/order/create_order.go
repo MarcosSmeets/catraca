@@ -7,17 +7,10 @@ import (
 	"math"
 
 	"github.com/google/uuid"
-	"github.com/rs/zerolog/log"
 
 	"github.com/marcos-smeets/catraca/backend/internal/domain/entity"
 	"github.com/marcos-smeets/catraca/backend/internal/domain/repository"
 )
-
-// SeatBroadcaster lets the use case publish seat status changes without
-// depending on the SSE handler package (which lives in the outer ring).
-type SeatBroadcaster interface {
-	BroadcastSeatUpdate(eventID, seatID uuid.UUID, status string)
-}
 
 var (
 	ErrReservationNotFound  = errors.New("reservation not found")
@@ -28,8 +21,8 @@ var (
 
 type CreateOrderInput struct {
 	UserID                 uuid.UUID
-	ReservationIDs       []uuid.UUID
-	Buyer                entity.BuyerDetails
+	ReservationIDs         []uuid.UUID
+	Buyer                  entity.BuyerDetails
 	ExpectedOrganizationID *uuid.UUID
 }
 
@@ -42,8 +35,6 @@ type CreateOrderUseCase struct {
 	seatRepo        repository.SeatRepository
 	eventRepo       repository.EventRepository
 	orderRepo       repository.OrderRepository
-	ticketRepo      repository.TicketRepository
-	broadcaster     SeatBroadcaster
 }
 
 func NewCreateOrderUseCase(
@@ -51,16 +42,12 @@ func NewCreateOrderUseCase(
 	seatRepo repository.SeatRepository,
 	eventRepo repository.EventRepository,
 	orderRepo repository.OrderRepository,
-	ticketRepo repository.TicketRepository,
-	broadcaster SeatBroadcaster,
 ) *CreateOrderUseCase {
 	return &CreateOrderUseCase{
 		reservationRepo: reservationRepo,
 		seatRepo:        seatRepo,
 		eventRepo:       eventRepo,
 		orderRepo:       orderRepo,
-		ticketRepo:      ticketRepo,
-		broadcaster:     broadcaster,
 	}
 }
 
@@ -124,60 +111,7 @@ func (uc *CreateOrderUseCase) Execute(ctx context.Context, input CreateOrderInpu
 		return nil, fmt.Errorf("create order: persist: %w", err)
 	}
 
-	// Free orders skip the payment gateway entirely: mark paid, convert
-	// reservations, sell seats, issue tickets — same effects the webhook
-	// processor runs for paid orders, but inline.
-	if totalCents == 0 {
-		if err := uc.fulfillFreeOrder(ctx, order, reservations); err != nil {
-			return nil, fmt.Errorf("create order: fulfill free: %w", err)
-		}
-	}
-
 	return &CreateOrderOutput{Order: order}, nil
-}
-
-func (uc *CreateOrderUseCase) fulfillFreeOrder(ctx context.Context, order *entity.Order, reservations []*entity.Reservation) error {
-	if err := order.MarkPaid(); err != nil {
-		return fmt.Errorf("mark paid: %w", err)
-	}
-	if err := uc.orderRepo.UpdateStatus(ctx, order.ID, order.Status); err != nil {
-		return fmt.Errorf("update order status: %w", err)
-	}
-
-	for _, res := range reservations {
-		if err := res.Convert(); err != nil {
-			log.Warn().Err(err).Stringer("reservation_id", res.ID).Msg("convert reservation failed, force-converting")
-			res.Status = entity.ReservationStatusConverted
-		}
-		_ = uc.reservationRepo.UpdateStatus(ctx, res.ID, res.Status)
-
-		seat, err := uc.seatRepo.GetByID(ctx, res.SeatID)
-		if err != nil {
-			log.Error().Err(err).Stringer("seat_id", res.SeatID).Msg("get seat failed")
-			continue
-		}
-		if err := seat.Sell(); err != nil {
-			log.Warn().Err(err).Stringer("seat_id", seat.ID).Msg("sell seat failed")
-		}
-		_ = uc.seatRepo.UpdateStatus(ctx, seat.ID, entity.SeatStatusSold)
-
-		ticket, err := entity.NewTicket(order.ID, seat.EventID, seat.ID, order.UserID)
-		if err != nil {
-			log.Error().Err(err).Msg("new ticket failed")
-			continue
-		}
-		if err := uc.ticketRepo.Create(ctx, ticket); err != nil {
-			log.Error().Err(err).Msg("create ticket failed")
-			continue
-		}
-
-		if uc.broadcaster != nil {
-			uc.broadcaster.BroadcastSeatUpdate(seat.EventID, seat.ID, entity.SeatStatusSold.String())
-		}
-	}
-
-	log.Info().Stringer("order_id", order.ID).Msg("free order fulfilled inline")
-	return nil
 }
 
 // GetOrderUseCase fetches a single order by ID, enforcing ownership.

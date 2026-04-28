@@ -17,6 +17,7 @@ import {
   type CheckoutDraft,
 } from "@/lib/checkout-storage";
 import { createPayment, regeneratePixPayment, type CreatePaymentResponse } from "@/lib/payment-api";
+import { confirmFreeOrder } from "@/lib/orders-api";
 import { toast } from "sonner";
 
 type Step = "payment" | "confirm" | "pix";
@@ -365,10 +366,7 @@ function CheckoutPageInner() {
         buyerState: form.state,
       }),
     });
-    // Free orders are fulfilled inline by the backend — no pending id to track.
-    if (orderRes.status !== "PAID") {
-      sessionStorage.setItem(PENDING_CHECKOUT_ORDER_ID_KEY, orderRes.orderId);
-    }
+    sessionStorage.setItem(PENDING_CHECKOUT_ORDER_ID_KEY, orderRes.orderId);
     return { orderId: orderRes.orderId, paymentEnabled: orderRes.paymentEnabled, status: orderRes.status };
   }
 
@@ -379,11 +377,20 @@ function CheckoutPageInner() {
       const ord = await ensureOrder();
       if (!ord) return;
 
-      // Free order: backend already marked as PAID and issued tickets.
-      if (ord.status === "PAID") {
-        clearCheckoutDraft();
-        clearCart();
-        router.push("/checkout/success");
+      // Free order: skip the payment gateway entirely. The user explicitly
+      // clicked "Confirmar pedido grátis" — the backend marks PAID and
+      // issues tickets only on this call, never automatically at order
+      // creation.
+      if (total === 0) {
+        try {
+          await confirmFreeOrder(ord.orderId, accessToken);
+          sessionStorage.removeItem(PENDING_CHECKOUT_ORDER_ID_KEY);
+          clearCheckoutDraft();
+          clearCart();
+          router.push("/checkout/success");
+        } catch {
+          setSubmitError("Não foi possível confirmar o pedido grátis.");
+        }
         return;
       }
 
@@ -595,37 +602,43 @@ function CheckoutPageInner() {
 
                 <section className="catraca-section">
                   <h2 className="font-display font-bold text-sm uppercase tracking-tight text-on-surface mb-5">
-                    Forma de pagamento
+                    {total === 0 ? "Pedido grátis" : "Forma de pagamento"}
                   </h2>
 
-                  <div className="flex gap-2 mb-6">
-                    <button
-                      type="button"
-                      onClick={() => setPaymentMethod("PIX")}
-                      className={[
-                        "flex-1 py-2.5 px-4 rounded-md text-sm font-display font-semibold tracking-tight transition-all duration-150 cursor-pointer",
-                        paymentMethod === "PIX"
-                          ? "bg-accent text-on-accent"
-                          : "bg-surface-high text-on-surface/50 hover:text-on-surface",
-                      ].join(" ")}
-                    >
-                      PIX
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPaymentMethod("CREDIT_CARD")}
-                      className={[
-                        "flex-1 py-2.5 px-4 rounded-md text-sm font-display font-semibold tracking-tight transition-all duration-150 cursor-pointer",
-                        paymentMethod === "CREDIT_CARD"
-                          ? "bg-accent text-on-accent"
-                          : "bg-surface-high text-on-surface/50 hover:text-on-surface",
-                      ].join(" ")}
-                    >
-                      Cartão de crédito
-                    </button>
-                  </div>
+                  {total === 0 ? (
+                    <p className="text-sm font-body text-on-surface/60">
+                      Este evento é gratuito — nenhum valor será cobrado. Confirme o pedido para receber seu ingresso.
+                    </p>
+                  ) : (
+                    <div className="flex gap-2 mb-6">
+                      <button
+                        type="button"
+                        onClick={() => setPaymentMethod("PIX")}
+                        className={[
+                          "flex-1 py-2.5 px-4 rounded-md text-sm font-display font-semibold tracking-tight transition-all duration-150 cursor-pointer",
+                          paymentMethod === "PIX"
+                            ? "bg-accent text-on-accent"
+                            : "bg-surface-high text-on-surface/50 hover:text-on-surface",
+                        ].join(" ")}
+                      >
+                        PIX
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPaymentMethod("CREDIT_CARD")}
+                        className={[
+                          "flex-1 py-2.5 px-4 rounded-md text-sm font-display font-semibold tracking-tight transition-all duration-150 cursor-pointer",
+                          paymentMethod === "CREDIT_CARD"
+                            ? "bg-accent text-on-accent"
+                            : "bg-surface-high text-on-surface/50 hover:text-on-surface",
+                        ].join(" ")}
+                      >
+                        Cartão de crédito
+                      </button>
+                    </div>
+                  )}
 
-                  {paymentMethod === "CREDIT_CARD" && (
+                  {total > 0 && paymentMethod === "CREDIT_CARD" && (
                     <div className="flex flex-col gap-4">
                       <Input
                         label="Nome impresso no cartão"
@@ -685,7 +698,7 @@ function CheckoutPageInner() {
                       </div>
                     </div>
                   )}
-                  {paymentMethod === "PIX" && (
+                  {total > 0 && paymentMethod === "PIX" && (
                     <p className="text-sm font-body text-on-surface/60">
                       Após confirmar, mostraremos o QR Code PIX. O pedido é confirmado automaticamente assim que o pagamento for compensado pelo seu banco (geralmente em segundos).
                     </p>
@@ -722,7 +735,9 @@ function CheckoutPageInner() {
                     <div className="flex justify-between text-sm">
                       <span className="font-body text-on-surface/50">Pagamento</span>
                       <span className="font-body text-on-surface text-right max-w-[14rem]">
-                        {paymentMethod === "PIX"
+                        {total === 0
+                          ? "Pedido grátis"
+                          : paymentMethod === "PIX"
                           ? "PIX"
                           : `Cartão de crédito${
                               installments > 1
@@ -749,7 +764,11 @@ function CheckoutPageInner() {
                     ← Voltar
                   </Button>
                   <Button fullWidth size="lg" onClick={handleConfirm} disabled={loading}>
-                    {loading ? "Processando…" : `Pagar ${formatCurrency(total)}`}
+                    {loading
+                      ? "Processando…"
+                      : total === 0
+                      ? "Confirmar pedido grátis"
+                      : `Pagar ${formatCurrency(total)}`}
                   </Button>
                 </div>
               </div>

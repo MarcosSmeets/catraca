@@ -29,14 +29,31 @@ async function createOrder(data: CreateOrderRequest): Promise<CreateOrderRespons
   });
 }
 
-/** Response from POST /orders. For free orders (totalCents === 0) the backend
- * fulfills inline and returns status="PAID"; otherwise payment continues via
- * POST /orders/{id}/payment (Asaas). */
+/** Response from POST /orders. The order is always created in PENDING state.
+ * Paid orders proceed via POST /orders/{id}/payment (Asaas); free orders
+ * (totalCents === 0) proceed via POST /orders/{id}/confirm-free. */
 export interface CreateOrderResponse {
   orderId: string;
   totalCents: number;
   status: string;
   paymentEnabled: boolean;
+}
+
+export interface ConfirmFreeOrderResponse {
+  orderId: string;
+  status: string;
+}
+
+/** Fulfill a zero-cost order without going through the payment gateway.
+ * Caller must pass an accessToken because this mutates server state. */
+export async function confirmFreeOrder(
+  orderId: string,
+  accessToken: string | null,
+): Promise<ConfirmFreeOrderResponse> {
+  return apiFetch<ConfirmFreeOrderResponse>(`/orders/${orderId}/confirm-free`, {
+    method: "POST",
+    accessToken,
+  });
 }
 
 export function useOrders() {

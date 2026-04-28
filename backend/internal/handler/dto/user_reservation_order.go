@@ -41,14 +41,22 @@ type CreateOrderRequest struct {
 	BuyerState        string   `json:"buyerState"`
 }
 
-// CreateOrderResponse is returned after creating an order. For paid orders the
-// payment runs through POST /orders/{id}/payment; for free orders (totalCents
-// == 0) the order is fulfilled inline and returned with status=PAID.
+// CreateOrderResponse is returned after creating an order. The order is
+// always created in PENDING state. Paid orders proceed via POST
+// /orders/{id}/payment; free orders (totalCents == 0) proceed via POST
+// /orders/{id}/confirm-free.
 type CreateOrderResponse struct {
 	OrderID         string `json:"orderId"`
 	TotalCents      int64  `json:"totalCents"`
 	Status          string `json:"status"`
 	PaymentEnabled  bool   `json:"paymentEnabled"`
+}
+
+// ConfirmFreeOrderResponse is returned by POST /orders/{id}/confirm-free
+// after a zero-cost order is fulfilled inline (no gateway call).
+type ConfirmFreeOrderResponse struct {
+	OrderID string `json:"orderId"`
+	Status  string `json:"status"`
 }
 
 // CreatePaymentCardDTO is the optional credit-card data the frontend sends when method=CREDIT_CARD.

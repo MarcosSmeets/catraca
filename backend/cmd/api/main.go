@@ -131,9 +131,10 @@ func main() {
 	reserveSeatUC := reservationuc.NewReserveSeatUseCase(seatRepo, reservationRepo, eventRepo, seatLocker)
 	releaseSeatUC := reservationuc.NewReleaseSeatUseCase(reservationRepo, seatRepo, seatLocker)
 
-	createOrderUC := orderuc.NewCreateOrderUseCase(reservationRepo, seatRepo, eventRepo, orderRepo, ticketRepo, sseSeatBroadcaster{hub: sseHub})
+	createOrderUC := orderuc.NewCreateOrderUseCase(reservationRepo, seatRepo, eventRepo, orderRepo)
 	createPaymentUC := orderuc.NewCreatePaymentUseCase(orderRepo, userRepo, paymentMethodRepo, paymentGateway, cfg.AsaasDueDateDays)
 	regeneratePixUC := orderuc.NewRegeneratePixUseCase(orderRepo, userRepo, reservationRepo, paymentGateway, cfg.AsaasDueDateDays)
+	confirmFreeOrderUC := orderuc.NewConfirmFreeOrderUseCase(orderRepo, reservationRepo, seatRepo, ticketRepo, sseSeatBroadcaster{hub: sseHub})
 	getOrderUC := orderuc.NewGetOrderUseCase(orderRepo)
 	listOrdersUC := orderuc.NewListOrdersUseCase(orderRepo)
 
@@ -206,6 +207,7 @@ func main() {
 		CreateOrderUC:          createOrderUC,
 		CreatePaymentUC:        createPaymentUC,
 		RegeneratePixUC:        regeneratePixUC,
+		ConfirmFreeOrderUC:     confirmFreeOrderUC,
 		GetOrderUC:             getOrderUC,
 		ListOrdersUC:           listOrdersUC,
 		ListTicketsUC:          listTicketsUC,
@@ -325,6 +327,7 @@ func main() {
 		r.With(orderWriteLimiter).Post("/orders", userHandler.CreateOrder)
 		r.With(orderWriteLimiter).Post("/orders/{id}/payment", userHandler.CreatePayment)
 		r.With(orderWriteLimiter).Post("/orders/{id}/payments/pix/regenerate", userHandler.RegeneratePixPayment)
+		r.With(orderWriteLimiter).Post("/orders/{id}/confirm-free", userHandler.ConfirmFreeOrder)
 		r.Get("/me/orders", userHandler.ListOrders)
 		r.Get("/me/orders/{id}", userHandler.GetOrder)
 
