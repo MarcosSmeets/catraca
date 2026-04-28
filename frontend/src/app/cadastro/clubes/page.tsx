@@ -45,7 +45,7 @@ function ClubesInner() {
   }, [user, router]);
 
   useEffect(() => {
-    if (user && sportSlugs.length === 0) router.replace("/cadastro/verificar");
+    if (user && sportSlugs.length === 0) router.replace("/");
   }, [user, sportSlugs.length, router]);
 
   const teamQueries = useQueries({
@@ -74,7 +74,7 @@ function ClubesInner() {
   async function handleFinish() {
     setError(null);
     if (selected.size === 0) {
-      router.push("/cadastro/verificar");
+      router.push("/");
       return;
     }
     setSaving(true);
@@ -88,14 +88,14 @@ function ClubesInner() {
         setError("Não conseguimos salvar seus clubes. Tente de novo ou pule.");
         return;
       }
-      router.push("/cadastro/verificar");
+      router.push("/");
     } finally {
       setSaving(false);
     }
   }
 
   function skip() {
-    router.push("/cadastro/verificar");
+    router.push("/");
   }
 
   return (
