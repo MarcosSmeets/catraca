@@ -151,42 +151,6 @@ export function PerfilDados({ paidOrders }: { paidOrders: number }) {
             </div>
           </div>
 
-          <div
-            style={{
-              marginTop: 24,
-              padding: "18px 20px",
-              background: "var(--bg-1)",
-              borderRadius: 12,
-              border: "1px solid var(--line)",
-              display: "flex",
-              alignItems: "center",
-              gap: 16,
-            }}
-          >
-            <div
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: 10,
-                background: "var(--info-soft)",
-                color: "var(--info)",
-                display: "grid",
-                placeItems: "center",
-                flexShrink: 0,
-              }}
-            >
-              <Icon.shield size={20} />
-            </div>
-            <div style={{ flex: 1 }}>
-              <div style={{ fontWeight: 700, fontSize: 14 }}>Autenticação em dois fatores</div>
-              <div style={{ fontSize: 12, color: "var(--fg-2)", marginTop: 2 }}>
-                Ative por SMS ou app autenticador. Recomendado.
-              </div>
-            </div>
-            <button type="button" className="btn btn-secondary btn-sm">
-              Ativar
-            </button>
-          </div>
         </section>
 
         <div style={{ display: "flex", gap: 12, justifyContent: "flex-end" }}>
