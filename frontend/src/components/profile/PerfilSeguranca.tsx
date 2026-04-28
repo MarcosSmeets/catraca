@@ -8,12 +8,8 @@ import {
   useSessions,
   useRevokeSession,
   useRevokeAllSessions,
-  useStartTwoFactor,
-  useConfirmTwoFactor,
-  type TwoFactorSetupResponse,
 } from "@/lib/security-api";
 import { ApiError } from "@/lib/api";
-import { OtpInput } from "@/components/ui/OtpInput";
 
 function formatRelative(iso: string): string {
   const ms = Date.now() - new Date(iso).getTime();
@@ -31,12 +27,8 @@ export function PerfilSeguranca() {
   const { data: sessions = [], isLoading: sessionsLoading } = useSessions();
   const revokeOne = useRevokeSession();
   const revokeAll = useRevokeAllSessions();
-  const startTwoFactor = useStartTwoFactor();
-  const confirmTwoFactor = useConfirmTwoFactor();
 
   const [pw, setPw] = useState({ current: "", next: "", confirm: "" });
-  const [twoFactor, setTwoFactor] = useState<TwoFactorSetupResponse | null>(null);
-  const [twoFactorCode, setTwoFactorCode] = useState("");
 
   async function submitPassword(e: React.FormEvent) {
     e.preventDefault();
@@ -54,27 +46,6 @@ export function PerfilSeguranca() {
       setPw({ current: "", next: "", confirm: "" });
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : "Erro ao trocar a senha.");
-    }
-  }
-
-  async function beginTwoFactor() {
-    try {
-      const res = await startTwoFactor.mutateAsync();
-      setTwoFactor(res);
-    } catch {
-      toast.error("Não foi possível iniciar o 2FA.");
-    }
-  }
-
-  async function finalizeTwoFactor() {
-    if (twoFactorCode.length !== 6) return;
-    try {
-      await confirmTwoFactor.mutateAsync(twoFactorCode);
-      toast.success("2FA ativado.");
-      setTwoFactor(null);
-      setTwoFactorCode("");
-    } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Código inválido.");
     }
   }
 
@@ -120,77 +91,6 @@ export function PerfilSeguranca() {
             {changePassword.isPending ? "Salvando…" : "Atualizar senha"}
           </button>
         </form>
-      </section>
-
-      {/* 2FA */}
-      <section>
-        <h3 style={sectionTitle}>Verificação em 2 etapas</h3>
-        {!twoFactor ? (
-          <>
-            <p style={{ color: "var(--fg-2)", fontSize: 13, margin: "0 0 14px" }}>
-              Exija um código de autenticador (Google Authenticator, Authy) em logins e operações sensíveis.
-            </p>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={beginTwoFactor}
-              disabled={startTwoFactor.isPending}
-            >
-              <Icon.shield size={16} />
-              {startTwoFactor.isPending ? "Gerando…" : "Ativar 2FA"}
-            </button>
-          </>
-        ) : (
-          <div
-            style={{
-              padding: 20,
-              background: "var(--bg-2)",
-              border: "1px solid var(--line)",
-              borderRadius: 12,
-              display: "grid",
-              gap: 16,
-              maxWidth: 560,
-            }}
-          >
-            <p style={{ fontSize: 13, color: "var(--fg-1)", margin: 0, lineHeight: 1.5 }}>
-              Escaneie o QR com seu app autenticador e insira o código de 6 dígitos para confirmar.
-            </p>
-            <div style={{ display: "flex", gap: 20, alignItems: "center", flexWrap: "wrap" }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={twoFactor.qrDataUrl} alt="QR 2FA" width={160} height={160} style={{ background: "white", borderRadius: 8, padding: 8 }} />
-              <div style={{ flex: 1, minWidth: 220 }}>
-                <div className="field-label" style={{ marginBottom: 6 }}>Código de backup</div>
-                <code
-                  style={{
-                    display: "block",
-                    padding: "8px 12px",
-                    background: "var(--bg-3)",
-                    border: "1px solid var(--line)",
-                    borderRadius: 6,
-                    fontSize: 12,
-                    wordBreak: "break-all",
-                  }}
-                >
-                  {twoFactor.secret}
-                </code>
-              </div>
-            </div>
-            <OtpInput value={twoFactorCode} onChange={setTwoFactorCode} onComplete={finalizeTwoFactor} />
-            <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-              <button type="button" className="btn btn-ghost" onClick={() => setTwoFactor(null)}>
-                Cancelar
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={finalizeTwoFactor}
-                disabled={twoFactorCode.length !== 6 || confirmTwoFactor.isPending}
-              >
-                Confirmar
-              </button>
-            </div>
-          </div>
-        )}
       </section>
 
       {/* Sessions */}

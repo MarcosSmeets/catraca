@@ -54,7 +54,7 @@ export default function EsportesPage() {
   }
 
   function skip() {
-    router.push("/cadastro/verificar");
+    router.push("/");
   }
 
   return (
