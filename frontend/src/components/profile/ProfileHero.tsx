@@ -19,12 +19,7 @@ function initials(name: string) {
 export function ProfileHero({ name, email, memberSince, stats }: Props) {
   return (
     <div className="profile-hero">
-      <div className="profile-hero__avatar">
-        {initials(name)}
-        <button type="button" className="profile-hero__avatar-edit" aria-label="Trocar foto">
-          <Icon.plus size={15} />
-        </button>
-      </div>
+      <div className="profile-hero__avatar">{initials(name)}</div>
 
       <div className="profile-hero__title">
         <div className="t-eyebrow">Sua conta</div>
