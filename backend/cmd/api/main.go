@@ -59,6 +59,11 @@ func main() {
 	}
 	defer pool.Close()
 
+	if err := pginfra.RunMigrations(cfg.DatabaseURL); err != nil {
+		log.Fatal().Err(err).Msg("failed to run database migrations")
+	}
+	log.Info().Msg("database migrations up to date")
+
 	// --- Redis ---
 	redisClient, err := redisinfra.NewClient(cfg.RedisURL)
 	if err != nil {
