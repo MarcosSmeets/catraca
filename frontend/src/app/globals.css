@@ -884,6 +884,28 @@ a { color: inherit; text-decoration: none; }
   }
 }
 
+/* Explorar page grid: two columns desktop, single column mobile. */
+.explorar-grid {
+  grid-template-columns: minmax(260px, 300px) 1fr;
+}
+@media (max-width: 768px) {
+  .explorar-grid {
+    grid-template-columns: 1fr !important;
+    gap: 24px !important;
+  }
+}
+
+/* Horizontally scrollable filter chip strip (mobile only). */
+.chip-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.chip-strip::-webkit-scrollbar { display: none; }
+.chip-strip > * { flex-shrink: 0; }
+
 .catraca-section {
   background: var(--bg-2);
   border: 1px solid var(--line);

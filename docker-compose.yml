@@ -26,28 +26,13 @@ services:
       timeout: 5s
       retries: 5
 
-  migrate:
-    image: migrate/migrate
-    depends_on:
-      postgres:
-        condition: service_healthy
-    volumes:
-      - ./backend/migrations:/migrations
-    command:
-      [
-        "-path=/migrations",
-        "-database=postgres://catraca:catraca@postgres:5432/catraca?sslmode=disable",
-        "up"
-      ]
-    restart: on-failure
-
   scraper:
     build:
       context: ./backend
       dockerfile: Dockerfile.scraper
     depends_on:
-      migrate:
-        condition: service_completed_successfully
+      api:
+        condition: service_started
     environment:
       DATABASE_URL: postgres://catraca:catraca@postgres:5432/catraca?sslmode=disable
       APP_ENV: ${APP_ENV:-development}
@@ -62,8 +47,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      scraper:
-        condition: service_completed_successfully
     environment:
       DATABASE_URL: postgres://catraca:catraca@postgres:5432/catraca?sslmode=disable
       REDIS_URL: redis://redis:6379

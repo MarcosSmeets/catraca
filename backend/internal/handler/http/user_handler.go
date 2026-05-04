@@ -32,6 +32,7 @@ type UserHandler struct {
 	createOrderUC          *orderuc.CreateOrderUseCase
 	createPaymentUC        *orderuc.CreatePaymentUseCase
 	regeneratePixUC        *orderuc.RegeneratePixUseCase
+	confirmFreeOrderUC     *orderuc.ConfirmFreeOrderUseCase
 	getOrderUC             *orderuc.GetOrderUseCase
 	listOrdersUC           *orderuc.ListOrdersUseCase
 	listTicketsUC          *ticketuc.ListTicketsUseCase
@@ -50,6 +51,7 @@ type UserDeps struct {
 	CreateOrderUC          *orderuc.CreateOrderUseCase
 	CreatePaymentUC        *orderuc.CreatePaymentUseCase
 	RegeneratePixUC        *orderuc.RegeneratePixUseCase
+	ConfirmFreeOrderUC     *orderuc.ConfirmFreeOrderUseCase
 	GetOrderUC             *orderuc.GetOrderUseCase
 	ListOrdersUC           *orderuc.ListOrdersUseCase
 	ListTicketsUC          *ticketuc.ListTicketsUseCase
@@ -68,6 +70,7 @@ func NewUserHandler(deps UserDeps) *UserHandler {
 		createOrderUC:          deps.CreateOrderUC,
 		createPaymentUC:        deps.CreatePaymentUC,
 		regeneratePixUC:        deps.RegeneratePixUC,
+		confirmFreeOrderUC:     deps.ConfirmFreeOrderUC,
 		getOrderUC:             deps.GetOrderUC,
 		listOrdersUC:           deps.ListOrdersUC,
 		listTicketsUC:          deps.ListTicketsUC,
@@ -519,6 +522,49 @@ func (h *UserHandler) RegeneratePixPayment(w http.ResponseWriter, r *http.Reques
 		resp.PixExpirationDate = out.PixExpirationDate.Format(time.RFC3339)
 	}
 	writeJSON(w, http.StatusOK, resp)
+}
+
+// ConfirmFreeOrder fulfills a zero-cost order without touching the payment
+// gateway. Demo events ship with zero-priced seats; the buyer still has to
+// click "confirm" on the checkout page to trigger this — fulfillment is not
+// automatic at order creation.
+func (h *UserHandler) ConfirmFreeOrder(w http.ResponseWriter, r *http.Request) {
+	claims := authmw.GetUserClaims(r.Context())
+	if claims == nil {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	idStr := chi.URLParam(r, "id")
+	orderID, err := uuid.Parse(idStr)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid order ID")
+		return
+	}
+
+	out, err := h.confirmFreeOrderUC.Execute(r.Context(), orderuc.ConfirmFreeOrderInput{
+		UserID:  claims.UserID,
+		OrderID: orderID,
+	})
+	if err != nil {
+		switch {
+		case errors.Is(err, repository.ErrNotFound):
+			writeError(w, http.StatusNotFound, "order not found")
+		case errors.Is(err, orderuc.ErrOrderNotPending):
+			writeError(w, http.StatusConflict, "order is not pending")
+		case errors.Is(err, orderuc.ErrOrderNotFree):
+			writeError(w, http.StatusBadRequest, "order requires payment")
+		case errors.Is(err, orderuc.ErrReservationExpired):
+			writeError(w, http.StatusGone, "reservation expired")
+		default:
+			writeError(w, http.StatusInternalServerError, "failed to confirm free order")
+		}
+		return
+	}
+
+	writeJSON(w, http.StatusOK, dto.ConfirmFreeOrderResponse{
+		OrderID: out.Order.ID.String(),
+		Status:  string(out.Order.Status),
+	})
 }
 
 func (h *UserHandler) GetOrder(w http.ResponseWriter, r *http.Request) {

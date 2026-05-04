@@ -8,6 +8,7 @@ import EventCard from "@/components/features/EventCard";
 import Pagination from "@/components/ui/Pagination";
 import Icon from "@/components/ui/Icon";
 import MiniCalendar from "@/components/ui/MiniCalendar";
+import Modal from "@/components/ui/Modal";
 import { EventCardSkeleton } from "@/components/ui/Skeleton";
 import { SportType, formatCurrency } from "@/lib/mock-data";
 import { useEvents } from "@/lib/events-api";
@@ -56,6 +57,12 @@ function SearchPageContent() {
   const [dateTo, setDateTo] = useState(endOfMonthStr);
   const [minPrice, setMinPrice] = useState(PRICE_STEPS[0]);
   const [maxPrice, setMaxPrice] = useState(PRICE_STEPS[PRICE_STEPS.length - 1]);
+  const [moreFiltersOpen, setMoreFiltersOpen] = useState(false);
+
+  const moreFiltersActiveCount =
+    (selectedLeague ? 1 : 0) +
+    (selectedCity ? 1 : 0) +
+    (minPrice > PRICE_STEPS[0] || maxPrice < PRICE_STEPS[PRICE_STEPS.length - 1] ? 1 : 0);
 
   const { data, isLoading } = useEvents(orgSlug, {
     q: query || undefined,
@@ -127,17 +134,106 @@ function SearchPageContent() {
           Todos os ingressos do Catraca em um lugar. Filtre por esporte, cidade, liga ou data.
         </p>
 
+        {/* ── Mobile filter bar (chips + Mais filtros) ──────────── */}
+        <div className="md:hidden" style={{ marginTop: 28, display: "grid", gap: 14 }}>
+          <div style={{ position: "relative" }}>
+            <Icon.search
+              size={16}
+              style={{
+                position: "absolute",
+                left: 14,
+                top: 14,
+                color: "var(--fg-2)",
+                pointerEvents: "none",
+              }}
+            />
+            <input
+              className="input"
+              placeholder="Time, cidade, torneio…"
+              value={query}
+              onChange={(e) => onChange(setQuery)(e.target.value)}
+              style={{ paddingLeft: 40 }}
+            />
+          </div>
+
+          <div className="chip-strip">
+            {PUBLIC_SPORT_FILTERS.map((opt) => {
+              const active = selectedSport === opt.value;
+              const key = opt.value ? getSportKey(opt.value) : null;
+              const meta = key ? SPORTS[key] : null;
+              return (
+                <button
+                  key={opt.value || "all"}
+                  onClick={() => handleSportChange(opt.value)}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 8,
+                    padding: "8px 14px",
+                    background: active ? "var(--bg-3)" : "transparent",
+                    border: `1px solid ${active ? "var(--line-strong)" : "var(--line)"}`,
+                    borderRadius: 999,
+                    color: "var(--fg-0)",
+                    fontSize: 13,
+                    fontWeight: active ? 600 : 500,
+                    cursor: "pointer",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  <span
+                    style={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: "50%",
+                      background: meta?.color ?? "var(--fg-2)",
+                    }}
+                  />
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => setMoreFiltersOpen(true)}
+            style={{ display: "inline-flex", alignItems: "center", gap: 8, justifySelf: "start" }}
+          >
+            <Icon.filter size={14} />
+            Mais filtros
+            {moreFiltersActiveCount > 0 ? (
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  minWidth: 18,
+                  height: 18,
+                  padding: "0 6px",
+                  borderRadius: 999,
+                  background: "var(--brand-magenta)",
+                  color: "var(--fg-0)",
+                  fontSize: 11,
+                  fontWeight: 600,
+                }}
+              >
+                {moreFiltersActiveCount}
+              </span>
+            ) : null}
+          </button>
+        </div>
+
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "minmax(260px, 300px) 1fr",
             gap: 48,
             marginTop: 48,
           }}
           className="explorar-grid"
         >
-          {/* ── Filters ──────────────────────────────────────────── */}
-          <aside>
+          {/* ── Filters (desktop sidebar) ─────────────────────────── */}
+          <aside className="hidden md:block">
             <div style={{ display: "grid", gap: 22 }}>
               <div>
                 <label className="field-label">Busca</label>
@@ -410,6 +506,132 @@ function SearchPageContent() {
           </div>
         </div>
       </div>
+
+      <Modal
+        open={moreFiltersOpen}
+        onClose={() => setMoreFiltersOpen(false)}
+        title="Mais filtros"
+        size="md"
+      >
+        <div style={{ display: "grid", gap: 22 }}>
+          <div>
+            <label className="field-label">Liga / Campeonato</label>
+            <select
+              className="select"
+              value={selectedLeague}
+              onChange={(e) => onChange(setSelectedLeague)(e.target.value)}
+            >
+              {PUBLIC_LEAGUE_FILTERS.map((l) => (
+                <option key={l || "all"} value={l}>
+                  {l || "Todas as ligas"}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="field-label">Cidade</label>
+            <select
+              className="select"
+              value={selectedCity}
+              onChange={(e) => onChange(setSelectedCity)(e.target.value)}
+            >
+              {CITIES.map((c) => (
+                <option key={c || "all"} value={c}>
+                  {c || "Todas as cidades"}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="field-label">Período</label>
+            <MiniCalendar
+              dateFrom={dateFrom}
+              dateTo={dateTo}
+              onChangeFrom={(d) => onChange(setDateFrom)(d)}
+              onChangeTo={(d) => onChange(setDateTo)(d)}
+            />
+          </div>
+
+          <div>
+            <label className="field-label">Faixa de preço</label>
+            <div style={{ display: "grid", gap: 10 }}>
+              <div>
+                <div
+                  style={{
+                    fontSize: 10,
+                    color: "var(--fg-2)",
+                    fontFamily: "var(--font-mono)",
+                    letterSpacing: "0.06em",
+                    marginBottom: 4,
+                  }}
+                >
+                  Mínimo: {formatCurrency(minPrice)}
+                </div>
+                <input
+                  type="range"
+                  min={PRICE_STEPS[0]}
+                  max={PRICE_STEPS[PRICE_STEPS.length - 1]}
+                  step={1000}
+                  value={minPrice}
+                  onChange={(e) =>
+                    onChange(setMinPrice)(
+                      Math.min(Number(e.target.value), maxPrice - 1000),
+                    )
+                  }
+                  style={{ width: "100%", accentColor: "var(--brand-magenta)" }}
+                />
+              </div>
+              <div>
+                <div
+                  style={{
+                    fontSize: 10,
+                    color: "var(--fg-2)",
+                    fontFamily: "var(--font-mono)",
+                    letterSpacing: "0.06em",
+                    marginBottom: 4,
+                  }}
+                >
+                  Máximo: {formatCurrency(maxPrice)}
+                </div>
+                <input
+                  type="range"
+                  min={PRICE_STEPS[0]}
+                  max={PRICE_STEPS[PRICE_STEPS.length - 1]}
+                  step={1000}
+                  value={maxPrice}
+                  onChange={(e) =>
+                    onChange(setMaxPrice)(
+                      Math.max(Number(e.target.value), minPrice + 1000),
+                    )
+                  }
+                  style={{ width: "100%", accentColor: "var(--brand-magenta)" }}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div style={{ display: "flex", gap: 12, marginTop: 4 }}>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={clearAll}
+              style={{ flex: 1 }}
+            >
+              Limpar
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => setMoreFiltersOpen(false)}
+              style={{ flex: 1 }}
+            >
+              Aplicar
+            </button>
+          </div>
+        </div>
+      </Modal>
     </MainLayout>
   );
 }
