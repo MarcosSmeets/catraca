@@ -55,9 +55,9 @@ export default function HomePage() {
       <MatchdayHero />
       {/* ── HERO ───────────────────────────────────────────────────────── */}
       <section
+        className="home-hero-wrap"
         style={{
           position: "relative",
-          minHeight: 620,
           background: `
             radial-gradient(700px 380px at 80% 30%, ${heroMeta.color}22, transparent 70%),
             linear-gradient(180deg, var(--bg-0) 0%, var(--bg-1) 100%)
@@ -75,6 +75,7 @@ export default function HomePage() {
           }}
         />
         <div
+          className="home-hero-icon"
           style={{
             position: "absolute",
             right: -80,
@@ -86,14 +87,7 @@ export default function HomePage() {
         >
           <HeroSportIcon size={540} stroke={1} />
         </div>
-        <div
-          style={{
-            position: "relative",
-            maxWidth: 1280,
-            margin: "0 auto",
-            padding: "96px 32px 64px",
-          }}
-        >
+        <div className="home-hero">
           {hero ? (
             <>
               <div
@@ -101,7 +95,8 @@ export default function HomePage() {
                   display: "inline-flex",
                   alignItems: "center",
                   gap: 10,
-                  marginBottom: 20,
+                  marginBottom: 16,
+                  flexWrap: "wrap",
                 }}
               >
                 <span className="badge badge-magenta">Em destaque</span>
@@ -110,17 +105,7 @@ export default function HomePage() {
                   · {hero.league}
                 </span>
               </div>
-              <h1
-                style={{
-                  fontFamily: "var(--font-display)",
-                  fontWeight: 500,
-                  fontSize: "clamp(64px, 11vw, 160px)",
-                  lineHeight: 0.88,
-                  margin: 0,
-                  letterSpacing: "0.01em",
-                  textTransform: "uppercase",
-                }}
-              >
+              <h1 className="home-hero-title">
                 {hero.homeTeam}
                 <br />
                 <span
@@ -135,41 +120,17 @@ export default function HomePage() {
                 <br />
                 {hero.awayTeam}
               </h1>
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 28,
-                  marginTop: 28,
-                  flexWrap: "wrap",
-                }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 8,
-                    color: "var(--fg-1)",
-                    fontSize: 16,
-                  }}
-                >
+              <div className="home-hero-meta">
+                <div className="home-hero-meta-item">
                   <Icon.pin size={18} stroke={1.6} />
                   {hero.venue.name} · {hero.venue.city}, {hero.venue.state}
                 </div>
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 8,
-                    color: "var(--fg-1)",
-                    fontSize: 16,
-                  }}
-                >
+                <div className="home-hero-meta-item">
                   <Icon.calendar size={18} stroke={1.6} />
                   {formatDate(hero.startsAt)}
                 </div>
               </div>
-              <div style={{ display: "flex", gap: 12, marginTop: 40, flexWrap: "wrap" }}>
+              <div className="home-hero-actions">
                 <Link
                   href={`/e/${DEFAULT_PUBLIC_ORG_SLUG}/events/${hero.id}`}
                   className="btn btn-primary btn-lg"
@@ -229,17 +190,7 @@ export default function HomePage() {
           backdropFilter: "blur(10px)",
         }}
       >
-        <div
-          style={{
-            maxWidth: 1280,
-            margin: "0 auto",
-            padding: "14px 32px",
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            overflowX: "auto",
-          }}
-        >
+        <div className="home-filter-bar">
           {FILTERS.map(({ key, label }) => {
             const active = filter === key;
             const meta = key === "todos" ? null : SPORTS[key];
@@ -295,22 +246,11 @@ export default function HomePage() {
       </section>
 
       {/* ── EM ALTA AGORA ──────────────────────────────────────────────── */}
-      <section style={{ maxWidth: 1280, margin: "0 auto", padding: "56px 32px 24px" }}>
-        <div style={{ display: "flex", alignItems: "baseline", marginBottom: 28 }}>
+      <section className="home-section">
+        <div className="home-section-head">
           <div>
             <div className="t-eyebrow">Jogos da semana</div>
-            <h2
-              style={{
-                fontFamily: "var(--font-display)",
-                fontSize: 48,
-                textTransform: "uppercase",
-                margin: "6px 0 0",
-                letterSpacing: "0.02em",
-                fontWeight: 500,
-              }}
-            >
-              Em alta agora
-            </h2>
+            <h2 className="home-h2">Em alta agora</h2>
           </div>
           <Link
             href={`/search?org=${DEFAULT_PUBLIC_ORG_SLUG}`}
@@ -328,13 +268,7 @@ export default function HomePage() {
             Ver todos <Icon.chevron size={14} />
           </Link>
         </div>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
-            gap: 20,
-          }}
-        >
+        <div className="home-grid-events">
           {isLoading
             ? Array.from({ length: 4 }).map((_, i) => <EventCardSkeleton key={i} />)
             : filteredList
@@ -350,29 +284,14 @@ export default function HomePage() {
       </section>
 
       {/* ── POR ESPORTE ────────────────────────────────────────────────── */}
-      <section style={{ maxWidth: 1280, margin: "0 auto", padding: "40px 32px 48px" }}>
+      <section className="home-section">
         <div className="t-eyebrow" style={{ marginBottom: 8 }}>
           Por esporte
         </div>
-        <h2
-          style={{
-            fontFamily: "var(--font-display)",
-            fontSize: 48,
-            textTransform: "uppercase",
-            margin: "6px 0 28px",
-            letterSpacing: "0.02em",
-            fontWeight: 500,
-          }}
-        >
+        <h2 className="home-h2" style={{ margin: "6px 0 20px" }}>
           Escolha sua paixão
         </h2>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-            gap: 16,
-          }}
-        >
+        <div className="home-grid-sports">
           {(Object.keys(SPORTS) as SportKey[]).map((key) => {
             const s = SPORTS[key];
             const SportIcon = Icon[s.icon];
@@ -381,14 +300,13 @@ export default function HomePage() {
               <Link
                 key={key}
                 href={`/search?org=${DEFAULT_PUBLIC_ORG_SLUG}&sport=${SPORT_KEY_TO_TYPE[key]}`}
+                className="home-sport-card"
                 style={{
                   position: "relative",
-                  padding: "28px 24px",
                   background: `linear-gradient(135deg, ${s.soft}, var(--bg-2) 80%)`,
                   border: "1px solid var(--line)",
                   borderRadius: "var(--r-4)",
                   overflow: "hidden",
-                  minHeight: 180,
                   display: "flex",
                   flexDirection: "column",
                   justifyContent: "space-between",
@@ -468,16 +386,7 @@ export default function HomePage() {
           borderBottom: "1px solid var(--line)",
         }}
       >
-        <div
-          style={{
-            maxWidth: 1280,
-            margin: "0 auto",
-            padding: "64px 32px",
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-            gap: 24,
-          }}
-        >
+        <div className="home-grid-value">
           {(
             [
               {

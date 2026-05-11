@@ -25,18 +25,7 @@ export function MatchCountdown({ to, compact }: { to: string | Date; compact?: b
   }, [target]);
 
   if (value.done) {
-    return (
-      <span
-        style={{
-          fontFamily: "var(--font-display)",
-          fontSize: compact ? 22 : 42,
-          letterSpacing: "0.04em",
-          color: "var(--success)",
-        }}
-      >
-        COMEÇOU
-      </span>
-    );
+    return <span className={`countdown-done${compact ? " is-compact" : ""}`}>COMEÇOU</span>;
   }
 
   const cells: Array<[number, string]> = [
@@ -47,32 +36,11 @@ export function MatchCountdown({ to, compact }: { to: string | Date; compact?: b
   ];
 
   return (
-    <div style={{ display: "flex", gap: compact ? 8 : 16, alignItems: "baseline" }}>
+    <div className={`countdown${compact ? " is-compact" : ""}`}>
       {cells.map(([v, l]) => (
-        <div key={l} style={{ display: "flex", alignItems: "baseline", gap: 4 }}>
-          <span
-            style={{
-              fontFamily: "var(--font-display)",
-              fontSize: compact ? 22 : 48,
-              lineHeight: 0.9,
-              letterSpacing: "0.02em",
-              color: "var(--fg-0)",
-              minWidth: compact ? 24 : 48,
-              textAlign: "center",
-            }}
-          >
-            {v.toString().padStart(2, "0")}
-          </span>
-          <span
-            style={{
-              fontFamily: "var(--font-mono)",
-              fontSize: compact ? 9 : 11,
-              color: "var(--fg-2)",
-              letterSpacing: "0.12em",
-            }}
-          >
-            {l}
-          </span>
+        <div key={l} className="countdown-cell">
+          <span className="countdown-num">{v.toString().padStart(2, "0")}</span>
+          <span className="countdown-label">{l}</span>
         </div>
       ))}
     </div>

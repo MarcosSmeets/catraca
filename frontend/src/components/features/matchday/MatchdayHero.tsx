@@ -33,23 +33,14 @@ export function MatchdayHero() {
 
   return (
     <section
+      className="home-section-tight"
       style={{
-        maxWidth: 1240,
-        margin: "0 auto 24px",
-        padding: "36px 32px",
         background: "linear-gradient(135deg, var(--brand-magenta-soft) 0%, var(--bg-1) 60%)",
         border: "1px solid var(--brand-magenta-border)",
         borderRadius: "var(--r-5)",
       }}
     >
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1fr auto",
-          gap: 32,
-          alignItems: "center",
-        }}
-      >
+      <div className="home-matchday-grid">
         <div>
           <div className="t-eyebrow" style={{ color: "var(--brand-magenta)" }}>
             Dia do jogo
@@ -57,11 +48,11 @@ export function MatchdayHero() {
           <h2
             style={{
               fontFamily: "var(--font-display)",
-              fontSize: "clamp(32px, 4vw, 52px)",
+              fontSize: "clamp(24px, 5vw, 52px)",
               textTransform: "uppercase",
               letterSpacing: "0.02em",
               fontWeight: 500,
-              margin: "6px 0 14px",
+              margin: "6px 0 12px",
               lineHeight: 0.95,
             }}
           >
@@ -74,7 +65,7 @@ export function MatchdayHero() {
           <MatchCountdown to={next.event.startsAt} />
         </div>
 
-        <div style={{ display: "grid", gap: 8, alignContent: "center" }}>
+        <div className="home-matchday-actions">
           <Link
             href={`/tickets/${next.id}`}
             className="btn btn-primary btn-lg"
