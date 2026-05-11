@@ -60,7 +60,7 @@ export default function TicketsPage() {
       <Suspense fallback={null}>
         <TicketsPaidToast />
       </Suspense>
-      <div style={{ maxWidth: 1100, margin: "0 auto", padding: "56px 32px 96px" }}>
+      <div className="tickets-page">
         <div className="t-eyebrow">Sua conta</div>
         <h1
           style={{
@@ -179,29 +179,11 @@ function TicketRow({ ticket, featured }: { ticket: Ticket; featured?: boolean })
   return (
     <Link
       href={`/tickets/${ticket.id}`}
-      style={{
-        display: "grid",
-        gridTemplateColumns: "180px 1fr 140px",
-        background: "var(--bg-2)",
-        border: `1px solid ${featured ? "var(--brand-magenta-border)" : "var(--line)"}`,
-        borderRadius: "var(--r-4)",
-        overflow: "hidden",
-        transition: "transform .15s var(--ease), border-color .15s",
-        position: "relative",
-        textDecoration: "none",
-        color: "inherit",
-      }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.transform = "translateY(-2px)";
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.transform = "";
-      }}
+      className={`ticket-row${featured ? " is-featured" : ""}`}
     >
       <div
+        className="ticket-row-media"
         style={{
-          position: "relative",
-          aspectRatio: "4/3",
           background: `linear-gradient(135deg, ${meta.soft}, var(--bg-1))`,
         }}
       >
@@ -230,13 +212,7 @@ function TicketRow({ ticket, featured }: { ticket: Ticket; featured?: boolean })
           </div>
         )}
       </div>
-      <div
-        style={{
-          padding: "18px 22px",
-          borderLeft: "1px solid var(--line)",
-          minWidth: 0,
-        }}
-      >
+      <div className="ticket-row-content">
         <div
           style={{
             display: "flex",
@@ -256,15 +232,7 @@ function TicketRow({ ticket, featured }: { ticket: Ticket; featured?: boolean })
           {effStatus === "CANCELLED" && <span className="badge badge-danger">Cancelado</span>}
           {ev?.sport && <SportBadge sport={ev.sport} />}
         </div>
-        <div
-          style={{
-            fontFamily: "var(--font-display)",
-            fontSize: 22,
-            textTransform: "uppercase",
-            letterSpacing: "0.02em",
-            lineHeight: 1.1,
-          }}
-        >
+        <div className="ticket-row-title">
           {ev ? (
             <>
               {ev.homeTeam}{" "}
@@ -276,20 +244,12 @@ function TicketRow({ ticket, featured }: { ticket: Ticket; featured?: boolean })
           )}
         </div>
         {ev && (
-          <div style={{ color: "var(--fg-1)", fontSize: 13, marginTop: 6 }}>
+          <div className="ticket-row-meta">
             {formatDate(ev.startsAt)} · {ev.venueName}, {ev.venueCity}
           </div>
         )}
         {seat && (
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(4, auto)",
-              gap: 28,
-              marginTop: 14,
-              fontSize: 12,
-            }}
-          >
+          <div className="ticket-row-seats">
             <div>
               <div className="t-eyebrow" style={{ fontSize: 10 }}>
                 Setor
@@ -325,39 +285,30 @@ function TicketRow({ ticket, featured }: { ticket: Ticket; featured?: boolean })
           </div>
         )}
       </div>
-      <div
-        style={{
-          borderLeft: "1px dashed var(--line)",
-          display: "grid",
-          placeItems: "center",
-          padding: 18,
-          background: "var(--bg-1)",
-        }}
-      >
-        <div style={{ textAlign: "center" }}>
-          <div
-            style={{
-              width: 72,
-              height: 72,
-              margin: "0 auto",
-              borderRadius: 8,
-              background: isValid ? "#fff" : "var(--bg-3)",
-              opacity: isValid ? 1 : 0.4,
-              display: "grid",
-              placeItems: "center",
-            }}
-          >
-            {isValid && ticket.qrCode ? (
-              <TicketQr value={ticket.qrCode} size={60} />
-            ) : (
-              <Icon.qr size={40} stroke={1.4} />
-            )}
-          </div>
+      <div className="ticket-row-qr">
+        <div
+          style={{
+            width: 72,
+            height: 72,
+            borderRadius: 8,
+            background: isValid ? "#fff" : "var(--bg-3)",
+            opacity: isValid ? 1 : 0.4,
+            display: "grid",
+            placeItems: "center",
+            flexShrink: 0,
+          }}
+        >
+          {isValid && ticket.qrCode ? (
+            <TicketQr value={ticket.qrCode} size={60} />
+          ) : (
+            <Icon.qr size={40} stroke={1.4} />
+          )}
+        </div>
+        <div className="ticket-row-qr-text">
           <div
             style={{
               fontSize: 9,
               color: "var(--fg-2)",
-              marginTop: 8,
               fontFamily: "var(--font-mono)",
               letterSpacing: "0.08em",
               textTransform: "uppercase",
