@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import {
   PublicAuthSplitLayout,
   AuthBrandingLogin,
   AuthFormInner,
 } from "@/components/auth/PublicAuthSplitLayout";
 import { Icon } from "@/components/ui/Icon";
-import { login } from "@/lib/auth-api";
+import { login, refreshToken } from "@/lib/auth-api";
 import { useAuthStore } from "@/store/auth";
 import { ApiError } from "@/lib/api";
 
@@ -24,9 +24,9 @@ function safeRedirectPath(raw: string | null): string | null {
 }
 
 export default function LoginPage() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const setAuth = useAuthStore((s) => s.setAuth);
+  const clear = useAuthStore((s) => s.clear);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -37,8 +37,11 @@ export default function LoginPage() {
   useEffect(() => {
     if (searchParams?.get("reason") === "other_device") {
       setNotice("Sua conta foi conectada em outro aparelho. Entre novamente para continuar.");
+    } else if (searchParams?.get("reason") === "session_missing") {
+      clear();
+      setNotice("Sua sessão terminou. Entre novamente para continuar.");
     }
-  }, [searchParams]);
+  }, [clear, searchParams]);
 
   function validate() {
     const next: typeof errors = {};
@@ -55,13 +58,14 @@ export default function LoginPage() {
     setErrors({});
     try {
       const res = await login({ email, password });
-      setAuth(res.user, res.accessToken);
+      const session = await refreshToken();
+      setAuth(res.user, session.accessToken);
       const redirect = safeRedirectPath(
         typeof window !== "undefined"
           ? new URLSearchParams(window.location.search).get("redirect")
           : null,
       );
-      router.push(redirect ?? "/");
+      window.location.assign(redirect ?? "/");
     } catch (err) {
       const message = err instanceof ApiError ? err.message : "Ocorreu um erro. Tente novamente.";
       setErrors({ api: message });

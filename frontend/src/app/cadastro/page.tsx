@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import {
   PublicAuthSplitLayout,
   AuthBrandingSignup,
@@ -10,7 +10,7 @@ import {
 } from "@/components/auth/PublicAuthSplitLayout";
 import { PasswordStrength } from "@/components/auth/PasswordStrength";
 import { Icon } from "@/components/ui/Icon";
-import { register } from "@/lib/auth-api";
+import { refreshToken, register } from "@/lib/auth-api";
 import { useAuthStore } from "@/store/auth";
 import { ApiError } from "@/lib/api";
 
@@ -50,7 +50,6 @@ export default function CadastroPage() {
 }
 
 function CadastroForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const setAuth = useAuthStore((s) => s.setAuth);
   const [referralCode, setReferralCode] = useState<string | undefined>(undefined);
@@ -103,8 +102,9 @@ function CadastroForm() {
         cpf: cpf.replace(/\D/g, ""),
         ...(referralCode ? { referralCode } : {}),
       });
-      setAuth(res.user, res.accessToken);
-      router.push("/cadastro/esportes");
+      const session = await refreshToken();
+      setAuth(res.user, session.accessToken);
+      window.location.assign("/cadastro/esportes");
     } catch (err) {
       const message = err instanceof ApiError ? err.message : "Ocorreu um erro. Tente novamente.";
       setErrors({ api: message });

@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { formatCurrency, type Event } from "@/lib/mock-data";
-import { PUBLIC_API_BASE_URL } from "@/lib/public-api-base";
 import EventPageClient from "@/app/events/[id]/EventPageClient";
 
-const API_URL = PUBLIC_API_BASE_URL;
+const API_URL = (process.env.BACKEND_URL ?? "http://localhost:8080").replace(/\/$/, "");
 
 interface Props {
   params: Promise<{ orgSlug: string; id: string }>;
