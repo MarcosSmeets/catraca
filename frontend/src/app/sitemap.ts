@@ -1,9 +1,8 @@
 import type { MetadataRoute } from "next";
-import { PUBLIC_API_BASE_URL } from "@/lib/public-api-base";
 import { DEFAULT_PUBLIC_ORG_SLUG } from "@/lib/default-org-slug";
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://catraca.com.br";
-const API_URL = PUBLIC_API_BASE_URL;
+const API_URL = (process.env.BACKEND_URL ?? "http://localhost:8080").replace(/\/$/, "");
 const ORG = DEFAULT_PUBLIC_ORG_SLUG;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

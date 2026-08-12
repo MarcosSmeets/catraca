@@ -19,6 +19,10 @@ export interface AuthResponse {
   user: AuthUser;
 }
 
+interface RefreshResponse {
+  accessToken: string;
+}
+
 export async function login(data: LoginRequest): Promise<AuthResponse> {
   return apiFetch<AuthResponse>("/auth/login", {
     method: "POST",
@@ -40,8 +44,10 @@ export async function logout(accessToken: string | null): Promise<void> {
   });
 }
 
-export async function refreshToken(): Promise<AuthResponse> {
-  return apiFetch<AuthResponse>("/auth/refresh", {
+export async function refreshToken(): Promise<RefreshResponse> {
+  return apiFetch<RefreshResponse>("/auth/refresh", {
     method: "POST",
+    accessToken: null,
+    _retry: true,
   });
 }

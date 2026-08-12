@@ -61,6 +61,7 @@ export function middleware(request: NextRequest) {
   if (isProtectedRoute && !hasSession) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("redirect", pathname);
+    loginUrl.searchParams.set("reason", "session_missing");
     return NextResponse.redirect(loginUrl);
   }
 

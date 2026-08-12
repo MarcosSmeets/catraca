@@ -47,13 +47,25 @@ function forwardRequestHeaders(request: NextRequest): Headers {
   return out;
 }
 
-function proxyResponse(upstream: Response): NextResponse {
+function proxyResponse(upstream: Response, path: string[] | undefined): NextResponse {
   const headers = new Headers();
 
   const setCookies =
     typeof upstream.headers.getSetCookie === "function"
       ? upstream.headers.getSetCookie()
-      : [];
+      : [upstream.headers.get("set-cookie")].filter((cookie): cookie is string => Boolean(cookie));
+
+  const route = `/${(path ?? []).join("/")}`;
+  const requiresRefreshCookie = route === "/auth/login" || route === "/auth/register";
+  const hasRefreshCookie = setCookies.some((cookie) =>
+    cookie.toLowerCase().startsWith("refresh_token="),
+  );
+  if (upstream.ok && requiresRefreshCookie && !hasRefreshCookie) {
+    return NextResponse.json(
+      { message: "authentication cookie was not issued" },
+      { status: 502 },
+    );
+  }
   for (const cookie of setCookies) {
     headers.append("set-cookie", cookie);
   }
@@ -90,7 +102,7 @@ async function proxy(request: NextRequest, path: string[] | undefined) {
 
   try {
     const upstream = await fetch(target, init);
-    return proxyResponse(upstream);
+    return proxyResponse(upstream, path);
   } catch {
     return NextResponse.json(
       { message: "upstream unreachable" },
