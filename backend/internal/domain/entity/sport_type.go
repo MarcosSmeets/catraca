@@ -17,6 +17,7 @@ const (
 	SportVolleyball SportType = "volei"
 	SportFutsal     SportType = "futsal"
 	SportAthletics  SportType = "atletismo"
+	SportMotorsport SportType = "automobilismo"
 )
 
 // IsValid reports whether the slug has the expected shape. The caller is

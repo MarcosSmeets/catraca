@@ -28,12 +28,14 @@ const platformNavItem: NavItem = {
   icon: "orgs",
 };
 
+const leadsNavItem: NavItem = { href: "/admin/leads", label: "Leads", icon: "orgs" };
+
 function sidebarNavForRole(role: string | undefined): NavItem[] {
   if (role === "staff") {
     return [{ href: "/admin/tickets/scan", label: "Validar Ingresso", icon: "scan" }];
   }
   if (role === "platform_admin") {
-    return [baseNavItems[0], platformNavItem, ...baseNavItems.slice(1)];
+    return [baseNavItems[0], leadsNavItem, platformNavItem, ...baseNavItems.slice(1)];
   }
   if (role === "admin" || role === "organizer") {
     return [baseNavItems[0], equipeNavItem, ...baseNavItems.slice(1)];
@@ -101,7 +103,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         ].join(" ")}
       >
         <div className="hidden lg:flex px-5 py-5 border-b border-outline-variant items-center gap-3">
-          <Link href="/" style={{ textDecoration: "none", display: "flex", alignItems: "center" }}>
+          <Link href="/" aria-label="Ir para a página inicial" style={{ textDecoration: "none", display: "flex", alignItems: "center" }}>
             <LogoMark size={26} />
           </Link>
           <div>

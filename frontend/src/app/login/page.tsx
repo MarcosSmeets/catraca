@@ -12,6 +12,7 @@ import { Icon } from "@/components/ui/Icon";
 import { login, refreshToken } from "@/lib/auth-api";
 import { useAuthStore } from "@/store/auth";
 import { ApiError } from "@/lib/api";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 
 function validateEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -24,6 +25,7 @@ function safeRedirectPath(raw: string | null): string | null {
 }
 
 export default function LoginPage() {
+  const { locale } = useTranslations(); const en = locale === "en";
   const searchParams = useSearchParams();
   const setAuth = useAuthStore((s) => s.setAuth);
   const clear = useAuthStore((s) => s.clear);
@@ -36,17 +38,17 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (searchParams?.get("reason") === "other_device") {
-      setNotice("Sua conta foi conectada em outro aparelho. Entre novamente para continuar.");
+      setNotice(en ? "Your account was signed in on another device. Sign in again to continue." : "Sua conta foi conectada em outro aparelho. Entre novamente para continuar.");
     } else if (searchParams?.get("reason") === "session_missing") {
       clear();
-      setNotice("Sua sessão terminou. Entre novamente para continuar.");
+      setNotice(en ? "Your session ended. Sign in again to continue." : "Sua sessão terminou. Entre novamente para continuar.");
     }
-  }, [clear, searchParams]);
+  }, [clear, en, searchParams]);
 
   function validate() {
     const next: typeof errors = {};
-    if (!validateEmail(email)) next.email = "Informe um e-mail válido.";
-    if (password.length < 6) next.password = "A senha deve ter pelo menos 6 caracteres.";
+    if (!validateEmail(email)) next.email = en ? "Enter a valid email address." : "Informe um e-mail válido.";
+    if (password.length < 6) next.password = en ? "Password must contain at least 6 characters." : "A senha deve ter pelo menos 6 caracteres.";
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -67,7 +69,7 @@ export default function LoginPage() {
       );
       window.location.assign(redirect ?? "/");
     } catch (err) {
-      const message = err instanceof ApiError ? err.message : "Ocorreu um erro. Tente novamente.";
+      const message = err instanceof ApiError ? err.message : en ? "Something went wrong. Try again." : "Ocorreu um erro. Tente novamente.";
       setErrors({ api: message });
     } finally {
       setLoading(false);
@@ -80,7 +82,7 @@ export default function LoginPage() {
       right={
         <AuthFormInner>
           <div className="t-eyebrow" style={{ color: "var(--brand-magenta)" }}>
-            Acesso
+            {en ? "Account access" : "Acesso"}
           </div>
           <h2
             style={{
@@ -93,10 +95,10 @@ export default function LoginPage() {
               lineHeight: 0.95,
             }}
           >
-            Entrar
+            {en ? "Sign in" : "Entrar"}
           </h2>
           <p style={{ color: "var(--fg-1)", fontSize: 14, margin: "0 0 32px" }}>
-            Bem-vindo de volta. Acesse sua conta.
+            {en ? "Welcome back. Access your account." : "Bem-vindo de volta. Acesse sua conta."}
           </p>
 
           {notice && (
@@ -136,7 +138,7 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <label className="field-label">Senha</label>
+              <label className="field-label">{en ? "Password" : "Senha"}</label>
               <div style={{ position: "relative" }}>
                 <Icon.lock
                   size={16}
@@ -164,7 +166,7 @@ export default function LoginPage() {
                   textDecoration: "none",
                 }}
               >
-                Esqueci minha senha →
+                {en ? "Forgot my password →" : "Esqueci minha senha →"}
               </Link>
               {errors.password && <p style={authErrorStyle}>{errors.password}</p>}
             </div>
@@ -191,7 +193,7 @@ export default function LoginPage() {
               style={{ width: "100%" }}
               disabled={loading}
             >
-              {loading ? "Entrando…" : "Entrar"}
+              {loading ? (en ? "Signing in…" : "Entrando…") : (en ? "Sign in" : "Entrar")}
               {!loading && <Icon.arrow size={16} />}
             </button>
 
@@ -205,22 +207,22 @@ export default function LoginPage() {
                 borderTop: "1px solid var(--line)",
               }}
             >
-              Não tem uma conta?{" "}
+              {en ? "Don't have an account? " : "Não tem uma conta? "}
               <Link
                 href="/cadastro"
                 style={{ color: "var(--brand-magenta)", fontWeight: 700, textDecoration: "none" }}
               >
-                Criar conta →
+                {en ? "Create account →" : "Criar conta →"}
               </Link>
             </div>
 
             <div style={{ textAlign: "center", fontSize: 12, color: "var(--fg-2)" }}>
-              Operador?{" "}
+              {en ? "Operator? " : "Operador? "}
               <Link
                 href="/admin/login"
                 style={{ color: "var(--brand-magenta)", fontWeight: 600, textDecoration: "none" }}
               >
-                Acesso admin
+                {en ? "Admin access" : "Acesso admin"}
               </Link>
             </div>
           </form>

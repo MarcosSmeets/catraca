@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "./api";
 import { useAdminAuthStore } from "@/store/admin-auth";
 import type { Venue, Event, Seat, EventStatus } from "./mock-data";
@@ -428,6 +428,69 @@ export function useAdminOrganizationsList(enabled: boolean) {
     queryKey: ["admin-organizations"],
     queryFn: adminListOrganizations,
     enabled: enabled && hasToken,
+  });
+}
+
+export type OrganizerLeadStatus = "new" | "contacted" | "qualified" | "won" | "lost";
+
+export interface OrganizerLead {
+  id: string;
+  name: string;
+  email: string;
+  organization: string;
+  phone: string;
+  description: string;
+  status: OrganizerLeadStatus;
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OrganizerLeadsParams {
+  q?: string;
+  status?: OrganizerLeadStatus | "";
+  page?: number;
+  limit?: number;
+}
+
+export interface OrganizerLeadsResponse {
+  items: OrganizerLead[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export async function adminListOrganizerLeads(params: OrganizerLeadsParams = {}): Promise<OrganizerLeadsResponse> {
+  const qs = new URLSearchParams();
+  if (params.q) qs.set("q", params.q);
+  if (params.status) qs.set("status", params.status);
+  qs.set("page", String(params.page ?? 1));
+  qs.set("limit", String(params.limit ?? 20));
+  return apiFetch<OrganizerLeadsResponse>(`/admin/organizer-leads?${qs}`, { accessToken: token() });
+}
+
+export function useAdminOrganizerLeads(params: OrganizerLeadsParams, enabled: boolean) {
+  return useQuery({
+    queryKey: ["admin-organizer-leads", params],
+    queryFn: () => adminListOrganizerLeads(params),
+    enabled: enabled && !!useAdminAuthStore.getState().adminToken,
+    placeholderData: (previous) => previous,
+  });
+}
+
+export async function adminPatchOrganizerLead(id: string, body: { status?: OrganizerLeadStatus; notes?: string }): Promise<OrganizerLead> {
+  return apiFetch<OrganizerLead>(`/admin/organizer-leads/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    accessToken: token(),
+    body: JSON.stringify(body),
+  });
+}
+
+export function usePatchOrganizerLead() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...body }: { id: string; status?: OrganizerLeadStatus; notes?: string }) => adminPatchOrganizerLead(id, body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-organizer-leads"] }),
   });
 }
 

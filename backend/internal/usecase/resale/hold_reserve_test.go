@@ -14,8 +14,9 @@ import (
 )
 
 type fakeListings struct {
-	listing *repository.ResaleListing
-	pending bool
+	listing    *repository.ResaleListing
+	pending    bool
+	ineligible bool
 }
 
 func (f *fakeListings) Insert(context.Context, repository.ResaleListing) error { return nil }
@@ -24,6 +25,9 @@ func (f *fakeListings) GetByID(context.Context, uuid.UUID) (*repository.ResaleLi
 		return nil, repository.ErrNotFound
 	}
 	return f.listing, nil
+}
+func (f *fakeListings) IsActiveAndEligible(context.Context, uuid.UUID) (bool, error) {
+	return !f.ineligible, nil
 }
 func (f *fakeListings) GetActiveByTicketID(context.Context, uuid.UUID) (*repository.ResaleListing, error) {
 	return nil, repository.ErrNotFound
@@ -34,11 +38,17 @@ func (f *fakeListings) ListActiveByEventID(context.Context, uuid.UUID) ([]reposi
 func (f *fakeListings) ListActiveMarketplace(context.Context) ([]repository.ResaleListingMarketplaceRow, error) {
 	return nil, nil
 }
+func (f *fakeListings) ListActiveMarketplacePaginated(context.Context, repository.ResaleMarketplaceFilter) ([]repository.ResaleListingMarketplaceRow, int64, error) {
+	return nil, 0, nil
+}
 func (f *fakeListings) ListBySellerUserID(context.Context, uuid.UUID) ([]repository.ResaleListing, error) {
 	return nil, nil
 }
 func (f *fakeListings) Cancel(context.Context, uuid.UUID, uuid.UUID) error { return nil }
-func (f *fakeListings) MarkSold(context.Context, uuid.UUID) error           { return nil }
+func (f *fakeListings) MarkSold(context.Context, uuid.UUID) error          { return nil }
+func (f *fakeListings) FulfillPaidOrder(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) error {
+	return nil
+}
 func (f *fakeListings) HasPendingOrderForListing(context.Context, uuid.UUID) (bool, error) {
 	return f.pending, nil
 }
@@ -120,4 +130,12 @@ func TestReserveResaleListing_IdempotentSameUser(t *testing.T) {
 	})
 	require.NoError(t, err)
 	assert.Equal(t, holdID, out.HoldID)
+}
+
+func TestReserveResaleListing_RejectsIneligibleTicket(t *testing.T) {
+	lid := uuid.New()
+	listings := &fakeListings{listing: &repository.ResaleListing{ID: lid, TicketID: uuid.New(), SellerUserID: uuid.New(), PriceCents: 1000, Status: string(entity.ResaleListingStatusActive)}, ineligible: true}
+	uc := resaleuc.NewReserveResaleListingUseCase(listings, &fakeHolds{})
+	_, err := uc.Execute(context.Background(), resaleuc.ReserveResaleListingInput{UserID: uuid.New(), ListingID: lid})
+	assert.ErrorIs(t, err, resaleuc.ErrResaleHoldListingNotActive)
 }

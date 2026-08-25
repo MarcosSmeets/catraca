@@ -29,8 +29,8 @@ import (
 	redisinfra "github.com/marcos-smeets/catraca/backend/internal/infra/redis"
 	"github.com/marcos-smeets/catraca/backend/internal/infra/seed"
 	userevents "github.com/marcos-smeets/catraca/backend/internal/usecase/event"
-	orguc "github.com/marcos-smeets/catraca/backend/internal/usecase/organization"
 	orderuc "github.com/marcos-smeets/catraca/backend/internal/usecase/order"
+	orguc "github.com/marcos-smeets/catraca/backend/internal/usecase/organization"
 	profileuc "github.com/marcos-smeets/catraca/backend/internal/usecase/profile"
 	resaleuc "github.com/marcos-smeets/catraca/backend/internal/usecase/resale"
 	reservationuc "github.com/marcos-smeets/catraca/backend/internal/usecase/reservation"
@@ -75,6 +75,7 @@ func main() {
 	userRepo := pginfra.NewUserRepository(pool, cfg.PhoneEncryptionKey)
 	userSessionRepo := pginfra.NewUserSessionRepository(pool)
 	orgRepo := pginfra.NewOrganizationRepository(pool)
+	organizerLeadRepo := pginfra.NewOrganizerLeadRepository(pool)
 	eventRepo := pginfra.NewEventRepository(pool)
 	seatRepo := pginfra.NewSeatRepository(pool)
 	venueRepo := pginfra.NewVenueRepository(pool)
@@ -154,6 +155,7 @@ func main() {
 	listMyResalesUC := resaleuc.NewListMyResaleListingsUseCase(resaleListingRepo)
 	listEventResalesUC := resaleuc.NewListEventResaleListingsUseCase(resaleListingRepo)
 	listGlobalResalesUC := resaleuc.NewListGlobalResaleListingsUseCase(resaleListingRepo)
+	quoteResaleUC := resaleuc.NewQuoteResaleUseCase(ticketRepo, resaleListingRepo)
 	reserveResaleHoldUC := resaleuc.NewReserveResaleListingUseCase(resaleListingRepo, resaleHoldRepo)
 	releaseResaleHoldUC := resaleuc.NewReleaseResaleListingHoldUseCase(resaleHoldRepo)
 	createResaleCheckoutUC := resaleuc.NewCreateResaleCheckoutUseCase(orderRepo, resaleListingRepo, resaleHoldRepo)
@@ -186,6 +188,7 @@ func main() {
 		})
 	}
 	adminOrganizationsHandler := httphandler.NewAdminOrganizationsHandler(orgRepo, userRepo, subscriptionUC)
+	organizerLeadHandler := httphandler.NewOrganizerLeadHandler(organizerLeadRepo)
 	catalogHandler := httphandler.NewCatalogHandler(sportRepo, leagueRepo, teamRepo)
 	adminTicketHandler := httphandler.NewAdminTicketHandler(scanTicketUC)
 	liveQRHandler := httphandler.NewLiveQRHandler(issueLiveQRUC)
@@ -195,6 +198,7 @@ func main() {
 		ListMine:         listMyResalesUC,
 		ListByEvent:      listEventResalesUC,
 		ListGlobal:       listGlobalResalesUC,
+		Quote:            quoteResaleUC,
 		ReserveHold:      reserveResaleHoldUC,
 		ReleaseHold:      releaseResaleHoldUC,
 		CreateCheckout:   createResaleCheckoutUC,
@@ -265,6 +269,8 @@ func main() {
 	r.Post("/admin/auth/logout", authHandler.AdminLogout)
 
 	r.Get("/resale-listings", resaleHandler.ListGlobalResaleListings)
+	r.Get("/resale-listings/page", resaleHandler.ListGlobalResaleListingsPage)
+	r.With(httprate.LimitByIP(5, 10*time.Minute)).Post("/leads/organizer", organizerLeadHandler.Create)
 
 	r.Route("/orgs/{slug}", func(r chi.Router) {
 		r.Get("/events", eventHandler.ListByOrganization)
@@ -337,6 +343,7 @@ func main() {
 		r.Get("/me/orders/{id}", userHandler.GetOrder)
 
 		r.Post("/me/tickets/{id}/resale-listings", resaleHandler.PostTicketResaleListing)
+		r.Get("/me/tickets/{id}/resale-quote", resaleHandler.GetResaleQuote)
 		r.Delete("/me/resale-listings/{id}", resaleHandler.DeleteResaleListing)
 		r.Get("/me/resale-listings", resaleHandler.ListMyResaleListings)
 		r.Post("/me/resale-listings/{id}/hold", resaleHandler.PostResaleListingHold)
@@ -370,6 +377,8 @@ func main() {
 
 		r.Get("/admin/metrics", adminMetricsHandler.GetDashboard)
 		r.Get("/admin/organizations", adminOrganizationsHandler.List)
+		r.Get("/admin/organizer-leads", organizerLeadHandler.List)
+		r.Patch("/admin/organizer-leads/{id}", organizerLeadHandler.Patch)
 		r.Post("/admin/organizations", adminOrganizationsHandler.Create)
 		r.Patch("/admin/organizations/{id}", adminOrganizationsHandler.Patch)
 		r.Post("/admin/organizations/{id}/billing/checkout", adminOrganizationsHandler.PostSubscriptionCheckout)

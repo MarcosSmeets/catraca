@@ -13,6 +13,7 @@ import (
 
 var (
 	ErrAlreadyListed     = errors.New("ticket already has an active resale listing")
+	ErrPriceNotPositive  = errors.New("price must be positive")
 	ErrPriceAboveCap     = errors.New("price is above the allowed cap for this seat")
 	ErrTicketNotEligible = errors.New("ticket is not eligible for resale")
 )
@@ -43,7 +44,7 @@ func NewCreateResaleListingUseCase(
 
 func (uc *CreateResaleListingUseCase) Execute(ctx context.Context, in CreateResaleListingInput) (*repository.ResaleListing, error) {
 	if in.PriceCents <= 0 {
-		return nil, fmt.Errorf("price must be positive")
+		return nil, ErrPriceNotPositive
 	}
 	tk, err := uc.tickets.GetByID(ctx, in.TicketID)
 	if err != nil {
@@ -52,28 +53,33 @@ func (uc *CreateResaleListingUseCase) Execute(ctx context.Context, in CreateResa
 	if tk.HolderUserID != in.UserID {
 		return nil, repository.ErrNotFound
 	}
-	if tk.Status != entity.TicketStatusValid {
-		return nil, ErrTicketNotEligible
-	}
 	ev, err := uc.events.GetByID(ctx, tk.EventID)
 	if err != nil {
 		return nil, err
-	}
-	if !ev.StartsAt.After(time.Now()) {
-		return nil, ErrTicketNotEligible
 	}
 	seat, err := uc.seats.GetByID(ctx, tk.SeatID)
 	if err != nil {
 		return nil, err
 	}
-	maxCents := seat.PriceCents + (seat.PriceCents / 2) // 150% of face
-	if in.PriceCents > maxCents {
-		return nil, ErrPriceAboveCap
-	}
+	hasActiveListing := false
 	if _, err := uc.listings.GetActiveByTicketID(ctx, in.TicketID); err == nil {
-		return nil, ErrAlreadyListed
+		hasActiveListing = true
 	} else if !errors.Is(err, repository.ErrNotFound) {
 		return nil, err
+	}
+	price := in.PriceCents
+	policy := evaluateResalePolicy(resalePolicyInput{TicketStatus: tk.Status, EventStartsAt: ev.StartsAt, OriginalPriceCents: seat.PriceCents, HasActiveListing: hasActiveListing, PriceCents: &price, Now: time.Now()})
+	if !policy.Eligible {
+		switch policy.Reason {
+		case resaleReasonAlreadyListed:
+			return nil, ErrAlreadyListed
+		case resaleReasonPriceAboveCap:
+			return nil, ErrPriceAboveCap
+		case resaleReasonPriceNotPositive:
+			return nil, ErrPriceNotPositive
+		default:
+			return nil, ErrTicketNotEligible
+		}
 	}
 	lid := uuid.New()
 	row := repository.ResaleListing{
@@ -84,6 +90,9 @@ func (uc *CreateResaleListingUseCase) Execute(ctx context.Context, in CreateResa
 		Status:       string(entity.ResaleListingStatusActive),
 	}
 	if err := uc.listings.Insert(ctx, row); err != nil {
+		if errors.Is(err, repository.ErrConflict) {
+			return nil, ErrAlreadyListed
+		}
 		return nil, fmt.Errorf("insert listing: %w", err)
 	}
 	return uc.listings.GetByID(ctx, lid)
@@ -150,4 +159,8 @@ func NewListGlobalResaleListingsUseCase(listings repository.ResaleListingReposit
 
 func (uc *ListGlobalResaleListingsUseCase) Execute(ctx context.Context) ([]repository.ResaleListingMarketplaceRow, error) {
 	return uc.listings.ListActiveMarketplace(ctx)
+}
+
+func (uc *ListGlobalResaleListingsUseCase) ExecutePaginated(ctx context.Context, f repository.ResaleMarketplaceFilter) ([]repository.ResaleListingMarketplaceRow, int64, error) {
+	return uc.listings.ListActiveMarketplacePaginated(ctx, f)
 }

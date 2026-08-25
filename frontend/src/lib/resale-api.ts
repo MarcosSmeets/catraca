@@ -21,6 +21,11 @@ export interface ResaleMarketplaceListing extends ResaleListing {
   eventStartsAt: string;
 }
 
+export type ResaleSort = "soonest" | "price_asc" | "price_desc" | "newest";
+export interface ResaleMarketplaceParams { q?: string; sport?: string; section?: string; minPriceCents?: number; maxPriceCents?: number; sort?: ResaleSort; page?: number; limit?: number; }
+export interface PaginatedResaleListings { items: ResaleMarketplaceListing[]; total: number; page: number; pageSize: number; }
+export interface ResaleQuote { ticketId: string; eligible: boolean; reason?: string; originalPriceCents: number; maxPriceCents: number; priceCents?: number; feeCents?: number; sellerNetCents?: number; hasActiveListing: boolean; }
+
 export interface ResaleHoldResponse {
   holdId: string;
   expiresAt: string;
@@ -80,6 +85,31 @@ export function useResaleListingsMarketplace() {
     queryKey: ["resale-listings", "marketplace"],
     queryFn: fetchResaleListingsMarketplace,
   });
+}
+
+export async function fetchResaleListingsMarketplacePage(params: ResaleMarketplaceParams): Promise<PaginatedResaleListings> {
+  const query = new URLSearchParams();
+  if (params.q) query.set("q", params.q);
+  if (params.sport) query.set("sport", params.sport);
+  if (params.section) query.set("section", params.section);
+  if (params.minPriceCents != null) query.set("minPriceCents", String(params.minPriceCents));
+  if (params.maxPriceCents != null) query.set("maxPriceCents", String(params.maxPriceCents));
+  if (params.sort) query.set("sort", params.sort);
+  query.set("page", String(params.page ?? 1)); query.set("limit", String(params.limit ?? 12));
+  return apiFetch<PaginatedResaleListings>(`/resale-listings/page?${query}`, { accessToken: null });
+}
+
+export function useResaleListingsMarketplacePage(params: ResaleMarketplaceParams) {
+  return useQuery({ queryKey: ["resale-listings", "marketplace-page", params], queryFn: () => fetchResaleListingsMarketplacePage(params), placeholderData: (previous) => previous });
+}
+
+export async function fetchResaleQuote(ticketId: string, priceCents?: number): Promise<ResaleQuote> {
+  const suffix = priceCents != null ? `?priceCents=${priceCents}` : "";
+  return apiFetch<ResaleQuote>(`/me/tickets/${encodeURIComponent(ticketId)}/resale-quote${suffix}`);
+}
+
+export function useResaleQuote(ticketId: string, priceCents?: number, enabled = true) {
+  return useQuery({ queryKey: ["resale-quote", ticketId, priceCents ?? null], queryFn: () => fetchResaleQuote(ticketId, priceCents), enabled: enabled && !!ticketId, staleTime: 15_000 });
 }
 
 export async function createResaleListing(ticketId: string, priceCents: number): Promise<ResaleListing> {

@@ -50,14 +50,25 @@ type ResaleListingMarketplaceRow struct {
 	SeatNumber       string
 }
 
+type ResaleMarketplaceFilter struct {
+	Query, OrganizationSlug, Sport, Section, Sort string
+	EventID                                       *uuid.UUID
+	MinPriceCents, MaxPriceCents                  *int64
+	StartsFrom, StartsTo                          *time.Time
+	Limit, Offset                                 int
+}
+
 type ResaleListingRepository interface {
 	Insert(ctx context.Context, listing ResaleListing) error
 	GetByID(ctx context.Context, id uuid.UUID) (*ResaleListing, error)
+	IsActiveAndEligible(ctx context.Context, id uuid.UUID) (bool, error)
 	GetActiveByTicketID(ctx context.Context, ticketID uuid.UUID) (*ResaleListing, error)
 	ListActiveByEventID(ctx context.Context, eventID uuid.UUID) ([]ResaleListingEventRow, error)
 	ListActiveMarketplace(ctx context.Context) ([]ResaleListingMarketplaceRow, error)
+	ListActiveMarketplacePaginated(ctx context.Context, filter ResaleMarketplaceFilter) ([]ResaleListingMarketplaceRow, int64, error)
 	ListBySellerUserID(ctx context.Context, sellerUserID uuid.UUID) ([]ResaleListing, error)
 	Cancel(ctx context.Context, id, sellerUserID uuid.UUID) error
 	MarkSold(ctx context.Context, id uuid.UUID) error
+	FulfillPaidOrder(ctx context.Context, orderID, listingID, buyerUserID uuid.UUID) error
 	HasPendingOrderForListing(ctx context.Context, listingID uuid.UUID) (bool, error)
 }

@@ -41,15 +41,6 @@ func (uc *GetEventUseCase) Execute(ctx context.Context, in GetEventInput) (*enti
 		if e.Status != entity.EventStatusOnSale && e.Status != entity.EventStatusSoldOut {
 			return nil, repository.ErrNotFound
 		}
-		if e.Status == entity.EventStatusOnSale {
-			org, err := uc.orgRepo.GetByID(ctx, e.Venue.OrganizationID)
-			if err != nil {
-				return nil, err
-			}
-			if !entity.SubscriptionAllowsMutations(org.SubscriptionStatus) {
-				return nil, repository.ErrNotFound
-			}
-		}
 	}
 	return e, nil
 }

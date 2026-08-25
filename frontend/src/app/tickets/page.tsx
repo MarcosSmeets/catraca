@@ -4,7 +4,6 @@ import Link from "next/link";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { TicketQr } from "@/components/features/tickets/TicketQr";
 import MainLayout from "@/components/features/MainLayout";
 import SportBadge from "@/components/features/SportBadge";
 import Icon from "@/components/ui/Icon";
@@ -298,11 +297,7 @@ function TicketRow({ ticket, featured }: { ticket: Ticket; featured?: boolean })
             flexShrink: 0,
           }}
         >
-          {isValid && ticket.qrCode ? (
-            <TicketQr value={ticket.qrCode} size={60} />
-          ) : (
-            <Icon.qr size={40} stroke={1.4} />
-          )}
+          <Icon.qr size={40} stroke={1.4} aria-hidden="true" />
         </div>
         <div className="ticket-row-qr-text">
           <div
@@ -314,7 +309,7 @@ function TicketRow({ ticket, featured }: { ticket: Ticket; featured?: boolean })
               textTransform: "uppercase",
             }}
           >
-            Apresente na entrada
+            {isValid ? "Abra para acessar o QR" : "QR indisponível"}
           </div>
           <div
             style={{

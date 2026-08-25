@@ -26,7 +26,7 @@ SELECT
 FROM ticket_resale_listings l
 JOIN tickets t ON t.id = l.ticket_id
 JOIN seats s ON s.id = t.seat_id
-WHERE t.event_id = $1 AND l.status = 'active'
+WHERE t.event_id = $1 AND l.status = 'active' AND t.status = 'VALID'
 ORDER BY l.price_cents ASC, l.created_at ASC;
 
 -- name: ListActiveResaleListingsGlobal :many
@@ -53,6 +53,7 @@ JOIN venues v ON v.id = e.venue_id
 JOIN organizations o ON o.id = v.organization_id
 JOIN seats s ON s.id = t.seat_id
 WHERE l.status = 'active'
+  AND t.status = 'VALID'
   AND e.starts_at > NOW()
   AND e.deleted_at IS NULL
   AND o.deleted_at IS NULL

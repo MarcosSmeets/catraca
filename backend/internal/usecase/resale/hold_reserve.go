@@ -49,6 +49,13 @@ func (uc *ReserveResaleListingUseCase) Execute(ctx context.Context, in ReserveRe
 	if l.Status != string(entity.ResaleListingStatusActive) {
 		return nil, ErrResaleHoldListingNotActive
 	}
+	eligible, err := uc.listings.IsActiveAndEligible(ctx, l.ID)
+	if err != nil {
+		return nil, fmt.Errorf("reserve resale listing: eligibility check: %w", err)
+	}
+	if !eligible {
+		return nil, ErrResaleHoldListingNotActive
+	}
 	if l.SellerUserID == in.UserID {
 		return nil, ErrCannotBuyOwnListing
 	}

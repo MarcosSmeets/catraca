@@ -352,7 +352,7 @@ export default function CartPage() {
                       }}
                     >
                       <span style={{ color: "var(--fg-1)" }}>
-                        Taxa ({event.serviceFeePercent}%)
+                        Taxa de serviço do comprador ({event.serviceFeePercent}%)
                       </span>
                       <span className="t-mono">{formatCurrency(fee)}</span>
                     </div>

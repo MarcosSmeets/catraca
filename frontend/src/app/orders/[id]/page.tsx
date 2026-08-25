@@ -126,7 +126,7 @@ export default function OrderPage({ params }: Props) {
               </div>
               <div className="pt-3 border-t border-outline-variant flex justify-between">
                 <span className="font-display font-bold uppercase tracking-tight text-on-surface">
-                  Total pago
+                  Total pago (com taxas aplicáveis)
                 </span>
                 <span className="font-display font-black text-xl tracking-tight text-on-surface">
                   {formatCurrency(order.totalCents)}

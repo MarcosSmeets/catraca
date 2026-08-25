@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -23,6 +24,7 @@ type ResaleHandler struct {
 	listMine       *resaleuc.ListMyResaleListingsUseCase
 	listByEvent    *resaleuc.ListEventResaleListingsUseCase
 	listGlobal     *resaleuc.ListGlobalResaleListingsUseCase
+	quote          *resaleuc.QuoteResaleUseCase
 	reserveHold    *resaleuc.ReserveResaleListingUseCase
 	releaseHold    *resaleuc.ReleaseResaleListingHoldUseCase
 	createCheckout *resaleuc.CreateResaleCheckoutUseCase
@@ -37,6 +39,7 @@ type ResaleHandlerDeps struct {
 	ListMine         *resaleuc.ListMyResaleListingsUseCase
 	ListByEvent      *resaleuc.ListEventResaleListingsUseCase
 	ListGlobal       *resaleuc.ListGlobalResaleListingsUseCase
+	Quote            *resaleuc.QuoteResaleUseCase
 	ReserveHold      *resaleuc.ReserveResaleListingUseCase
 	ReleaseHold      *resaleuc.ReleaseResaleListingHoldUseCase
 	CreateCheckout   *resaleuc.CreateResaleCheckoutUseCase
@@ -52,6 +55,7 @@ func NewResaleHandler(d ResaleHandlerDeps) *ResaleHandler {
 		listMine:       d.ListMine,
 		listByEvent:    d.ListByEvent,
 		listGlobal:     d.ListGlobal,
+		quote:          d.Quote,
 		reserveHold:    d.ReserveHold,
 		releaseHold:    d.ReleaseHold,
 		createCheckout: d.CreateCheckout,
@@ -59,6 +63,154 @@ func NewResaleHandler(d ResaleHandlerDeps) *ResaleHandler {
 		getEventUC:     d.GetEventUC,
 		paymentEnabled: d.PaymentEnabled,
 	}
+}
+
+func marketplaceDTO(row repository.ResaleListingMarketplaceRow) dto.ResaleMarketplaceListingResponse {
+	return dto.ResaleMarketplaceListingResponse{ID: row.ID.String(), TicketID: row.TicketID.String(), PriceCents: row.PriceCents, Status: row.Status, CreatedAt: row.CreatedAt.UTC().Format(time.RFC3339), OrganizationSlug: row.OrganizationSlug, EventID: row.EventID.String(), HomeTeam: row.HomeTeam, AwayTeam: row.AwayTeam, EventStartsAt: row.EventStartsAt.UTC().Format(time.RFC3339), Section: row.SeatSection, Row: row.SeatRow, Number: row.SeatNumber}
+}
+
+func (h *ResaleHandler) ListGlobalResaleListingsPage(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	limit, page := 24, 1
+	if raw := q.Get("pageSize"); raw == "" {
+		raw = q.Get("limit")
+		if raw != "" {
+			v, err := strconv.Atoi(raw)
+			if err != nil || v < 1 {
+				writeError(w, http.StatusBadRequest, "invalid pageSize")
+				return
+			}
+			if v > 100 {
+				v = 100
+			}
+			limit = v
+		}
+	} else {
+		v, err := strconv.Atoi(raw)
+		if err != nil || v < 1 {
+			writeError(w, http.StatusBadRequest, "invalid pageSize")
+			return
+		}
+		if v > 100 {
+			v = 100
+		}
+		limit = v
+	}
+	if raw := q.Get("page"); raw != "" {
+		v, err := strconv.Atoi(raw)
+		if err != nil || v < 1 {
+			writeError(w, http.StatusBadRequest, "invalid page")
+			return
+		}
+		page = v
+	}
+	f := repository.ResaleMarketplaceFilter{Query: strings.TrimSpace(q.Get("q")), OrganizationSlug: strings.TrimSpace(q.Get("organizationSlug")), Sport: strings.TrimSpace(strings.ToLower(q.Get("sport"))), Section: strings.TrimSpace(q.Get("section")), Sort: strings.TrimSpace(q.Get("sort")), Limit: limit, Offset: (page - 1) * limit}
+	if f.Sport != "" && !entity.SportType(f.Sport).IsValid() {
+		writeError(w, http.StatusBadRequest, "invalid sport")
+		return
+	}
+	if f.Sort == "" {
+		f.Sort = "soonest"
+	}
+	if f.Sort != "soonest" && f.Sort != "price_asc" && f.Sort != "price_desc" && f.Sort != "newest" {
+		writeError(w, 400, "invalid sort")
+		return
+	}
+	if s := q.Get("eventId"); s != "" {
+		v, e := uuid.Parse(s)
+		if e != nil {
+			writeError(w, 400, "invalid eventId")
+			return
+		}
+		f.EventID = &v
+	}
+	parseInt := func(k string) (*int64, bool) {
+		s := q.Get(k)
+		if s == "" {
+			return nil, true
+		}
+		v, e := strconv.ParseInt(s, 10, 64)
+		if e != nil || v < 0 {
+			writeError(w, 400, "invalid "+k)
+			return nil, false
+		}
+		return &v, true
+	}
+	var ok bool
+	if f.MinPriceCents, ok = parseInt("minPriceCents"); !ok {
+		return
+	}
+	if f.MaxPriceCents, ok = parseInt("maxPriceCents"); !ok {
+		return
+	}
+	if f.MinPriceCents != nil && f.MaxPriceCents != nil && *f.MinPriceCents > *f.MaxPriceCents {
+		writeError(w, 400, "invalid price range")
+		return
+	}
+	parseTime := func(k string) (*time.Time, bool) {
+		s := q.Get(k)
+		if s == "" {
+			return nil, true
+		}
+		v, e := time.Parse(time.RFC3339, s)
+		if e != nil {
+			writeError(w, 400, "invalid "+k)
+			return nil, false
+		}
+		return &v, true
+	}
+	if f.StartsFrom, ok = parseTime("startsFrom"); !ok {
+		return
+	}
+	if f.StartsTo, ok = parseTime("startsTo"); !ok {
+		return
+	}
+	if f.StartsFrom != nil && f.StartsTo != nil && f.StartsFrom.After(*f.StartsTo) {
+		writeError(w, http.StatusBadRequest, "invalid date range")
+		return
+	}
+	rows, total, err := h.listGlobal.ExecutePaginated(r.Context(), f)
+	if err != nil {
+		writeError(w, 500, "failed to list resale listings")
+		return
+	}
+	items := make([]dto.ResaleMarketplaceListingResponse, 0, len(rows))
+	for _, row := range rows {
+		items = append(items, marketplaceDTO(row))
+	}
+	writeJSON(w, 200, dto.ResaleMarketplacePageResponse{Items: items, Total: total, Page: page, PageSize: limit})
+}
+
+func (h *ResaleHandler) GetResaleQuote(w http.ResponseWriter, r *http.Request) {
+	c := authmw.GetUserClaims(r.Context())
+	if c == nil {
+		writeError(w, 401, "unauthorized")
+		return
+	}
+	id, e := uuid.Parse(chi.URLParam(r, "id"))
+	if e != nil {
+		writeError(w, 400, "invalid ticket id")
+		return
+	}
+	var price *int64
+	if s := r.URL.Query().Get("priceCents"); s != "" {
+		v, e := strconv.ParseInt(s, 10, 64)
+		if e != nil {
+			writeError(w, 400, "invalid priceCents")
+			return
+		}
+		price = &v
+	}
+	q, e := h.quote.Execute(r.Context(), id, c.UserID, price)
+	if errors.Is(e, repository.ErrNotFound) {
+		writeError(w, 404, "ticket not found")
+		return
+	}
+	if e != nil {
+		writeError(w, 500, "failed to quote resale")
+		return
+	}
+	writeJSON(w, 200, dto.ResaleQuoteResponse{TicketID: q.TicketID.String(), Eligible: q.Eligible, Reason: q.Reason, OriginalPriceCents: q.OriginalPriceCents, MaxPriceCents: q.MaxPriceCents, PriceCents: q.PriceCents, FeeCents: q.FeeCents, SellerNetCents: q.SellerNetCents, HasActiveListing: q.HasActiveListing})
 }
 
 func (h *ResaleHandler) ListGlobalResaleListings(w http.ResponseWriter, r *http.Request) {
@@ -69,21 +221,7 @@ func (h *ResaleHandler) ListGlobalResaleListings(w http.ResponseWriter, r *http.
 	}
 	out := make([]dto.ResaleMarketplaceListingResponse, 0, len(rows))
 	for _, row := range rows {
-		out = append(out, dto.ResaleMarketplaceListingResponse{
-			ID:               row.ID.String(),
-			TicketID:         row.TicketID.String(),
-			PriceCents:       row.PriceCents,
-			Status:           row.Status,
-			CreatedAt:        row.CreatedAt.UTC().Format(time.RFC3339),
-			OrganizationSlug: row.OrganizationSlug,
-			EventID:          row.EventID.String(),
-			HomeTeam:         row.HomeTeam,
-			AwayTeam:         row.AwayTeam,
-			EventStartsAt:    row.EventStartsAt.UTC().Format(time.RFC3339),
-			Section:          row.SeatSection,
-			Row:              row.SeatRow,
-			Number:           row.SeatNumber,
-		})
+		out = append(out, marketplaceDTO(row))
 	}
 	writeJSON(w, http.StatusOK, out)
 }
@@ -178,6 +316,8 @@ func (h *ResaleHandler) PostTicketResaleListing(w http.ResponseWriter, r *http.R
 		case errors.Is(err, resaleuc.ErrAlreadyListed):
 			writeError(w, http.StatusConflict, err.Error())
 		case errors.Is(err, resaleuc.ErrPriceAboveCap):
+			writeError(w, http.StatusBadRequest, err.Error())
+		case errors.Is(err, resaleuc.ErrPriceNotPositive):
 			writeError(w, http.StatusBadRequest, err.Error())
 		case errors.Is(err, resaleuc.ErrTicketNotEligible):
 			writeError(w, http.StatusBadRequest, err.Error())

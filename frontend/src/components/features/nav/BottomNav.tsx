@@ -3,20 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
-
-const ITEMS: Array<{ href: string; label: string; icon: keyof typeof Icon; match?: (p: string) => boolean }> = [
-  { href: "/", label: "Início", icon: "ticket", match: (p) => p === "/" },
-  { href: "/search", label: "Explorar", icon: "search", match: (p) => p.startsWith("/search") },
-  {
-    href: "/tickets",
-    label: "Ingressos",
-    icon: "qr",
-    match: (p) => p.startsWith("/tickets"),
-  },
-  { href: "/profile", label: "Conta", icon: "user", match: (p) => p.startsWith("/profile") },
-];
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 
 export function BottomNav() {
+  const { m } = useTranslations();
+  const ITEMS: Array<{ href: string; label: string; icon: keyof typeof Icon; match: (p: string) => boolean }> = [{href:"/search",label:m.nav.buy,icon:"search",match:p=>p.startsWith("/search")},{href:"/revenda",label:m.nav.resell,icon:"refresh",match:p=>p.startsWith("/revenda")},{href:"/tickets",label:m.nav.tickets,icon:"qr",match:p=>p.startsWith("/tickets")},{href:"/para-organizadores",label:m.nav.organizations,icon:"user",match:p=>p.startsWith("/para-organizadores")}];
   const pathname = usePathname();
 
   // Hide on admin routes — operator mode uses its own sidebar.
@@ -46,6 +37,7 @@ export function BottomNav() {
           <Link
             key={it.href}
             href={it.href}
+            aria-current={active ? "page" : undefined}
             style={{
               display: "flex",
               flexDirection: "column",

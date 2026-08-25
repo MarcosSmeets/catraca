@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  allowedDevOrigins: ["127.0.0.1"],
   // API proxy: see app/api/[[...path]]/route.ts (explicit Set-Cookie forwarding; rewrites are unreliable for cookies).
   images: {
     remotePatterns: [

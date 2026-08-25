@@ -171,6 +171,25 @@ export default function ScanTicketPage() {
     setQrCode(normalizeTicketCodeInput(e.target.value));
   }
 
+  useEffect(() => {
+    const handleShortcut = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "F2") {
+        event.preventDefault();
+        setScannerOpen(true);
+      } else if (event.key === "F3") {
+        event.preventDefault();
+        focusTicketInput(inputRef.current);
+      } else if (event.key === "F4") {
+        event.preventDefault();
+        setState({ kind: "idle" });
+        setQrCode(TICKET_CODE_PREFIX);
+        setTimeout(() => focusTicketInput(inputRef.current), 50);
+      }
+    };
+    window.addEventListener("keydown", handleShortcut);
+    return () => window.removeEventListener("keydown", handleShortcut);
+  }, []);
+
   const isLoading = state.kind === "loading";
   const validatedToday = recents.filter((r) => r.ok).length;
   const approvalRate =
@@ -289,7 +308,7 @@ export default function ScanTicketPage() {
               </div>
             </div>
 
-            <label className="field-label">Código do ingresso</label>
+            <label className="field-label" htmlFor="ticket-code">Código do ingresso</label>
             <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 10 }}>
               <div style={{ position: "relative" }}>
                 <Icon.ticket
@@ -297,6 +316,7 @@ export default function ScanTicketPage() {
                   style={{ position: "absolute", left: 16, top: 17, color: "var(--brand-magenta)", pointerEvents: "none" }}
                 />
                 <input
+                  id="ticket-code"
                   ref={inputRef}
                   type="text"
                   className="input"
@@ -439,7 +459,13 @@ export default function ScanTicketPage() {
             )}
 
             {state.kind === "error" && (
-              <FeedbackBox tone="danger" title="Erro" line1={state.message} onNext={handleReset} />
+              <FeedbackBox
+                tone="danger"
+                title="Falha de conexão"
+                line1={state.message}
+                onNext={() => void handleScan(qrCode)}
+                actionLabel="Tentar novamente"
+              />
             )}
           </div>
 
@@ -560,12 +586,14 @@ function FeedbackBox({
   line1,
   line2,
   onNext,
+  actionLabel = "Próximo →",
 }: {
   tone: "success" | "danger" | "warn";
   title: string;
   line1: React.ReactNode;
   line2?: string;
   onNext?: () => void;
+  actionLabel?: string;
 }) {
   const palette = {
     success: { bg: "var(--success-soft)", border: "oklch(0.72 0.17 150 / 0.3)", color: "var(--success)" },
@@ -575,6 +603,8 @@ function FeedbackBox({
 
   return (
     <div
+      role={tone === "success" ? "status" : "alert"}
+      aria-live={tone === "success" ? "polite" : "assertive"}
       style={{
         marginTop: 20,
         padding: "20px 22px",
@@ -621,7 +651,7 @@ function FeedbackBox({
       </div>
       {onNext && (
         <button type="button" className="btn btn-secondary btn-sm" onClick={onNext}>
-          Próximo →
+          {actionLabel}
         </button>
       )}
     </div>

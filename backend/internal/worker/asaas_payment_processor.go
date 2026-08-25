@@ -223,45 +223,8 @@ func (p *AsaasPaymentProcessor) fulfillResalePaidOrder(ctx context.Context, orde
 	if order.ResaleListingID == nil {
 		return fmt.Errorf("fulfillResalePaidOrder: missing resale listing id")
 	}
-	listing, err := p.resaleListingRepo.GetByID(ctx, *order.ResaleListingID)
-	if err != nil {
-		return fmt.Errorf("fulfillResalePaidOrder get listing: %w", err)
-	}
-	ticket, err := p.ticketRepo.GetByID(ctx, listing.TicketID)
-	if err != nil {
-		return fmt.Errorf("fulfillResalePaidOrder get ticket: %w", err)
-	}
-
-	if listing.Status == string(entity.ResaleListingStatusSold) && ticket.HolderUserID == order.UserID {
-		if order.Status != entity.OrderStatusPaid {
-			o := *order
-			if err := o.MarkPaid(); err != nil {
-				return fmt.Errorf("fulfillResalePaidOrder mark paid: %w", err)
-			}
-			if err := p.orderRepo.UpdateStatus(ctx, o.ID, o.Status); err != nil {
-				return fmt.Errorf("fulfillResalePaidOrder update order: %w", err)
-			}
-		}
-		log.Info().Stringer("order_id", order.ID).Msg("resale order idempotently fulfilled")
-		return nil
-	}
-
-	if listing.Status != string(entity.ResaleListingStatusActive) {
-		return fmt.Errorf("fulfillResalePaidOrder: listing %s not active (status=%s)", listing.ID, listing.Status)
-	}
-
-	if err := p.resaleListingRepo.MarkSold(ctx, listing.ID); err != nil {
-		return fmt.Errorf("fulfillResalePaidOrder mark listing sold: %w", err)
-	}
-	if err := p.ticketRepo.UpdateHolderUserID(ctx, listing.TicketID, order.UserID); err != nil {
-		return fmt.Errorf("fulfillResalePaidOrder transfer holder: %w", err)
-	}
-	o := *order
-	if err := o.MarkPaid(); err != nil {
-		return fmt.Errorf("fulfillResalePaidOrder mark paid: %w", err)
-	}
-	if err := p.orderRepo.UpdateStatus(ctx, o.ID, o.Status); err != nil {
-		return fmt.Errorf("fulfillResalePaidOrder update order: %w", err)
+	if err := p.resaleListingRepo.FulfillPaidOrder(ctx, order.ID, *order.ResaleListingID, order.UserID); err != nil {
+		return fmt.Errorf("fulfillResalePaidOrder atomic fulfillment: %w", err)
 	}
 	log.Info().Stringer("order_id", order.ID).Msg("resale order fulfilled successfully")
 	return nil

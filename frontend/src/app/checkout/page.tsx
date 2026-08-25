@@ -105,6 +105,8 @@ function CheckoutPageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const canceled = searchParams.get("canceled") === "1";
+  const resaleOrderId = searchParams.get("resaleOrderId");
+  const isResaleCheckout = !!resaleOrderId;
   const { items, event, clearCart } = useCartStore();
   const reservationIds = useCartStore((s) => s.reservationIds);
   const organizationSlug = useCartStore((s) => s.organizationSlug);
@@ -114,6 +116,7 @@ function CheckoutPageInner() {
   const subtotal = seats.reduce((s, seat) => s + seat.priceCents, 0);
   const fee = event ? Math.round(subtotal * (event.serviceFeePercent / 100)) : 0;
   const total = subtotal + fee;
+  const [resaleTotalCents, setResaleTotalCents] = useState<number | null>(null);
 
   const [step, setStep] = useState<Step>("payment");
   const [loading, setLoading] = useState(false);
@@ -128,6 +131,13 @@ function CheckoutPageInner() {
   } | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const canceledToastShown = useRef(false);
+
+  useEffect(() => {
+    if (!isResaleCheckout || !resaleOrderId || !accessToken) return;
+    let cancelled = false;
+    void apiFetch<Order>(`/me/orders/${resaleOrderId}`, { accessToken }).then((order) => { if (!cancelled) setResaleTotalCents(order.totalCents); }).catch(() => { if (!cancelled) setSubmitError("Não foi possível carregar o total da revenda."); });
+    return () => { cancelled = true; };
+  }, [isResaleCheckout, resaleOrderId, accessToken]);
 
   useEffect(() => {
     if (!canceled || canceledToastShown.current) return;
@@ -801,8 +811,9 @@ function CheckoutPageInner() {
           <aside className="w-full lg:w-72 shrink-0">
             <div className="catraca-section sticky top-20">
               <h3 className="font-display font-bold text-xs uppercase tracking-tight text-on-surface/50 mb-4">
-                Pedido
+                {isResaleCheckout ? "Pedido de revenda" : "Pedido — venda primária"}
               </h3>
+              {isResaleCheckout && <div className="mb-5 rounded-md border border-accent/30 bg-accent/10 px-3 py-3 text-xs text-on-surface/70"><strong className="text-on-surface">Ingresso Catraca verificado.</strong><br/>O vendedor paga 5% sobre a revenda; o total abaixo vem do pedido criado pelo servidor.</div>}
               {event && (
                 <>
                   <p className="font-display font-bold text-sm text-on-surface tracking-tight mb-0.5">
@@ -825,18 +836,18 @@ function CheckoutPageInner() {
               </div>
 
               <div className="border-t border-outline-variant pt-4 flex flex-col gap-2">
-                <div className="flex justify-between text-sm">
+                {!isResaleCheckout && <div className="flex justify-between text-sm">
                   <span className="font-body text-on-surface/40">Subtotal</span>
                   <span className="font-body text-on-surface">{formatCurrency(subtotal)}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="font-body text-on-surface/40">Taxa</span>
+                </div>}
+                {!isResaleCheckout && <div className="flex justify-between text-sm">
+                  <span className="font-body text-on-surface/40">Taxa de serviço do comprador ({event?.serviceFeePercent ?? 8}%)</span>
                   <span className="font-body text-on-surface">{formatCurrency(fee)}</span>
-                </div>
+                </div>}
                 <div className="flex justify-between">
                   <span className="font-display font-bold uppercase tracking-tight text-on-surface text-sm">Total</span>
                   <span className="font-display font-black text-on-surface tracking-tight">
-                    {formatCurrency(total)}
+                    {formatCurrency(isResaleCheckout ? (resaleTotalCents ?? 0) : total)}
                   </span>
                 </div>
               </div>

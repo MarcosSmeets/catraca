@@ -3,7 +3,16 @@ import type { NextRequest } from "next/server";
 import { decodeJwt } from "jose";
 
 const AUTH_ROUTES = ["/login", "/cadastro"];
-const PROTECTED_ROUTES = ["/cart", "/checkout", "/tickets", "/profile", "/orders"];
+const PROTECTED_ROUTES = [
+  "/amigos",
+  "/cart",
+  "/checkout",
+  "/favoritos",
+  "/notificacoes",
+  "/tickets",
+  "/profile",
+  "/orders",
+];
 
 const ADMIN_ROLES = new Set(["admin", "organizer", "staff", "platform_admin"]);
 
@@ -33,7 +42,7 @@ function clearAdminCookie(res: NextResponse): NextResponse {
   return res;
 }
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   const isAuthRoute = AUTH_ROUTES.some(
@@ -83,17 +92,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    "/login",
-    "/cadastro",
-    "/cart",
-    "/checkout",
-    "/checkout/:path*",
-    "/tickets",
-    "/tickets/:path*",
-    "/profile",
-    "/orders/:path*",
-    "/admin",
-    "/admin/:path*",
-  ],
+  matcher: ["/((?!api|_next/static|_next/image|.*\\..*).*)"],
 };

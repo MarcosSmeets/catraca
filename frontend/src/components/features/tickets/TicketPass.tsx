@@ -2,20 +2,20 @@
 
 import LogoMark from "@/components/brand/LogoMark";
 import type { Ticket } from "@/lib/mock-data";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { SPORTS, getSportKey } from "@/lib/sports";
-import { TicketQr } from "./TicketQr";
 import { LiveTicketQr } from "./LiveTicketQr";
 
-function formatTicketWhen(iso: string): string {
+function formatTicketWhen(iso: string, locale: "pt-BR" | "en"): string {
   const d = new Date(iso);
-  const date = new Intl.DateTimeFormat("pt-BR", {
+  const date = new Intl.DateTimeFormat(locale, {
     weekday: "short",
     day: "2-digit",
     month: "short",
     year: "numeric",
     timeZone: "America/Sao_Paulo",
   }).format(d);
-  const time = new Intl.DateTimeFormat("pt-BR", {
+  const time = new Intl.DateTimeFormat(locale, {
     hour: "2-digit",
     minute: "2-digit",
     timeZone: "America/Sao_Paulo",
@@ -29,14 +29,15 @@ type TicketFaceProps = {
 };
 
 export function TicketFace({ ticket, showQr }: TicketFaceProps) {
+  const { locale } = useTranslations(); const en = locale === "en";
   const ev = ticket.event;
   const seat = ticket.seat;
   const sportKey = getSportKey(ev?.sport) ?? "futebol";
   const meta = SPORTS[sportKey];
 
-  const home = ev?.homeTeam ?? "Time";
-  const away = ev?.awayTeam ?? "Time";
-  const when = ev?.startsAt ? formatTicketWhen(ev.startsAt) : "—";
+  const home = ev?.homeTeam ?? (en ? "Team" : "Time");
+  const away = ev?.awayTeam ?? (en ? "Team" : "Time");
+  const when = ev?.startsAt ? formatTicketWhen(ev.startsAt, locale) : "—";
   const venue = ev?.venueName ?? "—";
   const code = `CTR·${(ev?.id ?? "").slice(0, 6).toUpperCase()}·${ticket.id.slice(0, 6).toUpperCase()}`;
 
@@ -215,7 +216,7 @@ export function TicketFace({ ticket, showQr }: TicketFaceProps) {
                 color: "oklch(0.45 0 0)",
               }}
             >
-              QR indisponível para este status.
+              {en ? "QR unavailable for this status." : "QR indisponível para este status."}
             </div>
           )}
 
@@ -242,9 +243,9 @@ export function TicketFace({ ticket, showQr }: TicketFaceProps) {
               borderTop: "1px dashed oklch(0.85 0 0)",
             }}
           >
-            <SeatField label="Setor" value={seat?.section ?? "—"} />
-            <SeatField label="Fileira" value={seat?.row ?? "—"} />
-            <SeatField label="Assento" value={seat?.number ?? "—"} />
+            <SeatField label={en ? "Section" : "Setor"} value={seat?.section ?? "—"} />
+            <SeatField label={en ? "Row" : "Fileira"} value={seat?.row ?? "—"} />
+            <SeatField label={en ? "Seat" : "Assento"} value={seat?.number ?? "—"} />
           </div>
         </div>
       </div>

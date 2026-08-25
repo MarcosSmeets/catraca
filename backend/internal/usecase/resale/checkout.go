@@ -71,6 +71,13 @@ func (uc *CreateResaleCheckoutUseCase) Execute(ctx context.Context, in CreateRes
 	if l.Status != string(entity.ResaleListingStatusActive) {
 		return nil, repository.ErrNotFound
 	}
+	eligible, err := uc.listings.IsActiveAndEligible(ctx, l.ID)
+	if err != nil {
+		return nil, err
+	}
+	if !eligible {
+		return nil, repository.ErrNotFound
+	}
 	if l.SellerUserID == in.BuyerUserID {
 		return nil, ErrCannotBuyOwnListing
 	}

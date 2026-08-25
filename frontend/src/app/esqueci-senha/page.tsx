@@ -6,8 +6,10 @@ import MainLayout from "@/components/features/MainLayout";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import { toast } from "sonner";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 
 export default function EsqueciSenhaPage() {
+  const { locale } = useTranslations(); const en = locale === "en";
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
@@ -16,16 +18,16 @@ export default function EsqueciSenhaPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!email.trim()) {
-      setError("E-mail obrigatório");
+      setError(en ? "Email is required" : "E-mail obrigatório");
       return;
     }
     setLoading(true);
     try {
       await new Promise((r) => setTimeout(r, 1000));
       setSent(true);
-      toast.success("E-mail enviado com sucesso!");
+      toast.success(en ? "Email sent successfully!" : "E-mail enviado com sucesso!");
     } catch {
-      toast.error("Erro ao enviar. Tente novamente.");
+      toast.error(en ? "Couldn't send the email. Try again." : "Erro ao enviar. Tente novamente.");
     } finally {
       setLoading(false);
     }
@@ -38,10 +40,10 @@ export default function EsqueciSenhaPage() {
           {/* Header */}
           <div className="mb-8 text-center">
             <p className="text-xs font-body uppercase tracking-widest text-on-surface/40 mb-1">
-              Recuperação de senha
+              {en ? "Password recovery" : "Recuperação de senha"}
             </p>
             <h1 className="font-display font-black text-3xl text-on-surface tracking-tight uppercase">
-              Esqueci minha senha
+              {en ? "Forgot my password" : "Esqueci minha senha"}
             </h1>
           </div>
 
@@ -51,23 +53,23 @@ export default function EsqueciSenhaPage() {
                 <MailIcon />
               </div>
               <h2 className="font-display font-bold text-lg tracking-tight text-on-surface mb-2">
-                E-mail enviado!
+                {en ? "Email sent!" : "E-mail enviado!"}
               </h2>
               <p className="text-sm font-body text-on-surface/50 mb-6">
-                Verifique sua caixa de entrada em{" "}
+                {en ? "Check your inbox at " : "Verifique sua caixa de entrada em "}
                 <span className="font-medium text-on-surface">{email}</span>.
-                O link expira em 30 minutos.
+                {en ? " The link expires in 30 minutes." : " O link expira em 30 minutos."}
               </p>
               <Link href="/login">
                 <Button variant="secondary" fullWidth>
-                  Voltar ao login
+                  {en ? "Back to sign in" : "Voltar ao login"}
                 </Button>
               </Link>
             </div>
           ) : (
             <div className="bg-surface-lowest rounded-md p-8">
               <p className="text-sm font-body text-on-surface/50 mb-6">
-                Informe o e-mail da sua conta. Enviaremos um link para redefinir sua senha.
+                {en ? "Enter your account email. We'll send you a password reset link." : "Informe o e-mail da sua conta. Enviaremos um link para redefinir sua senha."}
               </p>
               <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
                 <Input
@@ -83,13 +85,13 @@ export default function EsqueciSenhaPage() {
                   aria-describedby={error ? "email-error" : undefined}
                 />
                 <Button type="submit" fullWidth size="lg" disabled={loading}>
-                  {loading ? "Enviando…" : "Enviar link de recuperação"}
+                  {loading ? (en ? "Sending…" : "Enviando…") : (en ? "Send recovery link" : "Enviar link de recuperação")}
                 </Button>
               </form>
               <p className="text-sm text-center text-on-surface/40 font-body mt-5">
-                Lembrou a senha?{" "}
+                {en ? "Remembered your password? " : "Lembrou a senha? "}
                 <Link href="/login" className="text-on-surface hover:underline underline-offset-2 transition-colors">
-                  Fazer login
+                  {en ? "Sign in" : "Fazer login"}
                 </Link>
               </p>
             </div>

@@ -1,0 +1,59 @@
+.filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 240px) auto;
+  gap: 12px;
+  align-items: end;
+  margin-bottom: 18px;
+  padding: 18px;
+}
+
+.leadRow {
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+  padding: 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 130px 150px;
+  gap: 16px;
+  text-align: left;
+  align-items: center;
+}
+
+.contact {
+  display: grid;
+  min-width: 0;
+}
+
+.contact span {
+  overflow-wrap: anywhere;
+}
+
+.editorFields {
+  display: grid;
+  grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
+  gap: 12px;
+}
+
+@media (max-width: 760px) {
+  .filters,
+  .editorFields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .filters button {
+    width: 100%;
+  }
+
+  .leadRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px 14px;
+  }
+
+  .contact {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .leadRow time {
+    grid-column: 1 / -1;
+  }
+}

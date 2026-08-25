@@ -7,13 +7,12 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/marcos-smeets/catraca/backend/internal/domain/entity"
-	authmw "github.com/marcos-smeets/catraca/backend/internal/handler/middleware"
 )
 
 var (
-	errEventNotInScope        = errors.New("event not in scope")
-	errVenueNotInScope       = errors.New("venue not in scope")
-	errSubscriptionInactive  = errors.New("subscription does not allow this action")
+	errEventNotInScope      = errors.New("event not in scope")
+	errVenueNotInScope      = errors.New("venue not in scope")
+	errSubscriptionInactive = errors.New("subscription does not allow this action")
 )
 
 func (h *AdminHandler) assertEventInAdminScope(r *http.Request, e *entity.Event) error {
@@ -45,20 +44,6 @@ func (h *AdminHandler) assertVenueOrgInAdminScope(r *http.Request, venueOrgID uu
 }
 
 func (h *AdminHandler) ensureOrgSubscriptionForMutation(r *http.Request, orgID uuid.UUID) error {
-	claims := authmw.GetUserClaims(r.Context())
-	if claims == nil {
-		return errors.New("unauthorized")
-	}
-	if isPlatformAdmin(claims) {
-		return nil
-	}
-	o, err := h.orgRepo.GetByID(r.Context(), orgID)
-	if err != nil {
-		return err
-	}
-	if !entity.SubscriptionAllowsMutations(o.SubscriptionStatus) {
-		return errSubscriptionInactive
-	}
 	return nil
 }
 

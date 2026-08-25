@@ -14,6 +14,7 @@ import {
   useCancelResaleListingMutation,
   useCreateResaleListingMutation,
   useMyResaleListings,
+  useResaleQuote,
 } from "@/lib/resale-api";
 import { toast } from "sonner";
 import { TransferModal } from "@/components/features/tickets/TransferModal";
@@ -40,7 +41,12 @@ export default function TicketDetailPage({ params }: Props) {
   const resolvedParams = React.use(params);
   const ticketId = resolvedParams.id;
   const { data: ticket, isLoading } = useTicket(ticketId);
-  const { data: myResales } = useMyResaleListings();
+  const {
+    data: myResales,
+    isLoading: resaleListingsLoading,
+    isError: resaleListingsError,
+    refetch: retryResaleListings,
+  } = useMyResaleListings();
   const createListing = useCreateResaleListingMutation();
   const cancelListing = useCancelResaleListingMutation();
 
@@ -48,29 +54,41 @@ export default function TicketDetailPage({ params }: Props) {
   const [transferOpen, setTransferOpen] = useState(false);
   const [refundOpen, setRefundOpen] = useState(false);
   const [priceReais, setPriceReais] = useState("");
-  const { data: existingRefund } = useRefundForOrder(ticket?.orderId);
+  const [listingActivationPending, setListingActivationPending] = useState(false);
 
   const activeListing = useMemo(
     () => myResales?.find((l) => l.ticketId === ticketId && l.status === "active"),
     [myResales, ticketId],
   );
+  const quotePriceCents = useMemo(() => { const value = Number(priceReais.replace(",", ".")); return Number.isFinite(value) && value > 0 ? Math.round(value * 100) : undefined; }, [priceReais]);
+  const { data: resaleQuote, isFetching: quoteLoading, isError: quoteError } = useResaleQuote(ticketId, quotePriceCents, resaleOpen && !activeListing);
+  const { data: existingRefund } = useRefundForOrder(ticket?.orderId);
 
   const ev = ticket?.event;
   const seat = ticket?.seat;
   const effStatus = ticket ? effectiveStatus(ticket) : "";
+  const listingTransitionPending = listingActivationPending || cancelListing.isPending;
+  const isListed = !!activeListing || listingActivationPending;
+  const resaleStateUnavailable = resaleListingsLoading || resaleListingsError;
 
   async function handleCreateListing() {
-    const cents = Math.round(parseFloat(priceReais.replace(",", ".")) * 100);
-    if (!Number.isFinite(cents) || cents <= 0) {
+    const cents = quotePriceCents;
+    if (!cents) {
       toast.error("Informe um preço válido em reais.");
       return;
     }
+    if (!resaleQuote?.eligible || resaleQuote.priceCents !== cents) {
+      toast.error("Aguarde a validação do preço antes de anunciar.");
+      return;
+    }
     try {
+      setListingActivationPending(true);
       await createListing.mutateAsync({ ticketId, priceCents: cents });
       setPriceReais("");
       setResaleOpen(false);
       toast.success("Ingresso anunciado na revenda.");
     } catch (e: unknown) {
+      setListingActivationPending(false);
       toast.error(e instanceof Error ? e.message : "Não foi possível anunciar.");
     }
   }
@@ -78,6 +96,7 @@ export default function TicketDetailPage({ params }: Props) {
   async function handleCancelListing() {
     if (!activeListing) return;
     try {
+      setListingActivationPending(false);
       await cancelListing.mutateAsync(activeListing.id);
       setResaleOpen(false);
       toast.success("Anúncio cancelado.");
@@ -151,8 +170,9 @@ export default function TicketDetailPage({ params }: Props) {
     );
   }
 
-  const showQr = ticket.status === "VALID" && effStatus !== "EXPIRED";
+  const showQr = ticket.status === "VALID" && effStatus !== "EXPIRED" && !isListed && !resaleStateUnavailable;
   const isValid = effStatus === "VALID";
+  const actionsAllowed = isValid && !isListed && !listingTransitionPending && !resaleStateUnavailable;
 
   return (
     <MainLayout>
@@ -202,7 +222,8 @@ export default function TicketDetailPage({ params }: Props) {
           {ev?.league && (
             <span className="badge badge-magenta-soft">{ev.league}</span>
           )}
-          {isValid && (
+          {isListed && <span className="badge badge-magenta-soft"><Icon.refresh size={11} /> Anunciado</span>}
+          {isValid && !isListed && !resaleStateUnavailable && (
             <span className="badge badge-success">
               <Icon.check size={11} /> Válido
             </span>
@@ -227,6 +248,23 @@ export default function TicketDetailPage({ params }: Props) {
           >
             Este ingresso não foi utilizado — o evento já aconteceu.
           </p>
+        )}
+
+        {isListed && <p role="status" style={{ textAlign: "center", color: "var(--fg-1)", fontSize: 13, margin: "0 auto 20px", maxWidth: 480 }}>QR e ações de titular ficam bloqueados enquanto este ingresso está anunciado.</p>}
+
+        {resaleListingsLoading && (
+          <p role="status" aria-live="polite" style={{ textAlign: "center", color: "var(--fg-2)", fontSize: 13, margin: "0 auto 20px", maxWidth: 480 }}>
+            Verificando a situação de revenda antes de liberar o QR…
+          </p>
+        )}
+
+        {resaleListingsError && (
+          <div role="alert" style={{ display: "grid", justifyItems: "center", gap: 10, textAlign: "center", color: "var(--fg-1)", fontSize: 13, margin: "0 auto 20px", maxWidth: 480 }}>
+            <span>Não foi possível confirmar se este ingresso está anunciado. O QR e as ações permanecem bloqueados por segurança.</span>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => void retryResaleListings()}>
+              Tentar novamente
+            </button>
+          </div>
         )}
 
         {/* Perforated ticket card */}
@@ -293,12 +331,13 @@ export default function TicketDetailPage({ params }: Props) {
             <button
               className="btn btn-secondary"
               onClick={() => setResaleOpen(true)}
+              disabled={listingTransitionPending || resaleStateUnavailable}
             >
               <Icon.refresh size={16} />
               {activeListing ? "Gerenciar anúncio" : "Anunciar na revenda"}
             </button>
           )}
-          {isValid && (
+          {actionsAllowed && (
             <button
               className="btn btn-secondary"
               onClick={() => setTransferOpen(true)}
@@ -306,7 +345,7 @@ export default function TicketDetailPage({ params }: Props) {
               <Icon.arrow size={16} /> Transferir
             </button>
           )}
-          {isValid && !existingRefund && (
+          {actionsAllowed && !existingRefund && (
             <button
               type="button"
               className="btn btn-ghost"
@@ -339,7 +378,7 @@ export default function TicketDetailPage({ params }: Props) {
           </div>
         )}
 
-        {isValid && (
+        {actionsAllowed && (
           <div style={{ maxWidth: 360, margin: "24px auto 0" }}>
             <WalletButtons ticketId={ticketId} />
           </div>
@@ -360,7 +399,7 @@ export default function TicketDetailPage({ params }: Props) {
       </div>
 
       <Modal
-        open={resaleOpen}
+        open={resaleOpen && !resaleStateUnavailable}
         onClose={() => setResaleOpen(false)}
         title={activeListing ? "Anúncio ativo" : "Anunciar na revenda"}
       >
@@ -388,10 +427,7 @@ export default function TicketDetailPage({ params }: Props) {
           </div>
         ) : (
           <div style={{ display: "grid", gap: 16 }}>
-            <p style={{ color: "var(--fg-1)", fontSize: 14, margin: 0 }}>
-              A Catraca cuida do resto: cobra do comprador, gera um novo QR code e
-              repassa o valor. Você só escolhe o preço.
-            </p>
+            <p style={{ color: "var(--fg-1)", fontSize: 14, margin: 0 }}>Escolha o preço. A cotação abaixo confirma o limite, a taxa e seu valor líquido.</p>
             <Input
               label="Preço (R$)"
               type="text"
@@ -400,18 +436,26 @@ export default function TicketDetailPage({ params }: Props) {
               value={priceReais}
               onChange={(e) => setPriceReais(e.target.value)}
             />
+            {quoteError && <div role="alert" style={{ color: "var(--danger)", fontSize: 12 }}>Não foi possível validar este ingresso agora. Tente novamente.</div>}
+            {resaleQuote && <div aria-live="polite" style={{ display: "grid", gap: 8, padding: 14, border: "1px solid var(--line)", borderRadius: 12, background: "var(--bg-1)" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><span>Valor original</span><strong className="t-mono">{formatCurrency(resaleQuote.originalPriceCents)}</strong></div>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><span>Teto permitido</span><strong className="t-mono">{formatCurrency(resaleQuote.maxPriceCents)}</strong></div>
+              {resaleQuote.feeCents != null && <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><span>Taxa Catraca (5%)</span><strong className="t-mono">− {formatCurrency(resaleQuote.feeCents)}</strong></div>}
+              {resaleQuote.sellerNetCents != null && <div style={{ display: "flex", justifyContent: "space-between", gap: 12, paddingTop: 10, borderTop: "1px solid var(--line)" }}><strong>Você recebe</strong><strong className="t-mono">{formatCurrency(resaleQuote.sellerNetCents)}</strong></div>}
+              {!resaleQuote.eligible && <p role="alert" style={{ margin: 0, color: "var(--danger)", fontSize: 12 }}>Este ingresso ou preço não está elegível para revenda.</p>}
+            </div>}
             <button
               className="btn btn-primary"
               onClick={handleCreateListing}
-              disabled={createListing.isPending}
+              disabled={createListing.isPending || quoteLoading || !resaleQuote?.eligible || resaleQuote.priceCents !== quotePriceCents}
             >
-              {createListing.isPending ? "Anunciando…" : "Anunciar ingresso"}
+              {createListing.isPending ? "Anunciando…" : quoteLoading ? "Validando preço…" : "Anunciar ingresso"}
             </button>
           </div>
         )}
       </Modal>
-      <TransferModal ticketId={ticketId} open={transferOpen} onClose={() => setTransferOpen(false)} />
-      {ticket?.orderId && (
+      <TransferModal ticketId={ticketId} open={transferOpen && actionsAllowed} onClose={() => setTransferOpen(false)} />
+      {ticket?.orderId && actionsAllowed && (
         <RefundModal orderId={ticket.orderId} open={refundOpen} onClose={() => setRefundOpen(false)} />
       )}
     </MainLayout>

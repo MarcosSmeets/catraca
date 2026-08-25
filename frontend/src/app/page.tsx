@@ -1,449 +1,68 @@
 "use client";
-
 import Link from "next/link";
-import { useState } from "react";
 import MainLayout from "@/components/features/MainLayout";
-import EventCard from "@/components/features/EventCard";
-import SportBadge from "@/components/features/SportBadge";
-import { MatchdayHero } from "@/components/features/matchday/MatchdayHero";
 import Icon from "@/components/ui/Icon";
-import { EventCardSkeleton } from "@/components/ui/Skeleton";
-import { useDefaultOrgEvents } from "@/lib/events-api";
-import { DEFAULT_PUBLIC_ORG_SLUG } from "@/lib/default-org-slug";
-import { SPORTS, getSportKey, type SportKey } from "@/lib/sports";
-import { formatDate, type Event, type SportType } from "@/lib/mock-data";
+import styles from "./marketing.module.css";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 
-// SportKey now matches the backend slug (lowercase). Keep this map for clarity
-// even though it's an identity mapping for the curated sports.
-const SPORT_KEY_TO_TYPE: Record<string, SportType> = {
-  futebol: "futebol",
-  basquete: "basquete",
-  volei: "volei",
-  futsal: "futsal",
-  tenis: "tenis",
-  natacao: "natacao",
-};
-
-const FILTERS: Array<{ key: "todos" | SportKey; label: string }> = [
-  { key: "todos", label: "Todos os esportes" },
-  { key: "futebol", label: "Futebol" },
-  { key: "basquete", label: "Basquete" },
-  { key: "volei", label: "Vôlei" },
-  { key: "futsal", label: "Futsal" },
-];
+const relay = [
+  { title: "Escolha seu ingresso", body: "Na sua carteira, você seleciona um ingresso emitido pela Catraca.", kind: "ticket" },
+  { title: "Defina o preço", body: "Você vê o valor original, o limite permitido e quanto vai receber.", kind: "price" },
+  { title: "Anúncio verificado", body: "A oferta entra no marketplace já vinculada ao ingresso verdadeiro.", kind: "listing" },
+  { title: "Novo ingresso. Novo QR.", body: "Depois da venda, o comprador recebe outro ingresso e o QR anterior perde a validade.", kind: "qr" },
+] as const;
 
 export default function HomePage() {
-  const { data, isLoading } = useDefaultOrgEvents({
-    limit: 12,
-    dateFrom: new Date().toISOString().split("T")[0],
-  });
-  const events: Event[] = data?.events ?? [];
-  const [filter, setFilter] = useState<"todos" | SportKey>("todos");
-
-  const hero = events[0];
-  const heroSportKey = hero ? getSportKey(hero.sport) ?? "futebol" : "futebol";
-  const heroMeta = SPORTS[heroSportKey];
-  const HeroSportIcon = Icon[heroMeta.icon];
-
-  const filteredList =
-    filter === "todos"
-      ? events
-      : events.filter((e) => getSportKey(e.sport) === filter);
-
+  const { locale } = useTranslations(); const en = locale === "en";
   return (
     <MainLayout>
-      <MatchdayHero />
-      {/* ── HERO ───────────────────────────────────────────────────────── */}
-      <section
-        className="home-hero-wrap"
-        style={{
-          position: "relative",
-          background: `
-            radial-gradient(700px 380px at 80% 30%, ${heroMeta.color}22, transparent 70%),
-            linear-gradient(180deg, var(--bg-0) 0%, var(--bg-1) 100%)
-          `,
-          overflow: "hidden",
-          borderBottom: "1px solid var(--line)",
-        }}
-      >
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            backgroundImage: `repeating-linear-gradient(135deg, ${heroMeta.color}14 0 2px, transparent 2px 22px)`,
-            opacity: 0.6,
-          }}
-        />
-        <div
-          className="home-hero-icon"
-          style={{
-            position: "absolute",
-            right: -80,
-            top: 80,
-            opacity: 0.15,
-            color: heroMeta.color,
-            pointerEvents: "none",
-          }}
-        >
-          <HeroSportIcon size={540} stroke={1} />
-        </div>
-        <div className="home-hero">
-          {hero ? (
-            <>
-              <div
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 10,
-                  marginBottom: 16,
-                  flexWrap: "wrap",
-                }}
-              >
-                <span className="badge badge-magenta">Em destaque</span>
-                <SportBadge sport={hero.sport} variant="dot" />
-                <span className="t-eyebrow" style={{ color: "var(--fg-2)" }}>
-                  · {hero.league}
-                </span>
-              </div>
-              <h1 className="home-hero-title">
-                {hero.homeTeam}
-                <br />
-                <span
-                  style={{
-                    color: "var(--fg-2)",
-                    fontSize: "0.55em",
-                    fontWeight: 400,
-                  }}
-                >
-                  vs
-                </span>
-                <br />
-                {hero.awayTeam}
-              </h1>
-              <div className="home-hero-meta">
-                <div className="home-hero-meta-item">
-                  <Icon.pin size={18} stroke={1.6} />
-                  {hero.venue.name} · {hero.venue.city}, {hero.venue.state}
-                </div>
-                <div className="home-hero-meta-item">
-                  <Icon.calendar size={18} stroke={1.6} />
-                  {formatDate(hero.startsAt)}
-                </div>
-              </div>
-              <div className="home-hero-actions">
-                <Link
-                  href={`/e/${DEFAULT_PUBLIC_ORG_SLUG}/events/${hero.id}`}
-                  className="btn btn-primary btn-lg"
-                  style={{ textDecoration: "none" }}
-                >
-                  Ver ingressos <Icon.arrow size={18} />
-                </Link>
-                <Link
-                  href={`/search?org=${DEFAULT_PUBLIC_ORG_SLUG}`}
-                  className="btn btn-secondary btn-lg"
-                  style={{ textDecoration: "none" }}
-                >
-                  Explorar tudo
-                </Link>
-              </div>
-            </>
-          ) : (
-            <div style={{ maxWidth: 640 }}>
-              <div
-                style={{
-                  height: 24,
-                  width: 160,
-                  background: "var(--bg-3)",
-                  borderRadius: 6,
-                  marginBottom: 24,
-                }}
-              />
-              <div
-                style={{
-                  height: 120,
-                  background: "var(--bg-3)",
-                  borderRadius: 12,
-                  marginBottom: 16,
-                }}
-              />
-              <div
-                style={{
-                  height: 40,
-                  width: 240,
-                  background: "var(--bg-3)",
-                  borderRadius: 8,
-                }}
-              />
+      <div className={styles.home}>
+        <section className={styles.hero} aria-labelledby="home-title">
+          <div className={styles.floodlights} aria-hidden="true" />
+          <div className={styles.heroInner}>
+            <div className={styles.relayLabel}><Icon.refresh size={18} /> {en ? "The Catraca handoff" : "O revezamento da Catraca"}</div>
+            <h1 id="home-title" className={styles.heroTitle}><span className={styles.titleLine}>{en ? "Your ticket changes hands." : "Seu ingresso troca de mão."}</span><span className={styles.titleLine}>{en ? <>Its security <em>does not.</em></> : <>A segurança <em>não.</em></>}</span></h1>
+            <p className={styles.heroCopy}>{en ? "Safe resale for sports tickets issued by Catraca — from listing to a brand-new QR code." : "A revenda segura de ingressos esportivos emitidos pela Catraca — do anúncio ao novo QR."}</p>
+            <div className={styles.heroActions}>
+              <Link href="/revenda" className="btn btn-primary btn-lg">{en ? "Find tickets" : "Encontrar ingressos"} <Icon.arrow size={17} /></Link>
+              <Link href="/tickets" className={`btn btn-outline ${styles.secondaryCta}`}>{en ? "Resell my ticket" : "Revender meu ingresso"}</Link>
             </div>
-          )}
-        </div>
-      </section>
-
-      {/* ── FILTER BAR ─────────────────────────────────────────────────── */}
-      <section
-        style={{
-          background: "var(--bg-0)",
-          borderBottom: "1px solid var(--line)",
-          position: "sticky",
-          top: 64,
-          zIndex: 10,
-          backdropFilter: "blur(10px)",
-        }}
-      >
-        <div className="home-filter-bar">
-          {FILTERS.map(({ key, label }) => {
-            const active = filter === key;
-            const meta = key === "todos" ? null : SPORTS[key];
-            return (
-              <button
-                key={key}
-                onClick={() => setFilter(key)}
-                className="btn btn-sm"
-                style={{
-                  background: active
-                    ? meta
-                      ? meta.soft
-                      : "var(--brand-magenta-soft)"
-                    : "transparent",
-                  color: active
-                    ? meta
-                      ? meta.color
-                      : "var(--brand-magenta)"
-                    : "var(--fg-1)",
-                  border: `1px solid ${
-                    active
-                      ? meta
-                        ? meta.color
-                        : "var(--brand-magenta-border)"
-                      : "var(--line)"
-                  }`,
-                  textTransform: "uppercase",
-                  letterSpacing: "0.08em",
-                  fontSize: 11,
-                  height: 34,
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {label}
-              </button>
-            );
-          })}
-          <div style={{ flex: 1 }} />
-          <Link
-            href={`/search?org=${DEFAULT_PUBLIC_ORG_SLUG}`}
-            className="btn btn-ghost btn-sm"
-            style={{
-              color: "var(--fg-1)",
-              fontSize: 11,
-              letterSpacing: "0.08em",
-              textTransform: "uppercase",
-              textDecoration: "none",
-            }}
-          >
-            <Icon.filter size={14} /> Filtros
-          </Link>
-        </div>
-      </section>
-
-      {/* ── EM ALTA AGORA ──────────────────────────────────────────────── */}
-      <section className="home-section">
-        <div className="home-section-head">
-          <div>
-            <div className="t-eyebrow">Jogos da semana</div>
-            <h2 className="home-h2">Em alta agora</h2>
           </div>
-          <Link
-            href={`/search?org=${DEFAULT_PUBLIC_ORG_SLUG}`}
-            style={{
-              marginLeft: "auto",
-              color: "var(--brand-magenta)",
-              fontSize: 13,
-              fontWeight: 600,
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 4,
-              textDecoration: "none",
-            }}
-          >
-            Ver todos <Icon.chevron size={14} />
-          </Link>
-        </div>
-        <div className="home-grid-events">
-          {isLoading
-            ? Array.from({ length: 4 }).map((_, i) => <EventCardSkeleton key={i} />)
-            : filteredList
-                .slice(0, 8)
-                .map((event) => (
-                  <EventCard
-                    key={event.id}
-                    event={event}
-                    orgSlug={DEFAULT_PUBLIC_ORG_SLUG}
-                  />
-                ))}
-        </div>
-      </section>
+        </section>
 
-      {/* ── POR ESPORTE ────────────────────────────────────────────────── */}
-      <section className="home-section">
-        <div className="t-eyebrow" style={{ marginBottom: 8 }}>
-          Por esporte
-        </div>
-        <h2 className="home-h2" style={{ margin: "6px 0 20px" }}>
-          Escolha sua paixão
-        </h2>
-        <div className="home-grid-sports">
-          {(Object.keys(SPORTS) as SportKey[]).map((key) => {
-            const s = SPORTS[key];
-            const SportIcon = Icon[s.icon];
-            const count = events.filter((e) => getSportKey(e.sport) === key).length;
-            return (
-              <Link
-                key={key}
-                href={`/search?org=${DEFAULT_PUBLIC_ORG_SLUG}&sport=${SPORT_KEY_TO_TYPE[key]}`}
-                className="home-sport-card"
-                style={{
-                  position: "relative",
-                  background: `linear-gradient(135deg, ${s.soft}, var(--bg-2) 80%)`,
-                  border: "1px solid var(--line)",
-                  borderRadius: "var(--r-4)",
-                  overflow: "hidden",
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "space-between",
-                  transition: "transform .2s var(--ease), border-color .2s",
-                  textDecoration: "none",
-                  color: "inherit",
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.transform = "translateY(-3px)";
-                  e.currentTarget.style.borderColor = s.color;
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.transform = "";
-                  e.currentTarget.style.borderColor = "var(--line)";
-                }}
-              >
-                <div
-                  style={{
-                    position: "absolute",
-                    right: -20,
-                    bottom: -30,
-                    color: s.color,
-                    opacity: 0.3,
-                  }}
-                >
-                  <SportIcon size={180} stroke={1.2} />
-                </div>
-                <div>
-                  <div
-                    style={{
-                      fontFamily: "var(--font-display)",
-                      fontSize: 36,
-                      textTransform: "uppercase",
-                      letterSpacing: "0.02em",
-                      lineHeight: 1,
-                    }}
-                  >
-                    {s.label}
-                  </div>
-                  <div
-                    style={{
-                      color: "var(--fg-2)",
-                      fontSize: 12,
-                      marginTop: 8,
-                      fontFamily: "var(--font-mono)",
-                      letterSpacing: "0.08em",
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    {count} evento{count !== 1 ? "s" : ""} · próximas semanas
-                  </div>
-                </div>
-                <div
-                  style={{
-                    color: s.color,
-                    fontSize: 13,
-                    fontWeight: 600,
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 4,
-                    position: "relative",
-                  }}
-                >
-                  Explorar <Icon.chevron size={14} />
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
+        <section className={styles.relay} aria-labelledby="relay-title">
+          <div className={styles.sectionIntro}><h2 id="relay-title">{en ? "From your wallet to another fan" : "Da sua carteira para outro torcedor"}</h2><p>{en ? "A visible path with transparent pricing and a verified ticket at every step." : "Um caminho visível, com preço transparente e ingresso verificado em cada etapa."}</p></div>
+          <ol className={styles.relayTrack}>
+            {relay.map((step, index) => <li className={styles.relayStep} key={step.title}>
+              <div className={styles.stepHeading}><span>{index + 1}</span><h3>{step.title}</h3></div>
+              <p>{step.body}</p><ProductDemo kind={step.kind} />
+            </li>)}
+          </ol>
+        </section>
 
-      {/* ── VALUE PROPS ────────────────────────────────────────────────── */}
-      <section
-        style={{
-          background: "var(--bg-1)",
-          borderTop: "1px solid var(--line)",
-          borderBottom: "1px solid var(--line)",
-        }}
-      >
-        <div className="home-grid-value">
-          {(
-            [
-              {
-                icon: "qr" as const,
-                title: "Ingresso digital",
-                desc: "Seu QR code chega na hora da compra. Apresente na catraca.",
-              },
-              {
-                icon: "refresh" as const,
-                title: "Revenda segura",
-                desc: "Não vai mais? Revenda pela plataforma. Pagamento via PIX ou cartão.",
-              },
-              {
-                icon: "shield" as const,
-                title: "Das séries às ligas regionais",
-                desc: "Do Brasileirão ao NBB, da Superliga aos campeonatos estaduais.",
-              },
-            ]
-          ).map((x) => {
-            const I = Icon[x.icon];
-            return (
-              <div
-                key={x.title}
-                style={{ display: "flex", gap: 18, alignItems: "flex-start" }}
-              >
-                <div
-                  style={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: 12,
-                    background: "var(--brand-magenta-soft)",
-                    display: "grid",
-                    placeItems: "center",
-                    color: "var(--brand-magenta)",
-                    flexShrink: 0,
-                  }}
-                >
-                  <I size={22} />
-                </div>
-                <div>
-                  <div style={{ fontSize: 17, fontWeight: 700 }}>{x.title}</div>
-                  <div
-                    style={{
-                      color: "var(--fg-1)",
-                      fontSize: 14,
-                      marginTop: 6,
-                      lineHeight: 1.5,
-                    }}
-                  >
-                    {x.desc}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+        <section className={styles.destinations} aria-label="Escolha seu caminho">
+          <article className={styles.destination}><Icon.user size={28} /><h2>Para quem vive o jogo</h2><p>Compre de outros torcedores ou recupere parte do valor quando seus planos mudarem.</p><Link href="/revenda" className="btn btn-primary">Ver ingressos à venda <Icon.arrow size={16} /></Link></article>
+          <article className={`${styles.destination} ${styles.destinationOrg}`}><Icon.ticket size={28} /><h2>Para quem faz o jogo acontecer</h2><p>Venda ingressos online, gerencie sua operação e ofereça revenda segura sem mensalidade ou setup.</p><Link href="/para-organizadores" className="btn btn-outline">Vender com a Catraca <Icon.arrow size={16} /></Link></article>
+        </section>
+
+        <section className={styles.trust} aria-label="Compromissos da Catraca">
+          <Trust icon="shield" title={en?"Verified ticket":"Ingresso verificado"} copy={en?"Only Catraca-issued tickets can be resold.":"Só ingressos emitidos pela Catraca entram na revenda."} />
+          <Trust icon="tag" title="Preço protegido" copy="O limite de revenda ajuda a proteger quem compra." />
+          <Trust icon="lock" title="Pagamento seguro" copy="A Catraca processa a compra e registra o repasse." />
+          <Trust icon="user" title={en?"24/7 human support":"Suporte humano 24/7"} copy={en?"Real people are ready to help whenever you need.":"Tem gente pronta para ajudar quando você precisar."} />
+        </section>
+      </div>
     </MainLayout>
   );
 }
+
+function Trust({ icon, title, copy }: { icon: "shield" | "tag" | "lock" | "user"; title: string; copy: string }) { const I = Icon[icon]; return <div className={styles.trustItem}><I size={25} /><div><strong>{title}</strong><p>{copy}</p></div></div>; }
+
+function ProductDemo({ kind }: { kind: (typeof relay)[number]["kind"] }) {
+  if (kind === "price") return <div className={`${styles.productCard} ${styles.priceCard}`} aria-label="Exemplo ilustrativo de preço transparente"><DemoLabel /><strong>Defina o preço</strong><dl className={styles.priceList}><div><dt>Valor original</dt><dd>R$ 120,00</dd></div><div><dt>Teto permitido</dt><dd>R$ 180,00</dd></div><div className={styles.resalePrice}><dt>Preço de revenda</dt><dd>R$ 150,00</dd></div><div><dt>Taxa Catraca (5%)</dt><dd>− R$ 7,50</dd></div><div className={styles.priceResult}><dt>Você recebe</dt><dd>R$ 142,50</dd></div></dl></div>;
+  if (kind === "listing") return <div className={`${styles.productCard} ${styles.listingCard}`} aria-label="Exemplo ilustrativo de anúncio verificado"><div className={styles.cardTop}><DemoLabel /><span className="badge badge-magenta-soft"><Icon.shield size={11} /> Verificado</span></div><div className={styles.ticketName}><Icon.ticket size={22}/><strong>Ingresso Catraca</strong></div><dl><div><dt>Lugar</dt><dd>Setor Leste · A12</dd></div><div><dt>Preço</dt><dd>R$ 150,00</dd></div></dl><div className={styles.mockAction}>Ver ingresso</div></div>;
+  if (kind === "qr") return <div className={`${styles.productCard} ${styles.qrCard}`} aria-label="Exemplo ilustrativo de novo ingresso com QR demonstrativo"><div className={styles.qrDetails}><DemoLabel /><span className="badge badge-success"><Icon.check size={11} /> Novo ingresso</span><strong>Novo titular</strong><dl><div><dt>Status</dt><dd>Válido</dd></div><div><dt>QR anterior</dt><dd>Cancelado</dd></div></dl></div><div className={styles.qrDemo}><Icon.qr size={58} stroke={1.25} /><span>QR demonstrativo</span></div></div>;
+  return <div className={`${styles.productCard} ${styles.ticketCard}`} aria-label="Exemplo ilustrativo de ingresso Catraca"><div className={styles.cardTop}><DemoLabel /><span className="badge badge-success"><Icon.check size={11} /> Disponível</span></div><div className={styles.ticketName}><Icon.ticket size={22}/><strong>Ingresso Catraca</strong></div><dl><div><dt>Setor</dt><dd>Leste</dd></div><div><dt>Assento</dt><dd>A12</dd></div><div><dt>Titular</dt><dd>Você</dd></div><div><dt>Pedido</dt><dd>#CAT-2408</dd></div></dl></div>;
+}
+
+function DemoLabel() { return <span className={styles.demoLabel}>Exemplo ilustrativo</span>; }

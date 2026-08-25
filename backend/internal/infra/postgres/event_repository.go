@@ -119,7 +119,6 @@ WHERE e.deleted_at IS NULL
     NOT $11::bool
     OR (
       e.status IN ('ON_SALE', 'SOLD_OUT')
-      AND (e.status = 'SOLD_OUT' OR o.subscription_status IN ('active', 'trialing'))
     )
   )
 ORDER BY ` + orderBy + `
@@ -205,7 +204,6 @@ WHERE e.deleted_at IS NULL
     NOT $11::bool
     OR (
       e.status IN ('ON_SALE', 'SOLD_OUT')
-      AND (e.status = 'SOLD_OUT' OR o.subscription_status IN ('active', 'trialing'))
     )
   )`
 

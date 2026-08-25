@@ -6,7 +6,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAdminAuthStore } from "@/store/admin-auth";
 import {
   useAdminOrganizationsList,
-  adminStartOrgSubscriptionCheckout,
   adminCreateOrganization,
   adminAddOrgMember,
 } from "@/lib/admin-api";
@@ -101,15 +100,6 @@ export default function AdminOrganizationsPage() {
     onError: (e: Error) => toast.error(e.message || "Não foi possível criar."),
   });
 
-  const checkoutMut = useMutation({
-    mutationFn: (orgId: string) => adminStartOrgSubscriptionCheckout(orgId),
-    onSuccess: (res) => {
-      toast.success(`Assinatura ativada (próxima cobrança: ${res.nextDueDate || "—"}).`);
-      void qc.invalidateQueries({ queryKey: ["admin-organizations"] });
-    },
-    onError: (e: Error) => toast.error(e.message || "Checkout indisponível."),
-  });
-
   if (!isPlatformAdmin) {
     return (
       <p style={{ fontSize: 14, color: "var(--fg-2)" }}>
@@ -131,7 +121,7 @@ export default function AdminOrganizationsPage() {
           <p className="t-eyebrow">Multi-tenant</p>
           <h1 className="admin-page-header__title">Organizações</h1>
           <p style={{ color: "var(--fg-2)", fontSize: 14, margin: 0 }}>
-            Empresas cadastradas e assinatura recorrente (Asaas).
+            Empresas cadastradas, suas vitrines e equipes operacionais.
           </p>
         </div>
       </div>
@@ -200,7 +190,7 @@ export default function AdminOrganizationsPage() {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "1fr 140px 120px 120px 280px",
+            gridTemplateColumns: "1fr 180px 160px 180px",
             padding: "12px 24px",
             borderBottom: "1px solid var(--line)",
             fontSize: 10,
@@ -214,21 +204,17 @@ export default function AdminOrganizationsPage() {
         >
           <div>Nome</div>
           <div>Slug</div>
-          <div>Assinatura</div>
           <div>Catálogo</div>
           <div>Ações</div>
         </div>
 
         {items.map((o, i) => {
-          const sub = (o.subscriptionStatus ?? "").toLowerCase();
-          const isActive = sub === "active";
-          const isTrialing = sub === "trialing";
           return (
             <Fragment key={o.id}>
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "1fr 140px 120px 120px 280px",
+                  gridTemplateColumns: "1fr 180px 160px 180px",
                   padding: "18px 24px",
                   alignItems: "center",
                   borderBottom: i < items.length - 1 || openMembersFor === o.id ? "1px solid var(--line)" : 0,
@@ -266,18 +252,6 @@ export default function AdminOrganizationsPage() {
                   {o.slug}
                 </div>
                 <div>
-                  {isActive && (
-                    <span className="badge badge-success">
-                      <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--success)" }} />
-                      active
-                    </span>
-                  )}
-                  {isTrialing && <span className="badge badge-warn">trialing</span>}
-                  {!isActive && !isTrialing && (
-                    <span className="badge">{o.subscriptionStatus ?? "—"}</span>
-                  )}
-                </div>
-                <div>
                   <Link
                     href={`/e/${o.slug}/events`}
                     target="_blank"
@@ -288,14 +262,6 @@ export default function AdminOrganizationsPage() {
                   </Link>
                 </div>
                 <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", flexWrap: "wrap" }}>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    disabled={checkoutMut.isPending}
-                    onClick={() => checkoutMut.mutate(o.id)}
-                  >
-                    Ativar assinatura
-                  </button>
                   <button
                     type="button"
                     className="btn btn-ghost btn-sm"

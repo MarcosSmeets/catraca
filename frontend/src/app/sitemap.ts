@@ -22,6 +22,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     const res = await fetch(`${API_URL}/orgs/${encodeURIComponent(ORG)}/events?limit=100`, {
       next: { revalidate: 3600 },
+      signal: AbortSignal.timeout(5_000),
     });
     if (res.ok) {
       const data = await res.json() as { events: { id: string; status: string }[] };

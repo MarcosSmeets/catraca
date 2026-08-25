@@ -7,9 +7,10 @@
 
 :root {
   /* ---------- BRAND ---------- */
-  --brand-magenta: oklch(0.64 0.22 5);
-  --brand-magenta-hover: oklch(0.69 0.22 5);
-  --brand-magenta-pressed: oklch(0.58 0.22 5);
+  --brand-magenta: oklch(0.55 0.22 5);
+  --brand-magenta-hover: oklch(0.58 0.22 5);
+  --brand-magenta-pressed: oklch(0.50 0.22 5);
+  --brand-magenta-text: oklch(0.72 0.18 5);
   --brand-magenta-soft: oklch(0.64 0.22 5 / 0.14);
   --brand-magenta-border: oklch(0.64 0.22 5 / 0.35);
 
@@ -25,8 +26,8 @@
 
   --fg-0: oklch(0.98 0.003 300);
   --fg-1: oklch(0.78 0.006 300);
-  --fg-2: oklch(0.58 0.008 300);
-  --fg-3: oklch(0.42 0.010 300);
+  --fg-2: oklch(0.68 0.008 300);
+  --fg-3: oklch(0.62 0.010 300);
 
   /* ---------- SEMANTIC ---------- */
   --success: oklch(0.72 0.17 150);
@@ -234,6 +235,14 @@ a { color: inherit; text-decoration: none; }
   border: 1px solid var(--line);
 }
 .btn-secondary:hover { background: var(--bg-4); }
+.btn-outline {
+  color: var(--fg-0);
+  background: transparent;
+  border: 1px solid var(--brand-magenta);
+}
+
+html { scroll-padding-block: 76px calc(76px + env(safe-area-inset-bottom)); }
+.btn-outline:hover { background: var(--brand-magenta-soft); }
 .btn-ghost { color: var(--fg-0); padding: 0 var(--s-4); }
 .btn-ghost:hover { background: var(--bg-2); }
 .btn-sm { height: 34px; padding: 0 var(--s-4); font-size: var(--t-sm); }
@@ -244,6 +253,12 @@ a { color: inherit; text-decoration: none; }
   background: var(--bg-3);
   color: var(--fg-2);
   box-shadow: none;
+}
+
+:where(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--fg-0);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px var(--brand-magenta-soft);
 }
 
 /* ----- Input ----- */

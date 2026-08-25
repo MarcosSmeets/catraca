@@ -83,8 +83,8 @@ export default function ResaleCheckoutPage() {
 
   useEffect(() => {
     if (!accessToken) {
-      const next = encodeURIComponent(`/checkout/resale/${listingId}`);
-      router.replace(`/login?next=${next}`);
+      const redirect = encodeURIComponent(`/checkout/resale/${listingId}`);
+      router.replace(`/login?redirect=${redirect}`);
       return;
     }
     let cancelled = false;
@@ -135,6 +135,7 @@ export default function ResaleCheckoutPage() {
     try {
       const { orderId } = await createResaleCheckoutSession(listingId, holdId, buyer);
       sessionStorage.setItem("catraca_pending_checkout_order_id", orderId);
+      sessionStorage.setItem("catraca_checkout_origin", "resale");
       router.push(`/checkout?resaleOrderId=${orderId}`);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Não foi possível iniciar o pagamento.";

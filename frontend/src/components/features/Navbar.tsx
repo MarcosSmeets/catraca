@@ -6,14 +6,9 @@ import { useAuthStore } from "@/store/auth";
 import { logout } from "@/lib/auth-api";
 import LogoLockup from "@/components/brand/LogoLockup";
 import Icon from "@/components/ui/Icon";
+import { LocaleSwitcher } from "@/components/i18n/LocaleSwitcher";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 
-const navLinks = [
-  { href: "/", label: "Início" },
-  { href: "/search", label: "Explorar" },
-  { href: "/packages", label: "Cadeira cativa" },
-  { href: "/revenda", label: "Revenda" },
-  { href: "/tickets", label: "Meus Ingressos" },
-] as const;
 
 function getInitials(name: string) {
   return name
@@ -29,6 +24,8 @@ function isLinkActive(pathname: string, href: string) {
 }
 
 export default function Navbar() {
+  const { m } = useTranslations();
+  const navLinks = [{ href: "/search", label: m.nav.buy },{ href: "/revenda", label: m.nav.resell },{ href: "/para-organizadores", label: m.nav.organizations },{ href: "/ajuda", label: m.nav.help }] as const;
   const pathname = usePathname();
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
@@ -67,13 +64,14 @@ export default function Navbar() {
                 <Link
                   key={link.href}
                   href={link.href}
+                  aria-current={active ? "page" : undefined}
                   style={{
                     padding: "8px 14px",
                     fontSize: 13,
                     letterSpacing: "0.04em",
                     textTransform: "uppercase",
                     fontWeight: 600,
-                    color: active ? "var(--brand-magenta)" : "var(--fg-1)",
+                    color: active ? "var(--brand-magenta-text)" : "var(--fg-1)",
                     borderRadius: "var(--r-pill)",
                     transition: "color 0.15s, background 0.15s",
                     whiteSpace: "nowrap",
@@ -86,11 +84,12 @@ export default function Navbar() {
           </nav>
 
           <div className="ml-auto flex shrink-0 items-center gap-2">
+            <LocaleSwitcher />
             <Link
               href="/cart"
               className="btn btn-ghost btn-sm"
-              aria-label="Carrinho"
-              style={{ padding: "0 10px" }}
+              aria-label={m.nav.cart}
+              style={{ width: 44, height: 44, padding: 0 }}
             >
               <Icon.cart size={18} />
             </Link>
@@ -103,8 +102,8 @@ export default function Navbar() {
                     className="flex items-center justify-center"
                     title={user.name}
                     style={{
-                      height: 34,
-                      width: 34,
+                      height: 44,
+                      width: 44,
                       borderRadius: "var(--r-pill)",
                       background: "var(--bg-3)",
                       border: "1px solid var(--line)",
@@ -118,16 +117,16 @@ export default function Navbar() {
                     {getInitials(user.name)}
                   </Link>
                   <button type="button" onClick={handleLogout} className="btn btn-ghost btn-sm">
-                    Sair
+                    {m.nav.signOut}
                   </button>
                 </>
               ) : (
                 <>
                   <Link href="/login" className="btn btn-ghost btn-sm">
-                    Entrar
+                    {m.nav.signIn}
                   </Link>
                   <Link href="/cadastro" className="btn btn-primary btn-sm">
-                    Criar conta
+                    {m.nav.signUp}
                   </Link>
                 </>
               )}
@@ -136,8 +135,8 @@ export default function Navbar() {
             <Link
               href="/profile"
               className="btn btn-ghost btn-sm md:hidden"
-              style={{ padding: "0 10px" }}
-              aria-label="Perfil"
+              style={{ width: 44, height: 44, padding: 0 }}
+              aria-label={m.nav.profile}
             >
               <Icon.user size={18} />
             </Link>

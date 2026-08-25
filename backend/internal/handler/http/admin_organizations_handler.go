@@ -284,19 +284,6 @@ func (h *AdminOrganizationsHandler) PostMember(w http.ResponseWriter, r *http.Re
 			writeError(w, http.StatusForbidden, "only platform administrators may assign organizer role")
 			return
 		}
-		o, err := h.orgRepo.GetByID(r.Context(), orgID)
-		if err != nil {
-			if errors.Is(err, repository.ErrNotFound) {
-				writeError(w, http.StatusNotFound, "organization not found")
-			} else {
-				writeError(w, http.StatusInternalServerError, "failed to load organization")
-			}
-			return
-		}
-		if !entity.SubscriptionAllowsMutations(o.SubscriptionStatus) {
-			writeError(w, http.StatusPaymentRequired, "active subscription required")
-			return
-		}
 	default:
 		writeError(w, http.StatusForbidden, "insufficient permissions")
 		return

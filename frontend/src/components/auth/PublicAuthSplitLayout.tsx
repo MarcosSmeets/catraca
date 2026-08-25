@@ -1,7 +1,9 @@
+"use client";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import LogoLockup from "@/components/brand/LogoLockup";
 import LogoMark from "@/components/brand/LogoMark";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 
 /** Two-column auth shell; stacks below 900px (matches design/redesign). */
 export function PublicAuthSplitLayout({
@@ -21,6 +23,7 @@ export function PublicAuthSplitLayout({
 
 /** Login marketing column — light gradient (aligned with RDLogin). */
 export function AuthBrandingLogin() {
+  const { locale } = useTranslations(); const en = locale === "en";
   return (
     <div className="auth-split-left auth-split-left--light">
       <div className="auth-split-left__stripes" aria-hidden />
@@ -34,12 +37,12 @@ export function AuthBrandingLogin() {
       </div>
       <div className="auth-split-left__relative">
         <h2 className="auth-split-headline">
-          Conta Catraca.
+          {en ? "Your Catraca account." : "Conta Catraca."}
           <br />
-          Um lugar só.
+          {en ? "All in one place." : "Um lugar só."}
         </h2>
         <p className="auth-split-subhead">
-          Gerencie dados pessoais, preferências e segurança. Compre ingressos, acesse seus QR codes e use a revenda com a mesma identidade verificada.
+          {en ? "Manage personal data, preferences, and security. Buy tickets, access QR codes, and use resale with the same verified identity." : "Gerencie dados pessoais, preferências e segurança. Compre ingressos, acesse seus QR codes e use a revenda com a mesma identidade verificada."}
         </p>
       </div>
       <div className="auth-split-left__footer">© {new Date().getFullYear()} Catraca</div>
@@ -49,6 +52,7 @@ export function AuthBrandingLogin() {
 
 /** Signup marketing column — dark panel (aligned with RDSignup). */
 export function AuthBrandingSignup() {
+  const { locale } = useTranslations(); const en = locale === "en";
   return (
     <div className="auth-split-left auth-split-left--dark">
       <div className="auth-split-left__relative" style={{ marginBottom: 28 }}>
@@ -57,17 +61,17 @@ export function AuthBrandingSignup() {
         </Link>
       </div>
       <div className="t-eyebrow" style={{ marginBottom: 12 }}>
-        Por que criar conta
+        {en ? "Why create an account" : "Por que criar conta"}
       </div>
       <h2 className="auth-split-headline auth-split-headline--dark">
-        Histórico,
+        {en ? "History," : "Histórico,"}
         <br />
-        alertas,
+        {en ? "alerts," : "alertas,"}
         <br />
-        <span style={{ color: "var(--brand-magenta)" }}>revenda</span>.
+        <span style={{ color: "var(--brand-magenta)" }}>{en ? "resale" : "revenda"}</span>.
       </h2>
       <p className="auth-split-subhead auth-split-subhead--dark">
-        Uma conta unifica compras, ingressos digitais e anúncios na revenda com a mesma identidade verificada.
+        {en ? "One account brings purchases, digital tickets, and resale listings together under the same verified identity." : "Uma conta unifica compras, ingressos digitais e anúncios na revenda com a mesma identidade verificada."}
       </p>
     </div>
   );

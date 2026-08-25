@@ -62,10 +62,10 @@ func TestPostMember_authorization(t *testing.T) {
 		{
 			name: "organizer staff same org active subscription",
 			claims: &service.TokenClaims{
-				UserID:           uuid.New(),
-				Role:             string(entity.UserRoleOrganizer),
-				OrganizationID:   &orgID,
-				Email:            "org@example.com",
+				UserID:         uuid.New(),
+				Role:           string(entity.UserRoleOrganizer),
+				OrganizationID: &orgID,
+				Email:          "org@example.com",
 			},
 			orgRepo: func() *mock.OrganizationRepository {
 				r := mock.NewOrganizationRepository()
@@ -78,10 +78,10 @@ func TestPostMember_authorization(t *testing.T) {
 		{
 			name: "tenant admin role staff same org",
 			claims: &service.TokenClaims{
-				UserID:           uuid.New(),
-				Role:             string(entity.UserRoleAdmin),
-				OrganizationID:   &orgID,
-				Email:            "legacy-admin@example.com",
+				UserID:         uuid.New(),
+				Role:           string(entity.UserRoleAdmin),
+				OrganizationID: &orgID,
+				Email:          "legacy-admin@example.com",
 			},
 			orgRepo: func() *mock.OrganizationRepository {
 				r := mock.NewOrganizationRepository()
@@ -94,10 +94,10 @@ func TestPostMember_authorization(t *testing.T) {
 		{
 			name: "organizer organizer forbidden",
 			claims: &service.TokenClaims{
-				UserID:           uuid.New(),
-				Role:             string(entity.UserRoleOrganizer),
-				OrganizationID:   &orgID,
-				Email:            "org@example.com",
+				UserID:         uuid.New(),
+				Role:           string(entity.UserRoleOrganizer),
+				OrganizationID: &orgID,
+				Email:          "org@example.com",
 			},
 			orgRepo: func() *mock.OrganizationRepository {
 				r := mock.NewOrganizationRepository()
@@ -110,10 +110,10 @@ func TestPostMember_authorization(t *testing.T) {
 		{
 			name: "organizer wrong org",
 			claims: &service.TokenClaims{
-				UserID:           uuid.New(),
-				Role:             string(entity.UserRoleOrganizer),
-				OrganizationID:   &otherOrgID,
-				Email:            "org@example.com",
+				UserID:         uuid.New(),
+				Role:           string(entity.UserRoleOrganizer),
+				OrganizationID: &otherOrgID,
+				Email:          "org@example.com",
 			},
 			orgRepo: func() *mock.OrganizationRepository {
 				r := mock.NewOrganizationRepository()
@@ -124,12 +124,12 @@ func TestPostMember_authorization(t *testing.T) {
 			wantStatus: http.StatusForbidden,
 		},
 		{
-			name: "organizer inactive subscription",
+			name: "organizer inactive subscription may add staff",
 			claims: &service.TokenClaims{
-				UserID:           uuid.New(),
-				Role:             string(entity.UserRoleOrganizer),
-				OrganizationID:   &orgID,
-				Email:            "org@example.com",
+				UserID:         uuid.New(),
+				Role:           string(entity.UserRoleOrganizer),
+				OrganizationID: &orgID,
+				Email:          "org@example.com",
 			},
 			orgRepo: func() *mock.OrganizationRepository {
 				r := mock.NewOrganizationRepository()
@@ -137,7 +137,7 @@ func TestPostMember_authorization(t *testing.T) {
 				return r
 			}(),
 			body:       map[string]string{"email": targetUser.Email, "role": "staff"},
-			wantStatus: http.StatusPaymentRequired,
+			wantStatus: http.StatusNoContent,
 		},
 	}
 
