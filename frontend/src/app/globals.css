@@ -862,31 +862,115 @@ html { scroll-padding-block: 76px calc(76px + env(safe-area-inset-bottom)); }
 }
 
 /* ============================================================
-   ADMIN VALIDAR — scan shortcuts
+   GATE — ticket validation
+   The verdict leads. Everything else is support, and collapses
+   under it on the device the operator actually holds.
    ============================================================ */
-.scan-shortcut {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 14px;
-  background: var(--bg-2);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  color: var(--fg-1);
-  font-size: 13px;
-  text-align: left;
-  cursor: pointer;
-  transition: background .15s;
+.gate {
+  display: grid;
+  gap: var(--s-5);
+  grid-template-columns: minmax(0, 1fr) 340px;
+  align-items: start;
 }
-.scan-shortcut:hover { background: var(--bg-3); color: var(--fg-0); }
-.scan-shortcut__kbd {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  background: var(--bg-3);
-  padding: 2px 6px;
-  border-radius: 4px;
+.gate__main { display: grid; gap: var(--s-4); min-width: 0; }
+.gate__aside { display: grid; gap: var(--s-4); align-content: start; min-width: 0; }
+
+/* The verdict: first thing in the DOM, first thing the eye lands on. */
+.gate-verdict {
+  border-radius: var(--r-4);
   border: 1px solid var(--line);
-  color: var(--fg-2);
+  background: var(--bg-2);
+  padding: var(--s-8);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s-6);
+  align-items: center;
+  /* A floor, so the field below does not jump as verdicts change length. */
+  min-height: 240px;
+  transition: background .18s cubic-bezier(.16,1,.3,1), border-color .18s cubic-bezier(.16,1,.3,1);
+}
+.gate-verdict--success { background: var(--success-soft); border-color: var(--success); }
+.gate-verdict--danger  { background: var(--danger-soft);  border-color: var(--danger); }
+.gate-verdict--warn    { background: var(--warn-soft);    border-color: var(--warn); }
+
+.gate-verdict__mark {
+  width: 92px; height: 92px;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  flex-shrink: 0;
+}
+.gate-verdict__headline {
+  font-family: var(--font-display);
+  font-size: clamp(40px, 6vw, 76px);
+  line-height: .92;
+  letter-spacing: .01em;
+  text-transform: uppercase;
+  margin: 0;
+  text-wrap: balance;
+}
+.gate-verdict__detail { font-size: 16px; color: var(--fg-0); margin: var(--s-3) 0 0; max-width: 46ch; }
+.gate-verdict__recovery { font-size: 14px; color: var(--fg-1); margin: var(--s-2) 0 0; max-width: 52ch; }
+.gate-verdict__facts {
+  display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5);
+  margin: var(--s-4) 0 0; padding: 0; list-style: none;
+}
+.gate-verdict__facts dt {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--fg-2);
+}
+.gate-verdict__facts dd {
+  margin: 2px 0 0; font-size: 15px; font-weight: 600; color: var(--fg-0);
+  font-variant-numeric: tabular-nums;
+}
+.gate-verdict__actions { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-5); }
+
+/* The field: a strip under the verdict, never above it. */
+.gate-field { display: flex; gap: var(--s-3); flex-wrap: wrap; }
+/* Disabled is exempt from 1.4.3, but the operator still has to read "loading"
+   to know the scan is in flight, so this one keeps its legibility. */
+.gate-field .btn:disabled { opacity: .78; color: var(--fg-1); }
+.gate-field__input { flex: 1 1 260px; position: relative; }
+.gate-field__hint {
+  font-family: var(--font-mono); font-size: 11px; color: var(--fg-2);
+  letter-spacing: .04em; margin: var(--s-3) 0 0;
+}
+.gate-field__hint kbd {
+  font-family: inherit; background: var(--bg-3); color: var(--fg-1);
+  padding: 2px 6px; border-radius: var(--r-1); border: 1px solid var(--line);
+}
+
+/* Recent scans: outcome carries a silhouette and a tonal step, not a stripe. */
+.gate-recent {
+  display: flex; align-items: center; gap: var(--s-3);
+  padding: var(--s-3); border-radius: var(--r-2);
+  background: var(--bg-3); border: 1px solid var(--line);
+}
+.gate-recent__mark {
+  width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center; flex-shrink: 0;
+}
+.gate-recent__code {
+  font-family: var(--font-mono); font-size: 11px; font-weight: 600; color: var(--fg-0);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.gate-recent__reason { font-size: 11px; color: var(--fg-1); margin-top: 2px; }
+.gate-recent__time {
+  font-family: var(--font-mono); font-size: 10px; color: var(--fg-2);
+  flex-shrink: 0; font-variant-numeric: tabular-nums;
+}
+
+/* Below 900px the rail stops being a rail: one column, thumb-reachable CTA. */
+@media (max-width: 900px) {
+  .gate { grid-template-columns: minmax(0, 1fr); }
+  .gate-verdict {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-4); padding: var(--s-5); min-height: 0;
+  }
+  .gate-verdict__mark { width: 64px; height: 64px; }
+  .gate-verdict__headline { font-size: clamp(34px, 11vw, 52px); }
+  .gate-field { flex-direction: column; }
+  .gate-field__input { flex: 1 1 auto; }
+  .gate-field .btn { width: 100%; }
 }
 
 /* Bottom nav is mobile-only. */

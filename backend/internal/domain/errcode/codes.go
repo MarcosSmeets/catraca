@@ -206,6 +206,7 @@ const (
 	CodeTicketNotOwnedByUser                             Code = "TICKET_NOT_OWNED_BY_USER"
 	CodeTicketOrderIDIsRequired                          Code = "TICKET_ORDER_ID_IS_REQUIRED"
 	CodeTicketSeatIDIsRequired                           Code = "TICKET_SEAT_ID_IS_REQUIRED"
+	CodeTicketWrongEvent                                 Code = "TICKET_WRONG_EVENT"
 	CodeTokenAndPasswordAreRequired                      Code = "TOKEN_AND_PASSWORD_ARE_REQUIRED"
 	CodeTokenHasExpired                                  Code = "TOKEN_HAS_EXPIRED"
 	CodeTokenNotFoundOrExpired                           Code = "TOKEN_NOT_FOUND_OR_EXPIRED"
@@ -420,6 +421,7 @@ var registry = map[string]Code{
 	"team not found": CodeTeamNotFound,
 	"ticket already has an active resale listing": CodeTicketAlreadyHasAnActiveResaleListing,
 	"ticket already used": CodeTicketAlreadyUsed,
+	"ticket belongs to a different event": CodeTicketWrongEvent,
 	"ticket event ID is required": CodeTicketEventIDIsRequired,
 	"ticket holder user ID is required": CodeTicketHolderUserIDIsRequired,
 	"ticket is cancelled": CodeTicketIsCancelled,

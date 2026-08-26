@@ -129,6 +129,7 @@ export const errors = {
   INVALID_PRICE_RANGE: "Invalid price range.",
 
   // --- Tickets and gate ---
+  TICKET_WRONG_EVENT: "This ticket is for a different event.",
   TICKET_NOT_FOUND: "Ticket not found.",
   TICKET_ALREADY_USED: "Ticket already used.",
   TICKET_CANCELLED: "Ticket cancelled.",

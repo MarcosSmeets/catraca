@@ -91,7 +91,7 @@ export function TransferModal({
               lineHeight: 1,
             }}
           >
-            Envie para um amigo
+            {m.tickets.sendToAFriend}
           </h3>
           <p style={{ color: "var(--fg-2)", fontSize: 13, margin: 0 }}>
             {m.tickets.transferHintLong}

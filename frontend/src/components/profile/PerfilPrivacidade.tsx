@@ -143,7 +143,7 @@ export function PerfilPrivacidade() {
           <div style={{ display: "grid", gap: 10 }}>
             <div>
               <label className="field-label">
-                Digite <b style={{ color: "var(--danger)" }}>{CONFIRM_PHRASE}</b> {m.account.toConfirm}
+                {m.account.typeWord} <b style={{ color: "var(--danger)" }}>{CONFIRM_PHRASE}</b> {m.account.toConfirm}
               </label>
               <input
                 className="input"

@@ -119,4 +119,9 @@ export const tickets = {
   scanTicketQrTitle: "Escanear QR do Ingresso",
   closeScanner: "Fechar scanner",
   pointCameraHint: "Aponte a câmera para o QR do ingresso.",
+  sendToAFriend: "Envie para um amigo",
+  refundStageRequested: "Solicitado",
+  refundStageReviewing: "Analisando",
+  refundStageApproved: "Aprovado",
+  refundStageRefunded: "Estornado",
 } as const;

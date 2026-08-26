@@ -3,17 +3,22 @@
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { classifyTicketCode } from "@/lib/ticket-code";
 
 interface QrScannerModalProps {
   open: boolean;
   onClose: () => void;
   onDetected: (code: string) => void;
+  /**
+   * A QR that decoded cleanly but is not a Catraca ticket. Reporting it is what
+   * separates "wrong code" from "the camera is broken" for the operator.
+   */
+  onForeignCode?: (raw: string) => void;
 }
 
-const TICKET_CODE_RE = /^CATRACA-TK-[A-Za-z0-9]+$/;
 const READER_ELEMENT_ID = "admin-ticket-qr-reader";
 
-export default function QrScannerModal({ open, onClose, onDetected }: QrScannerModalProps) {
+export default function QrScannerModal({ open, onClose, onDetected, onForeignCode }: QrScannerModalProps) {
   const { m } = useTranslations();
   const [error, setError] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
@@ -53,9 +58,12 @@ export default function QrScannerModal({ open, onClose, onDetected }: QrScannerM
           },
           (decoded: string) => {
             if (detectedRef.current) return;
-            const code = decoded.trim().toUpperCase();
-            if (!TICKET_CODE_RE.test(code)) return;
+            const { kind, code } = classifyTicketCode(decoded);
             detectedRef.current = true;
+            if (kind === "foreign") {
+              onForeignCode?.(code);
+              return;
+            }
             onDetected(code);
           },
           () => {
@@ -88,7 +96,7 @@ export default function QrScannerModal({ open, onClose, onDetected }: QrScannerM
           }
         });
     };
-  }, [open, onDetected]);
+  }, [open, onDetected, onForeignCode, m.tickets.cameraDenied, m.tickets.cameraUnavailable]);
 
   useEffect(() => {
     if (!open) return;

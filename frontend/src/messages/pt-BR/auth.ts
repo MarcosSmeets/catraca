@@ -111,4 +111,5 @@ export const auth = {
   clubsLoading: "Carregando clubes…",
   clubsEmpty: "Nenhum clube disponível por enquanto.",
   sportsRetryOrSkip: "Você pode tentar de novo ou pular.",
+  skipForNow: "Pular por enquanto",
 } as const;

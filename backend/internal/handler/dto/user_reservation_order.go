@@ -154,6 +154,9 @@ type ResetPasswordRequest struct {
 
 type ScanTicketRequest struct {
 	QRCode string `json:"qr_code"`
+	// EventID scopes the scan to one fixture. Optional: an empty value keeps the
+	// previous unscoped behaviour for older clients.
+	EventID string `json:"event_id"`
 }
 
 type ScanTicketResponse struct {

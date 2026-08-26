@@ -203,7 +203,7 @@ function ClubesInner() {
               className="btn btn-ghost"
               style={{ fontSize: 13, color: "var(--fg-2)" }}
             >
-              Pular por enquanto
+              {m.auth.skipForNow}
             </button>
           </div>
         </AuthFormInner>

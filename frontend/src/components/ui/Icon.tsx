@@ -180,6 +180,50 @@ export const Icon = {
       <path d="M9 11l4-3" />
     </>,
   ),
+  // Gate-outcome glyphs. Each scan verdict needs its own silhouette, because
+  // hue alone does not survive glare or a colour-blind operator.
+  userCheck: make(
+    <>
+      <circle cx="9" cy="8" r="4" />
+      <path d="M2 21c0-3.9 3.1-7 7-7" />
+      <path d="M15 18l2.5 2.5L22 16" />
+    </>,
+  ),
+  ticketOff: make(
+    <>
+      <path d="M3 9V7a2 2 0 0 1 2-2h9" />
+      <path d="M21 11V7a2 2 0 0 0-2-2h-1" />
+      <path d="M3 15v2a2 2 0 0 0 2 2h11" />
+      <path d="M21 13v4a2 2 0 0 1-.6 1.4" />
+      <path d="M3 9a3 3 0 0 1 0 6" />
+      <path d="M21 9a3 3 0 0 0 0 6" />
+      <path d="M4 20 20 4" />
+    </>,
+  ),
+  help: make(
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.5 9.5a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.1-2.5 3.6" />
+      <path d="M12 17.5h.01" />
+    </>,
+  ),
+  qrOff: make(
+    <>
+      <rect x="3" y="3" width="7" height="7" rx="1" />
+      <rect x="3" y="14" width="7" height="7" rx="1" />
+      <path d="M14 3h7v7" />
+      <path d="M14 20h3" />
+      <path d="M4 20 20 4" />
+    </>,
+  ),
+  cloudOff: make(
+    <>
+      <path d="M6.5 18a4.5 4.5 0 0 1-.6-8.96" />
+      <path d="M9 5.5A6 6 0 0 1 18.4 10h.6a3.5 3.5 0 0 1 2.3 6.1" />
+      <path d="M9 18h8" />
+      <path d="M3 3l18 18" />
+    </>,
+  ),
 } satisfies Record<string, IconComponent>;
 
 export type IconName = keyof typeof Icon;

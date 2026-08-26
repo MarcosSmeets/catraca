@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/marcos-smeets/catraca/backend/internal/domain/errcode"
 	"github.com/marcos-smeets/catraca/backend/internal/domain/repository"
 	"github.com/marcos-smeets/catraca/backend/internal/handler/dto"
@@ -31,10 +33,25 @@ func (h *AdminTicketHandler) ScanTicket(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	ticket, err := h.scanTicketUC.Execute(r.Context(), req.QRCode)
+	// Optional: an empty event_id keeps the previous unscoped behaviour.
+	var eventID uuid.UUID
+	if req.EventID != "" {
+		parsed, parseErr := uuid.Parse(req.EventID)
+		if parseErr != nil {
+			writeError(w, http.StatusBadRequest, "invalid event ID")
+			return
+		}
+		eventID = parsed
+	}
+
+	ticket, err := h.scanTicketUC.Execute(r.Context(), req.QRCode, eventID)
 	if err != nil {
 		if errors.Is(err, repository.ErrNotFound) {
 			writeError(w, http.StatusNotFound, "ingresso não encontrado")
+			return
+		}
+		if errors.Is(err, ticketuc.ErrTicketWrongEvent) {
+			writeError(w, http.StatusConflict, "ticket belongs to a different event")
 			return
 		}
 		if errors.Is(err, ticketuc.ErrTicketAlreadyUsed) {

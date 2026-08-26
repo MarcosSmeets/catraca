@@ -265,10 +265,17 @@ export interface ScanTicketConflict {
   ticket: ScanTicketResult;
 }
 
-export async function adminScanTicket(qrCode: string): Promise<ScanTicketResult> {
+/**
+ * Validates a ticket at the gate.
+ *
+ * `eventId` scopes the check: without it the server can only tell whether the
+ * ticket is valid *somewhere*, so a ticket for another fixture reads green.
+ * Optional for compatibility with older callers.
+ */
+export async function adminScanTicket(qrCode: string, eventId?: string): Promise<ScanTicketResult> {
   return apiFetch<ScanTicketResult>("/admin/tickets/scan", {
     method: "POST",
-    body: JSON.stringify({ qr_code: qrCode }),
+    body: JSON.stringify({ qr_code: qrCode, event_id: eventId }),
     accessToken: token(),
   });
 }

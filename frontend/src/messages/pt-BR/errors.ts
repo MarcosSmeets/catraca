@@ -135,6 +135,7 @@ export const errors = {
   INVALID_PRICE_RANGE: "Faixa de preço inválida.",
 
   // --- Ingressos e portaria ---
+  TICKET_WRONG_EVENT: "Este ingresso é de outro evento.",
   TICKET_NOT_FOUND: "Ingresso não encontrado.",
   TICKET_ALREADY_USED: "Ingresso já utilizado.",
   TICKET_CANCELLED: "Ingresso cancelado.",

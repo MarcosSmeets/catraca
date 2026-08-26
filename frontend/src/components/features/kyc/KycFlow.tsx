@@ -19,7 +19,7 @@ export function KycFlow({ onComplete }: { onComplete?: () => void }) {
 
   async function submit() {
     if (!docFile || !selfieFile) {
-      toast.error("Envie os dois arquivos.");
+      toast.error(m.account.kycSendBothFiles);
       return;
     }
     setSubmitting(true);

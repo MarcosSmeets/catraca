@@ -147,4 +147,6 @@ export const account = {
   privacyTab: "Privacy (LGPD)",
   completionReward: "Buy {target} tickets and get 10% off your next match.",
   removeCardConfirm: "Remove card {brand} •••• {last4}?",
+  kycSendBothFiles: "Send both files.",
+  typeWord: "Type",
 } as const;

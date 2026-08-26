@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/google/uuid"
+
 	"github.com/marcos-smeets/catraca/backend/internal/domain/entity"
 	"github.com/marcos-smeets/catraca/backend/internal/domain/repository"
 	"github.com/marcos-smeets/catraca/backend/internal/domain/service"
@@ -19,6 +21,11 @@ var ErrTicketCancelled = errors.New("ticket is cancelled")
 
 // ErrQRExpired is returned when the rotating signed payload is past its window.
 var ErrQRExpired = errors.New("qr payload expired")
+
+// ErrTicketWrongEvent is returned when the ticket is valid, but belongs to a
+// different event than the gate is working. Without this check a ticket for any
+// other fixture reads as a clean admit.
+var ErrTicketWrongEvent = errors.New("ticket belongs to a different event")
 
 const livePayloadPrefix = "CATRACA-LIVE-"
 
@@ -35,7 +42,12 @@ func NewScanTicketUseCase(ticketRepo repository.TicketRepository, signer service
 	return &ScanTicketUseCase{ticketRepo: ticketRepo, signer: signer}
 }
 
-func (uc *ScanTicketUseCase) Execute(ctx context.Context, qrCode string) (*entity.Ticket, error) {
+// Execute validates a ticket and marks it USED.
+//
+// eventID scopes the check to one fixture. Pass uuid.Nil to skip scoping, which
+// keeps older callers working — but a real gate should always pass the event it
+// is working, because a valid ticket for another match is not an admit.
+func (uc *ScanTicketUseCase) Execute(ctx context.Context, qrCode string, eventID uuid.UUID) (*entity.Ticket, error) {
 	qrCode = strings.TrimSpace(qrCode)
 	var ticket *entity.Ticket
 	var err error
@@ -53,6 +65,12 @@ func (uc *ScanTicketUseCase) Execute(ctx context.Context, qrCode string) (*entit
 	}
 	if err != nil {
 		return nil, err
+	}
+
+	// Scope before status: a ticket for another event must never be marked USED
+	// here, and the operator needs the more specific reason.
+	if eventID != uuid.Nil && ticket.EventID != eventID {
+		return ticket, ErrTicketWrongEvent
 	}
 
 	if ticket.Status == entity.TicketStatusUsed {

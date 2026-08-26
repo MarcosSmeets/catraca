@@ -1,15 +1,18 @@
 "use client";
 
+import type { Messages } from "@/lib/i18n";
 import { formatDateOnlyLocale } from "@/lib/i18n";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import type { RefundStatus } from "@/lib/refund-api";
 
-const STAGES: { key: RefundStatus; label: string }[] = [
-  { key: "REQUESTED", label: "Solicitado" },
-  { key: "REVIEWING", label: "Analisando" },
-  { key: "APPROVED", label: "Aprovado" },
-  { key: "REFUNDED", label: "Estornado" },
-];
+function refundStages(m: Messages): { key: RefundStatus; label: string }[] {
+  return [
+    { key: "REQUESTED", label: m.tickets.refundStageRequested },
+    { key: "REVIEWING", label: m.tickets.refundStageReviewing },
+    { key: "APPROVED", label: m.tickets.refundStageApproved },
+    { key: "REFUNDED", label: m.tickets.refundStageRefunded },
+  ];
+}
 
 export function RefundTimeline({
   status,
@@ -19,6 +22,7 @@ export function RefundTimeline({
   events: Array<{ status: RefundStatus; at: string }>;
 }) {
   const { locale, m } = useTranslations();
+  const STAGES = refundStages(m);
   if (status === "REJECTED") {
     return (
       <div

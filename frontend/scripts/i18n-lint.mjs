@@ -59,6 +59,22 @@ export const PT_WORDS = [
   "novo", "nova", "novos", "novas", "antigo", "antiga", "meu", "minha", "meus",
   "minhas", "seu", "sua", "seus", "suas", "nosso", "nossa", "voce", "voces", "gente",
   "pessoa", "pessoas",
+  "validar", "valide", "validado", "atalhos", "atalho", "foco", "campo", "aprovado",
+  "aprovada", "negado", "negada", "tentativa", "tentativas", "escanear", "escaneie",
+  "pressione", "pressionar", "experimentar", "liberado", "liberada", "liberar",
+  "recusado", "recusada", "recusar", "conectado", "conferir", "pendente", "pendentes",
+  "turno", "turnos", "leia", "ler", "digite", "digitar", "clique", "toque", "arraste",
+  "confira", "escolha", "informe", "preencha", "aguarde", "tente", "volte", "siga",
+  "seguir", "abrir", "abra", "fechar", "feche", "copiar", "copie", "colar", "cole",
+  "apagar", "apague", "mostrar", "mostre", "ocultar", "oculte", "exibir", "exiba",
+  "enviar", "envie", "receber", "receba", "entregue", "andamento", "planejado",
+  "registrado", "registrar", "registre", "cadastro", "cadastre", "emitir", "emita",
+  "imprimir", "imprima", "baixar", "baixe", "atualizar", "atualize", "carregar",
+  "carregue", "buscar", "busque", "filtrar", "filtre", "ordenar", "ordene",
+  "selecionar", "aplicar", "aplique", "limpe", "cancele", "confirme", "continue",
+  "conclua", "finalize", "tudo", "nada", "algo", "alguns", "alguma", "cada", "muito",
+  "pouco", "mais", "menos", "antes", "depois", "durante", "enquanto", "porque",
+  "portanto", "tambem", "apenas", "somente", "ainda", "jamais", "sempre", "nunca",
 ];
 
 const WORD_RE = new RegExp(String.raw`\b(` + PT_WORDS.join("|") + String.raw`)\b`, "i");

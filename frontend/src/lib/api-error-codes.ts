@@ -196,6 +196,7 @@ export const MESSAGE_TO_CODE: Readonly<Record<string, string>> = {
   "team not found": "TEAM_NOT_FOUND",
   "ticket already has an active resale listing": "TICKET_ALREADY_HAS_AN_ACTIVE_RESALE_LISTING",
   "ticket already used": "TICKET_ALREADY_USED",
+  "ticket belongs to a different event": "TICKET_WRONG_EVENT",
   "ticket event ID is required": "TICKET_EVENT_ID_IS_REQUIRED",
   "ticket holder user ID is required": "TICKET_HOLDER_USER_ID_IS_REQUIRED",
   "ticket is cancelled": "TICKET_IS_CANCELLED",
