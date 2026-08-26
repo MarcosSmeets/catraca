@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import {
   Bar,
   BarChart,
@@ -27,12 +28,13 @@ function SectionTooltip({
   active?: boolean;
   payload?: TooltipPayloadItem[];
 }) {
+  const { m } = useTranslations();
   if (!active || !payload || payload.length === 0) return null;
   const point = payload[0].payload;
   return (
     <div className="bg-surface-low border border-outline-variant rounded-sm px-3 py-2 shadow-lg">
       <p className="text-xs font-display font-semibold uppercase tracking-tight text-on-surface/60">
-        Setor {point.section}
+        {m.admin.setor} {point.section}
       </p>
       <p className="text-sm font-display font-black text-on-surface mt-0.5">
         {point.ticketsCount} {point.ticketsCount === 1 ? "ingresso" : "ingressos"}

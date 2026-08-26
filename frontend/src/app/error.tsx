@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import MainLayout from "@/components/features/MainLayout";
 import Button from "@/components/ui/Button";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 
 export default function GlobalError({
   error,
@@ -11,6 +12,7 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const { m } = useTranslations();
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -31,10 +33,10 @@ export default function GlobalError({
             500
           </p>
           <h1 className="t-display" style={{ fontSize: 28, margin: "0 0 12px" }}>
-            Algo deu errado
+            {m.common.errorPageTitle}
           </h1>
           <p style={{ color: "var(--fg-2)", marginBottom: 32 }}>
-            Ocorreu um erro inesperado. Tente novamente ou entre em contato com o suporte.
+            {m.common.errorPageBody}
           </p>
           {error.digest ? (
             <p
@@ -49,9 +51,9 @@ export default function GlobalError({
             </p>
           ) : null}
           <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
-            <Button onClick={reset}>Tentar novamente</Button>
+            <Button onClick={reset}>{m.common.retry}</Button>
             <Button variant="secondary" onClick={() => (window.location.href = "/")}>
-              Ir para o início
+              {m.common.goHome}
             </Button>
           </div>
         </div>

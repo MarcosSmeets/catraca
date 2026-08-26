@@ -1,3 +1,5 @@
+"use client";
+
 type Score = 0 | 1 | 2 | 3 | 4;
 
 export function scorePassword(pw: string): Score {
@@ -18,6 +20,7 @@ const LABELS: Record<Score, { text: string; color: string }> = {
 };
 
 export function PasswordStrength({ password }: { password: string }) {
+  const { m } = useTranslations();
   const score = scorePassword(password);
   const label = LABELS[score];
   return (
@@ -44,8 +47,10 @@ export function PasswordStrength({ password }: { password: string }) {
           letterSpacing: "0.04em",
         }}
       >
-        Força: <span style={{ color: label.color, fontWeight: 700 }}>{label.text}</span> · min. 8 caracteres, 1 número
+        {m.common.passwordStrength} <span style={{ color: label.color, fontWeight: 700 }}>{label.text}</span> {m.common.passwordRule}
       </div>
     </div>
   );
 }
+import { useTranslations } from "@/components/i18n/LocaleProvider";
+

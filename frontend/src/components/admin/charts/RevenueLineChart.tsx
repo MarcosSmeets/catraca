@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
+import { formatCurrencyLocale } from "@/lib/i18n";
 import {
   Area,
   AreaChart,
@@ -9,7 +11,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { formatCurrency } from "@/lib/mock-data";
+
 import type { DailyRevenuePoint } from "@/lib/admin-api";
 
 interface RevenueLineChartProps {
@@ -59,6 +61,7 @@ function RevenueTooltip({
   payload?: TooltipPayloadItem[];
   label?: string;
 }) {
+  const { locale } = useTranslations();
   if (!active || !payload || payload.length === 0 || !label) return null;
   const point = payload[0].payload;
   return (
@@ -67,7 +70,7 @@ function RevenueTooltip({
         {formatDayTick(label)}
       </p>
       <p className="text-sm font-display font-black text-on-surface mt-0.5">
-        {formatCurrency(point.revenueCents)}
+        {formatCurrencyLocale(point.revenueCents, locale)}
       </p>
       <p className="text-xs text-on-surface/50 font-body">
         {point.ordersCount} {point.ordersCount === 1 ? "pedido" : "pedidos"}
@@ -77,6 +80,7 @@ function RevenueTooltip({
 }
 
 export function RevenueLineChart({ data }: RevenueLineChartProps) {
+  const { locale } = useTranslations();
   const series = fillMissingDays(data);
 
   return (
@@ -105,7 +109,7 @@ export function RevenueLineChart({ data }: RevenueLineChartProps) {
           minTickGap={24}
         />
         <YAxis
-          tickFormatter={(v) => formatCurrency(v).replace(/\s/g, "")}
+          tickFormatter={(v) => formatCurrencyLocale(v, locale).replace(/\s/g, "")}
           stroke="var(--color-on-surface)"
           strokeOpacity={0.3}
           tick={{ fill: "var(--color-on-surface)", fillOpacity: 0.5, fontSize: 11 }}

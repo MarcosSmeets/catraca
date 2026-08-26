@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -50,6 +51,7 @@ export default function CadastroPage() {
 }
 
 function CadastroForm() {
+  const { m } = useTranslations();
   const searchParams = useSearchParams();
   const setAuth = useAuthStore((s) => s.setAuth);
   const [referralCode, setReferralCode] = useState<string | undefined>(undefined);
@@ -78,13 +80,13 @@ function CadastroForm() {
 
   function validate() {
     const next: typeof errors = {};
-    if (name.trim().length < 2) next.name = "Informe seu nome completo.";
-    if (!validateEmail(email)) next.email = "Informe um e-mail válido.";
-    if (!cpf.trim()) next.cpf = "CPF obrigatório.";
-    else if (!validateCPF(cpf)) next.cpf = "CPF inválido.";
-    if (password.length < 8) next.password = "A senha deve ter pelo menos 8 caracteres.";
-    if (confirmPassword !== password) next.confirmPassword = "As senhas não coincidem.";
-    if (!acceptedTerms) next.terms = "Você precisa aceitar os termos para continuar.";
+    if (name.trim().length < 2) next.name = m.auth.nameRequiredFull;
+    if (!validateEmail(email)) next.email = m.auth.invalidEmailShort;
+    if (!cpf.trim()) next.cpf = m.auth.cpfRequiredDot;
+    else if (!validateCPF(cpf)) next.cpf = m.auth.cpfInvalidDot;
+    if (password.length < 8) next.password = m.auth.passwordMin8Sentence;
+    if (confirmPassword !== password) next.confirmPassword = m.auth.passwordsDoNotMatchSentence;
+    if (!acceptedTerms) next.terms = m.auth.mustAcceptTerms;
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -106,7 +108,7 @@ function CadastroForm() {
       setAuth(res.user, session.accessToken);
       window.location.assign("/cadastro/esportes");
     } catch (err) {
-      const message = err instanceof ApiError ? err.message : "Ocorreu um erro. Tente novamente.";
+      const message = err instanceof ApiError ? err.message : m.auth.genericError;
       setErrors({ api: message });
     } finally {
       setLoading(false);
@@ -132,19 +134,19 @@ function CadastroForm() {
               lineHeight: 0.95,
             }}
           >
-            Criar conta
+            {m.auth.createAccount}
           </h2>
           <p style={{ color: "var(--fg-1)", fontSize: 14, margin: "0 0 28px" }}>
-            Rápido e gratuito. Comece agora.
+            {m.auth.signupFast}
           </p>
 
           <form onSubmit={handleSubmit} noValidate style={{ display: "grid", gap: 16 }}>
             <div>
-              <label className="field-label">Nome completo</label>
+              <label className="field-label">{m.auth.nameLabel}</label>
               <input
                 className="input"
                 type="text"
-                placeholder="João Silva"
+                placeholder={m.auth.namePlaceholderSignup}
                 autoComplete="name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -158,7 +160,7 @@ function CadastroForm() {
                 <input
                   className="input"
                   type="email"
-                  placeholder="voce@email.com"
+                  placeholder={m.auth.emailPlaceholder}
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -181,7 +183,7 @@ function CadastroForm() {
             </div>
 
             <div>
-              <label className="field-label">Senha</label>
+              <label className="field-label">{m.auth.passwordLabel}</label>
               <input
                 className="input"
                 type="password"
@@ -195,7 +197,7 @@ function CadastroForm() {
             </div>
 
             <div>
-              <label className="field-label">Confirmar senha</label>
+              <label className="field-label">{m.auth.confirmPasswordShort}</label>
               <input
                 className="input"
                 type="password"
@@ -248,11 +250,11 @@ function CadastroForm() {
               <span>
                 Concordo com os{" "}
                 <Link href="/termos" style={{ color: "var(--brand-magenta)", fontWeight: 600 }}>
-                  Termos
+                  {m.ui.termos}
                 </Link>{" "}
                 e com a{" "}
                 <Link href="/privacidade" style={{ color: "var(--brand-magenta)", fontWeight: 600 }}>
-                  Política de Privacidade
+                  {m.auth.privacyPolicy}
                 </Link>
                 .
               </span>
@@ -281,7 +283,7 @@ function CadastroForm() {
               style={{ width: "100%" }}
               disabled={loading}
             >
-              {loading ? "Criando conta…" : "Criar conta"}
+              {loading ? m.auth.creatingAccount : m.auth.createAccount}
               {!loading && <Icon.arrow size={16} />}
             </button>
 
@@ -293,12 +295,12 @@ function CadastroForm() {
                 marginTop: 4,
               }}
             >
-              Já tem uma conta?{" "}
+              {m.auth.hasAccountShort}{" "}
               <Link
                 href="/login"
                 style={{ color: "var(--brand-magenta)", fontWeight: 700, textDecoration: "none" }}
               >
-                Entrar →
+                {m.auth.signInLink}
               </Link>
             </div>
           </form>

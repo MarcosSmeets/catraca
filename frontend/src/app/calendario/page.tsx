@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import MainLayout from "@/components/features/MainLayout";
@@ -7,22 +8,15 @@ import { Icon } from "@/components/ui/Icon";
 import { useTickets } from "@/lib/tickets-api";
 
 const DAYS = ["D", "S", "T", "Q", "Q", "S", "S"];
-const MONTHS = [
-  "Janeiro",
-  "Fevereiro",
-  "Março",
-  "Abril",
-  "Maio",
-  "Junho",
-  "Julho",
-  "Agosto",
-  "Setembro",
-  "Outubro",
-  "Novembro",
-  "Dezembro",
-];
+// Month names from Intl so the header reads in the visitor's language.
+function monthName(date: Date, locale: string): string {
+  const name = new Intl.DateTimeFormat(locale, { month: "long" }).format(date);
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
 
 export default function CalendarioPage() {
+  const { locale, m } = useTranslations();
   const { data: tickets = [] } = useTickets();
   const [cursor, setCursor] = useState(() => new Date());
 
@@ -65,10 +59,10 @@ export default function CalendarioPage() {
             lineHeight: 0.95,
           }}
         >
-          Calendário do torcedor
+          {m.discovery.calendarTitle}
         </h1>
         <p style={{ color: "var(--fg-2)", fontSize: 14, marginBottom: 32 }}>
-          Seus ingressos + jogos dos favoritos no mês.
+          {m.discovery.calendarIntro}
         </p>
 
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
@@ -88,7 +82,7 @@ export default function CalendarioPage() {
               margin: 0,
             }}
           >
-            {MONTHS[monthStart.getMonth()]} {monthStart.getFullYear()}
+            {monthName(monthStart, locale)} {monthStart.getFullYear()}
           </h2>
           <button
             className="btn btn-ghost"
@@ -182,7 +176,7 @@ export default function CalendarioPage() {
         <div style={{ marginTop: 24, fontSize: 12, color: "var(--fg-2)" }}>
           Dica: exporte um feed .ics em{" "}
           <Link href="/profile/indicacoes" style={{ color: "var(--brand-magenta)" }}>
-            preferências
+            {m.discovery.icsTipLink}
           </Link>{" "}
           para sincronizar com Google Calendar ou Apple Calendar.
         </div>

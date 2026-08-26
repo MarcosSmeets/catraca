@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import { formatCurrency, type Event } from "@/lib/mock-data";
+import { type Event } from "@/lib/mock-data";
+import { formatCurrencyLocale } from "@/lib/i18n";
+import { getTranslations } from "@/lib/i18n-server";
 import EventPageClient from "@/app/events/[id]/EventPageClient";
 
 const API_URL = (process.env.BACKEND_URL ?? "http://localhost:8080").replace(/\/$/, "");
@@ -21,15 +23,16 @@ async function fetchEvent(orgSlug: string, id: string): Promise<Event | null> {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale, m } = await getTranslations();
   const { orgSlug, id } = await params;
   const event = await fetchEvent(orgSlug, id);
 
   if (!event) {
-    return { title: "Evento não encontrado — Catraca" };
+    return { title: m.meta.eventNotFoundTitle };
   }
 
   const title = `${event.homeTeam} vs ${event.awayTeam} — ${event.league} | Catraca`;
-  const description = `Ingressos para ${event.homeTeam} vs ${event.awayTeam} em ${event.venue.name}, ${event.venue.city}. A partir de ${formatCurrency(event.minPriceCents)}. Compre com segurança na Catraca.`;
+  const description = `${m.meta.eventDescriptionPrefix} ${event.homeTeam} vs ${event.awayTeam}, ${event.venue.name}, ${event.venue.city}. ${m.discovery.from} ${formatCurrencyLocale(event.minPriceCents, locale)}${m.meta.eventDescriptionSuffix}`;
 
   return {
     title,

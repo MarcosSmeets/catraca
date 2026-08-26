@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -42,6 +43,7 @@ function useCountdown(initialSeconds: number) {
 }
 
 export default function ResaleCheckoutPage() {
+  const { m } = useTranslations();
   const params = useParams();
   const router = useRouter();
   const listingId = params.listingId as string;
@@ -100,9 +102,9 @@ export default function ResaleCheckoutPage() {
         if (cancelled) return;
         if (e instanceof ApiError && e.status === 409) {
           setReserveConflict(true);
-          toast.error("Outra pessoa está finalizando este ingresso. Tente de novo em instantes.");
+          toast.error(m.checkout.resaleHeldByOther);
         } else {
-          const msg = e instanceof Error ? e.message : "Não foi possível reservar o anúncio.";
+          const msg = e instanceof Error ? e.message : m.checkout.resaleHoldFailed;
           toast.error(msg);
         }
       } finally {
@@ -128,7 +130,7 @@ export default function ResaleCheckoutPage() {
   async function handlePay(e: React.FormEvent) {
     e.preventDefault();
     if (!holdId || countdown.isExpired) {
-      toast.error("Sua reserva expirou. Volte à revenda e tente de novo.");
+      toast.error(m.checkout.resaleHoldExpired);
       return;
     }
     setSubmitting(true);
@@ -138,7 +140,7 @@ export default function ResaleCheckoutPage() {
       sessionStorage.setItem("catraca_checkout_origin", "resale");
       router.push(`/checkout?resaleOrderId=${orderId}`);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Não foi possível iniciar o pagamento.";
+      const msg = err instanceof Error ? err.message : m.checkout.paymentStartFailed;
       toast.error(msg);
       setSubmitting(false);
     }
@@ -151,15 +153,14 @@ export default function ResaleCheckoutPage() {
     <MainLayout>
       <div className="max-w-lg mx-auto px-6 py-10">
         <h1 className="font-display font-bold text-xl uppercase tracking-tight text-on-surface mb-2">
-          Checkout — revenda
+          {m.checkout.resaleCheckoutTitle}
         </h1>
         <p className="text-sm text-on-surface/50 font-body mb-6">
-          Você tem alguns minutos para concluir. O pagamento é feito pela Catraca (PIX ou cartão); o repasse ao
-          vendedor é registrado pela plataforma.
+          {m.checkout.resaleCheckoutIntro}
         </p>
 
         {reserveLoading && (
-          <p className="text-sm font-body text-on-surface/50 mb-6">Reservando anúncio…</p>
+          <p className="text-sm font-body text-on-surface/50 mb-6">{m.checkout.reservingListing}</p>
         )}
 
         {!reserveLoading && holdId && !reserveConflict && (
@@ -198,9 +199,9 @@ export default function ResaleCheckoutPage() {
 
         {countdown.isExpired && holdId && !reserveConflict && (
           <p className="text-sm text-on-surface/60 font-body mb-4">
-            A reserva acabou.{" "}
+            {m.ui.aReservaAcabou}{" "}
             <Link href="/revenda" className="text-primary underline underline-offset-2">
-              Ver revenda
+              {m.checkout.seeResale}
             </Link>
           </p>
         )}
@@ -208,7 +209,7 @@ export default function ResaleCheckoutPage() {
         {reserveConflict && (
           <p className="text-sm text-on-surface/60 font-body mb-4">
             <Link href="/revenda" className="text-primary underline underline-offset-2">
-              Voltar para a revenda
+              {m.checkout.backToResale}
             </Link>
           </p>
         )}
@@ -216,14 +217,14 @@ export default function ResaleCheckoutPage() {
         <form onSubmit={handlePay} className="space-y-4">
           {(
             [
-              ["buyerName", "Nome completo"],
+              ["buyerName", m.auth.nameLabel],
               ["buyerEmail", "E-mail"],
               ["buyerCpf", "CPF"],
-              ["buyerPhone", "Telefone"],
+              ["buyerPhone", m.common.phone],
               ["buyerCep", "CEP"],
               ["buyerStreet", "Rua"],
               ["buyerNeighborhood", "Bairro"],
-              ["buyerCity", "Cidade"],
+              ["buyerCity", m.ui.cidade],
               ["buyerState", "UF"],
             ] as const
           ).map(([key, label]) => (
@@ -242,7 +243,7 @@ export default function ResaleCheckoutPage() {
           ))}
           <div className="flex gap-3 pt-4">
             <Button type="button" variant="secondary" fullWidth onClick={() => void handleBack()}>
-              Voltar
+              {m.common.back}
             </Button>
             <Button type="submit" fullWidth disabled={formDisabled}>
               {submitting ? "Redirecionando…" : "Pagar"}

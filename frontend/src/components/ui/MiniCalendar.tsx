@@ -1,24 +1,25 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useState } from "react";
 import Icon from "@/components/ui/Icon";
 
-const MONTHS_PT = [
-  "Janeiro",
-  "Fevereiro",
-  "Março",
-  "Abril",
-  "Maio",
-  "Junho",
-  "Julho",
-  "Agosto",
-  "Setembro",
-  "Outubro",
-  "Novembro",
-  "Dezembro",
-];
+// Month names and weekday initials come from Intl, so the calendar reads in the
+// visitor's language without a hand-maintained list per locale.
+function monthNames(locale: string): string[] {
+  const format = new Intl.DateTimeFormat(locale, { month: "long" });
+  return Array.from({ length: 12 }, (_, i) => {
+    const name = format.format(new Date(2024, i, 1));
+    return name.charAt(0).toUpperCase() + name.slice(1);
+  });
+}
 
-const DAY_INITIALS = ["d", "s", "t", "q", "q", "s", "s"];
+function dayInitials(locale: string): string[] {
+  const format = new Intl.DateTimeFormat(locale, { weekday: "narrow" });
+  // 2024-01-07 is a Sunday, matching the grid's first column.
+  return Array.from({ length: 7 }, (_, i) => format.format(new Date(2024, 0, 7 + i)));
+}
+
 
 function parseLocalDate(str: string): Date | null {
   if (!str) return null;
@@ -61,6 +62,9 @@ export default function MiniCalendar({
   onChangeFrom,
   onChangeTo,
 }: MiniCalendarProps) {
+  const { locale, m } = useTranslations();
+  const months = monthNames(locale);
+  const weekdays = dayInitials(locale);
   const fromDate = parseLocalDate(dateFrom);
   const toDate = parseLocalDate(dateTo);
   const initial = fromDate ?? new Date();
@@ -138,7 +142,7 @@ export default function MiniCalendar({
               textTransform: "uppercase",
             }}
           >
-            De
+            {m.discovery.dateFrom}
           </div>
           <div
             className="t-mono"
@@ -169,7 +173,7 @@ export default function MiniCalendar({
               textTransform: "uppercase",
             }}
           >
-            Até
+            {m.discovery.dateTo}
           </div>
           <div
             className="t-mono"
@@ -203,7 +207,7 @@ export default function MiniCalendar({
             className="btn btn-ghost btn-sm"
             style={{ padding: "0 8px", height: 28 }}
             onClick={prevMonth}
-            aria-label="Mês anterior"
+            aria-label={m.discovery.prevMonth}
           >
             <Icon.chevron size={14} style={{ transform: "rotate(180deg)" }} />
           </button>
@@ -215,14 +219,14 @@ export default function MiniCalendar({
               textTransform: "uppercase",
             }}
           >
-            {MONTHS_PT[viewMonth]} {viewYear}
+            {months[viewMonth]} {viewYear}
           </div>
           <button
             type="button"
             className="btn btn-ghost btn-sm"
             style={{ padding: "0 8px", height: 28 }}
             onClick={nextMonth}
-            aria-label="Próximo mês"
+            aria-label={m.discovery.nextMonth}
           >
             <Icon.chevron size={14} />
           </button>
@@ -235,7 +239,7 @@ export default function MiniCalendar({
             textAlign: "center",
           }}
         >
-          {DAY_INITIALS.map((d, i) => (
+          {weekdays.map((d: string, i: number) => (
             <div
               key={i}
               style={{
@@ -300,9 +304,7 @@ export default function MiniCalendar({
             letterSpacing: "0.06em",
           }}
         >
-          {picking === "from"
-            ? "Clique para escolher a data inicial"
-            : "Clique para escolher a data final"}
+          {picking === "from" ? m.discovery.pickStart : m.discovery.pickEnd}
         </div>
       </div>
     </div>

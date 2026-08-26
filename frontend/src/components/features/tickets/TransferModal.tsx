@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Icon } from "@/components/ui/Icon";
@@ -15,6 +16,7 @@ export function TransferModal({
   open: boolean;
   onClose: () => void;
 }) {
+  const { m } = useTranslations();
   const create = useCreateTransfer();
   const [mode, setMode] = useState<"email" | "phone">("email");
   const [email, setEmail] = useState("");
@@ -38,9 +40,9 @@ export function TransferModal({
           ? `${window.location.origin}/transfer/${t.token}`
           : `/transfer/${t.token}`;
       setLinkResult(url);
-      toast.success("Convite enviado. Compartilhe o link abaixo.");
+      toast.success(m.ui.conviteEnviadoCompartilheOLink);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Não foi possível transferir.");
+      toast.error(err instanceof ApiError ? err.message : m.tickets.transferFailed);
     }
   }
 
@@ -76,7 +78,7 @@ export function TransferModal({
       >
         <div>
           <div className="t-eyebrow" style={{ color: "var(--brand-magenta)" }}>
-            Transferir ingresso
+            {m.tickets.transferTitle}
           </div>
           <h3
             style={{
@@ -92,7 +94,7 @@ export function TransferModal({
             Envie para um amigo
           </h3>
           <p style={{ color: "var(--fg-2)", fontSize: 13, margin: 0 }}>
-            O QR atual é invalidado e um novo é emitido no nome do convidado quando ele aceita.
+            {m.tickets.transferHintLong}
           </p>
         </div>
 
@@ -119,10 +121,10 @@ export function TransferModal({
                   navigator.clipboard.writeText(linkResult).then(() => toast.success("Link copiado."));
                 }}
               >
-                Copiar link
+                {m.ui.copiarLink}
               </button>
               <button type="button" className="btn btn-primary" onClick={onClose}>
-                Fechar
+                {m.common.close}
               </button>
             </div>
           </div>
@@ -139,26 +141,26 @@ export function TransferModal({
                 border: "1px solid var(--line)",
               }}
             >
-              {(["email", "phone"] as const).map((m) => (
+              {(["email", "phone"] as const).map((method) => (
                 <button
-                  key={m}
+                  key={method}
                   type="button"
                   role="tab"
-                  aria-selected={mode === m}
-                  onClick={() => setMode(m)}
+                  aria-selected={mode === method}
+                  onClick={() => setMode(method)}
                   style={{
                     flex: 1,
                     padding: "8px 12px",
                     borderRadius: 999,
-                    background: mode === m ? "var(--brand-magenta)" : "transparent",
-                    color: mode === m ? "white" : "var(--fg-2)",
+                    background: mode === method ? "var(--brand-magenta)" : "transparent",
+                    color: mode === method ? "white" : "var(--fg-2)",
                     fontSize: 12,
                     fontWeight: 600,
                     textTransform: "uppercase",
                     letterSpacing: "0.04em",
                   }}
                 >
-                  {m === "email" ? "E-mail" : "Telefone"}
+                  {method === "email" ? m.auth.emailLabel : m.common.phone}
                 </button>
               ))}
             </div>
@@ -176,7 +178,7 @@ export function TransferModal({
               </div>
             ) : (
               <div>
-                <label className="field-label">Telefone</label>
+                <label className="field-label">{m.common.phone}</label>
                 <input
                   type="tel"
                   inputMode="numeric"
@@ -200,7 +202,7 @@ export function TransferModal({
                     letterSpacing: 0,
                   }}
                 >
-                  (opcional)
+                  {m.ui.opcional}
                 </span>
               </label>
               <textarea
@@ -215,10 +217,10 @@ export function TransferModal({
 
             <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
               <button type="button" className="btn btn-ghost" onClick={onClose}>
-                Cancelar
+                {m.common.cancel}
               </button>
               <button type="submit" className="btn btn-primary" disabled={create.isPending}>
-                {create.isPending ? "Enviando…" : "Enviar convite"}
+                {create.isPending ? m.ui.enviando : m.tickets.sendInvite}
                 {!create.isPending && <Icon.arrow size={14} />}
               </button>
             </div>

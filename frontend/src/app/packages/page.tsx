@@ -1,19 +1,21 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import Link from "next/link";
 import MainLayout from "@/components/features/MainLayout";
 import { Icon } from "@/components/ui/Icon";
 import { usePackages } from "@/lib/packages-api";
-import { formatCurrency } from "@/lib/mock-data";
+import { formatCurrencyLocale, t } from "@/lib/i18n";
 
 export default function PackagesPage() {
+  const { locale, m } = useTranslations();
   const { data: packages = [], isLoading } = usePackages();
 
   return (
     <MainLayout>
       <div style={{ maxWidth: 1100, margin: "0 auto", padding: "48px 24px 96px" }}>
         <div className="t-eyebrow" style={{ color: "var(--brand-magenta)" }}>
-          Fidelidade
+          {m.ui.fidelidade}
         </div>
         <h1
           style={{
@@ -26,15 +28,14 @@ export default function PackagesPage() {
             lineHeight: 0.95,
           }}
         >
-          Cadeira cativa & pacotes
+          {m.discovery.packagesTitle}
         </h1>
         <p style={{ color: "var(--fg-1)", fontSize: 16, margin: "0 0 40px", maxWidth: 640 }}>
-          Todos os jogos em casa em um único pacote, com desconto em relação à compra jogo-a-jogo
-          e opção de renovação automática a cada temporada.
+          {m.discovery.packagesIntro}
         </p>
 
         {isLoading ? (
-          <div style={{ color: "var(--fg-2)" }}>Carregando…</div>
+          <div style={{ color: "var(--fg-2)" }}>{m.ui.carregando}</div>
         ) : packages.length === 0 ? (
           <div
             style={{
@@ -46,7 +47,7 @@ export default function PackagesPage() {
               color: "var(--fg-2)",
             }}
           >
-            Nenhum pacote disponível no momento.
+            {m.discovery.packagesEmpty}
           </div>
         ) : (
           <div
@@ -101,7 +102,7 @@ export default function PackagesPage() {
                         color: "var(--fg-0)",
                       }}
                     >
-                      {formatCurrency(p.priceCents)}
+                      {formatCurrencyLocale(p.priceCents, locale)}
                     </span>
                     {discount > 0 && (
                       <span
@@ -119,7 +120,7 @@ export default function PackagesPage() {
                     )}
                   </div>
                   <div style={{ fontSize: 12, color: "var(--fg-2)" }}>
-                    {p.totalGames} jogos · até {p.installments}× sem juros
+                    {t(m.discovery.packageGames, { games: p.totalGames, installments: p.installments })}
                   </div>
                   <div
                     style={{
@@ -134,7 +135,7 @@ export default function PackagesPage() {
                       fontWeight: 600,
                     }}
                   >
-                    Ver detalhes <Icon.arrow size={14} />
+                    {m.ui.verDetalhes} <Icon.arrow size={14} />
                   </div>
                 </Link>
               );

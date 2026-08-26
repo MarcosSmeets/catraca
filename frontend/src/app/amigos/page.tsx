@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useQuery } from "@tanstack/react-query";
 import MainLayout from "@/components/features/MainLayout";
 import { apiFetch } from "@/lib/api";
@@ -19,6 +20,7 @@ function fetchFriends(): Promise<Friend[]> {
 }
 
 export default function AmigosPage() {
+  const { m } = useTranslations();
   const { data: friends = [], isLoading } = useQuery({
     queryKey: ["friends"],
     queryFn: fetchFriends,
@@ -41,11 +43,11 @@ export default function AmigosPage() {
           Amigos
         </h1>
         <p style={{ color: "var(--fg-2)", fontSize: 14, marginBottom: 28 }}>
-          Veja quem vai pros mesmos jogos que você.
+          {m.account.friendsIntro}
         </p>
 
         {isLoading ? (
-          <div style={{ color: "var(--fg-2)" }}>Carregando…</div>
+          <div style={{ color: "var(--fg-2)" }}>{m.ui.carregando}</div>
         ) : friends.length === 0 ? (
           <div
             style={{
@@ -57,7 +59,7 @@ export default function AmigosPage() {
               color: "var(--fg-2)",
             }}
           >
-            Conecte contatos ou use seu link de indicação para descobrir amigos na Catraca.
+            {m.account.friendsEmpty}
           </div>
         ) : (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 10 }}>
@@ -95,7 +97,7 @@ export default function AmigosPage() {
                 </div>
                 {f.upcoming && f.upcoming.length > 0 && (
                   <div style={{ marginTop: 12, fontSize: 11, color: "var(--fg-2)" }}>
-                    Próximo: <b style={{ color: "var(--fg-0)" }}>{f.upcoming[0].homeTeam} × {f.upcoming[0].awayTeam}</b>
+                    {m.account.nextLabel} <b style={{ color: "var(--fg-0)" }}>{f.upcoming[0].homeTeam} × {f.upcoming[0].awayTeam}</b>
                   </div>
                 )}
               </div>

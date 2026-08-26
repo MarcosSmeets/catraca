@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/lib/i18n";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import React from "react";
 import Link from "next/link";
 import MainLayout from "@/components/features/MainLayout";
@@ -13,30 +15,31 @@ interface Props {
 }
 
 export default function WrappedPage({ params }: Props) {
+  const { m } = useTranslations();
   const { year } = React.use(params);
   const yearNum = parseInt(year);
   const { data, isLoading } = useWrapped(yearNum);
 
   async function handleShare() {
     const result = await share({
-      title: `Meu ${yearNum} na Catraca`,
-      text: `${data?.highlights[0]?.value ?? ""} — meu ano em ingressos.`,
+      title: t(m.account.wrappedShareTitle, { year: yearNum }),
+      text: t(m.account.wrappedShareText, { value: data?.highlights[0]?.value ?? "" }),
       url: typeof window !== "undefined" ? window.location.href : "",
     });
-    if (result === "copied") toast.success("Link copiado.");
+    if (result === "copied") toast.success(m.checkout.shareLinkCopied);
   }
 
   return (
     <MainLayout>
       <div style={{ maxWidth: 720, margin: "0 auto", padding: "48px 24px 96px" }}>
         <Link href="/profile/passaporte" style={{ fontSize: 12, color: "var(--fg-2)" }}>
-          ← Voltar
+          {m.discovery.back}
         </Link>
 
         {isLoading ? (
-          <div style={{ color: "var(--fg-2)", marginTop: 24 }}>Carregando…</div>
+          <div style={{ color: "var(--fg-2)", marginTop: 24 }}>{m.ui.carregando}</div>
         ) : !data ? (
-          <div style={{ color: "var(--fg-2)", marginTop: 24 }}>Sem dados para {yearNum}.</div>
+          <div style={{ color: "var(--fg-2)", marginTop: 24 }}>{m.ui.semDadosPara} {yearNum}.</div>
         ) : (
           <div
             style={{
@@ -130,7 +133,7 @@ export default function WrappedPage({ params }: Props) {
                 gap: 8,
               }}
             >
-              <Icon.share size={16} /> Compartilhar
+              <Icon.share size={16} /> {m.ui.compartilhar}
             </button>
           </div>
         )}

@@ -5,7 +5,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import MainLayout from "@/components/features/MainLayout";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
-import { formatCurrency, formatDate, type Order } from "@/lib/mock-data";
+import { type Order } from "@/lib/mock-data";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
+import { formatCurrencyLocale, formatDateLocale, t } from "@/lib/i18n";
+import { resolveApiError } from "@/lib/api-error";
 import { useCartStore } from "@/store/cart";
 import { useAuthStore } from "@/store/auth";
 import { apiFetch, ApiError } from "@/lib/api";
@@ -102,6 +105,7 @@ export default function CheckoutPage() {
 }
 
 function CheckoutPageInner() {
+  const { locale, m } = useTranslations();
   const router = useRouter();
   const searchParams = useSearchParams();
   const canceled = searchParams.get("canceled") === "1";
@@ -135,15 +139,15 @@ function CheckoutPageInner() {
   useEffect(() => {
     if (!isResaleCheckout || !resaleOrderId || !accessToken) return;
     let cancelled = false;
-    void apiFetch<Order>(`/me/orders/${resaleOrderId}`, { accessToken }).then((order) => { if (!cancelled) setResaleTotalCents(order.totalCents); }).catch(() => { if (!cancelled) setSubmitError("Não foi possível carregar o total da revenda."); });
+    void apiFetch<Order>(`/me/orders/${resaleOrderId}`, { accessToken }).then((order) => { if (!cancelled) setResaleTotalCents(order.totalCents); }).catch(() => { if (!cancelled) setSubmitError(m.checkout.resaleTotalFailed); });
     return () => { cancelled = true; };
-  }, [isResaleCheckout, resaleOrderId, accessToken]);
+  }, [isResaleCheckout, resaleOrderId, accessToken, m]);
 
   useEffect(() => {
     if (!canceled || canceledToastShown.current) return;
     canceledToastShown.current = true;
-    toast.message("Pagamento cancelado. Revise o pedido e tente novamente.");
-  }, [canceled]);
+    toast.message(m.checkout.paymentCancelled);
+  }, [canceled, m]);
 
   const [form, setForm] = useState({
     name: "",
@@ -216,7 +220,7 @@ function CheckoutPageInner() {
           // QR expired — drop the user back on the payment step so they can regenerate.
           clearCheckoutDraft();
           setStep("payment");
-          toast.message("O PIX expirou. Gere um novo.");
+          toast.message(m.ui.oPixExpirouGereUm);
         } else {
           setPixPayload(draft.pixPayload);
           setStep("pix");
@@ -277,14 +281,14 @@ function CheckoutPageInner() {
           state: data.uf,
         }));
       } else {
-        toast.error("CEP não encontrado");
+        toast.error(m.checkout.zipNotFound);
       }
     } catch {
-      toast.error("Erro ao buscar CEP");
+      toast.error(m.checkout.zipLookupFailed);
     } finally {
       setCepLoading(false);
     }
-  }, []);
+  }, [m]);
 
   function handleCepChange(value: string) {
     const formatted = formatCep(value);
@@ -296,20 +300,20 @@ function CheckoutPageInner() {
 
   function validatePayment(): boolean {
     const next: Record<string, string> = {};
-    if (!form.name.trim()) next.name = "Nome obrigatório";
-    if (!form.email.trim()) next.email = "E-mail obrigatório";
+    if (!form.name.trim()) next.name = m.checkout.nameRequired;
+    if (!form.email.trim()) next.email = m.checkout.emailRequired;
     if (!form.cpf.trim()) {
-      next.cpf = "CPF obrigatório";
+      next.cpf = m.checkout.cpfRequired;
     } else if (!validateCpf(form.cpf)) {
-      next.cpf = "CPF inválido";
+      next.cpf = m.checkout.cpfInvalid;
     }
-    if (!form.cep.trim()) next.cep = "CEP obrigatório";
+    if (!form.cep.trim()) next.cep = m.checkout.zipRequired;
     if (paymentMethod === "CREDIT_CARD") {
-      if (!card.holderName.trim()) next.holderName = "Titular obrigatório";
-      if (!validatePan(card.number)) next.number = "Número do cartão inválido";
+      if (!card.holderName.trim()) next.holderName = m.checkout.holderRequired;
+      if (!validatePan(card.number)) next.number = m.checkout.cardNumberInvalid;
       const expDigits = card.expiry.replace(/\D/g, "");
       if (expDigits.length !== 4) next.expiry = "Validade MM/AA";
-      if (!/^\d{3,4}$/.test(card.ccv.replace(/\D/g, ""))) next.ccv = "CVV inválido";
+      if (!/^\d{3,4}$/.test(card.ccv.replace(/\D/g, ""))) next.ccv = m.checkout.cvvInvalid;
     }
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -321,11 +325,13 @@ function CheckoutPageInner() {
       const part = Math.ceil(total / i);
       opts.push({
         value: i,
-        label: i === 1 ? `1x de ${formatCurrency(total)} (à vista)` : `${i}x de ${formatCurrency(part)}`,
+        label: i === 1
+          ? `1x ${m.checkout.installmentOf} ${formatCurrencyLocale(total, locale)} ${m.checkout.inCash}`
+          : `${i}x ${m.checkout.installmentOf} ${formatCurrencyLocale(part, locale)}`,
       });
     }
     return opts;
-  }, [total]);
+  }, [total, m, locale]);
 
   async function ensureOrder(): Promise<{ orderId: string; paymentEnabled: boolean; status: string } | null> {
     const pendingId =
@@ -351,7 +357,7 @@ function CheckoutPageInner() {
       }
     }
     if (!organizationSlug) {
-      toast.error("Carrinho inválido. Volte ao evento e selecione os assentos novamente.");
+      toast.error(m.checkout.invalidCart);
       return null;
     }
     const orderRes = await apiFetch<{
@@ -399,7 +405,7 @@ function CheckoutPageInner() {
           clearCart();
           router.push("/checkout/success");
         } catch {
-          setSubmitError("Não foi possível confirmar o pedido grátis.");
+          setSubmitError(m.checkout.freeOrderFailed);
         }
         return;
       }
@@ -415,7 +421,7 @@ function CheckoutPageInner() {
           clearCart();
           router.push("/checkout/success");
         } catch {
-          setSubmitError("Não foi possível simular o pagamento (dev).");
+          setSubmitError(m.checkout.devPaymentFailed);
         }
         return;
       }
@@ -442,7 +448,7 @@ function CheckoutPageInner() {
 
       if (paymentMethod === "PIX") {
         if (!result.pixEncodedImage || !result.pixPayload) {
-          setSubmitError("Não foi possível gerar o PIX. Tente novamente.");
+          setSubmitError(m.checkout.pixGenerateFailed);
           return;
         }
         setPixPayload({
@@ -460,11 +466,7 @@ function CheckoutPageInner() {
       clearCart();
       router.push("/checkout/success");
     } catch (err) {
-      if (err instanceof ApiError) {
-        setSubmitError(err.message || "Erro ao processar pagamento.");
-      } else {
-        setSubmitError(err instanceof Error ? err.message : "Erro ao processar pagamento.");
-      }
+      setSubmitError(resolveApiError(err, m));
     } finally {
       setLoading(false);
     }
@@ -484,7 +486,7 @@ function CheckoutPageInner() {
           router.push("/checkout/success");
         }
         if (order.status === "FAILED") {
-          setSubmitError("Pagamento falhou ou expirou.");
+          setSubmitError(m.checkout.paymentFailedOrExpired);
           setPixPayload(null);
           clearCheckoutDraft();
           setStep("payment");
@@ -497,7 +499,7 @@ function CheckoutPageInner() {
       cancelled = true;
       window.clearInterval(interval);
     };
-  }, [step, pixPayload, accessToken, clearCart, router]);
+  }, [step, pixPayload, accessToken, clearCart, router, m]);
 
   if (!hydrated) {
     return <CheckoutPageFallback />;
@@ -507,7 +509,7 @@ function CheckoutPageInner() {
     <MainLayout>
       <div className="max-w-5xl mx-auto px-6 py-10">
         <div style={{ marginBottom: 32 }}>
-          <div className="t-eyebrow">Finalizar compra</div>
+          <div className="t-eyebrow">{m.checkout.checkoutEyebrow}</div>
           <h1
             style={{
               fontFamily: "var(--font-display)",
@@ -519,7 +521,7 @@ function CheckoutPageInner() {
               lineHeight: 0.95,
             }}
           >
-            Checkout
+            {m.checkout.checkoutTitle}
           </h1>
         </div>
 
@@ -529,20 +531,20 @@ function CheckoutPageInner() {
               <div className="flex flex-col gap-8">
                 <section className="catraca-section">
                   <h2 className="font-display font-bold text-sm uppercase tracking-tight text-on-surface mb-5">
-                    Dados do comprador
+                    {m.checkout.buyerData}
                   </h2>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="sm:col-span-2">
                       <Input
-                        label="Nome completo"
-                        placeholder="Rafael Souza"
+                        label={m.auth.nameLabel}
+                        placeholder={m.checkout.namePlaceholder}
                         value={form.name}
                         onChange={(e) => updateField("name", e.target.value)}
                         error={errors.name}
                       />
                     </div>
                     <Input
-                      label="E-mail"
+                      label={m.auth.emailLabel}
                       type="email"
                       placeholder="rafael@exemplo.com"
                       value={form.email}
@@ -558,9 +560,9 @@ function CheckoutPageInner() {
                       inputMode="numeric"
                     />
                     <Input
-                      label="Telefone"
+                      label={m.common.phone}
                       type="tel"
-                      placeholder="(11) 98765-4321"
+                      placeholder={m.checkout.phonePlaceholder}
                       value={form.phone}
                       onChange={(e) => updateField("phone", e.target.value)}
                     />
@@ -569,13 +571,13 @@ function CheckoutPageInner() {
 
                 <section className="catraca-section">
                   <h2 className="font-display font-bold text-sm uppercase tracking-tight text-on-surface mb-5">
-                    Endereço de cobrança
+                    {m.checkout.billingAddress}
                   </h2>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="relative">
                       <Input
-                        label="CEP"
-                        placeholder="00000-000"
+                        label={m.common.zipCode}
+                        placeholder={m.checkout.zipPlaceholder}
                         value={form.cep}
                         onChange={(e) => handleCepChange(e.target.value)}
                         error={errors.cep}
@@ -589,21 +591,21 @@ function CheckoutPageInner() {
                     </div>
                     <div className="sm:col-span-2">
                       <Input
-                        label="Logradouro"
-                        placeholder="Rua, Avenida…"
+                        label={m.checkout.streetLabel}
+                        placeholder={m.checkout.streetPlaceholder}
                         value={form.street}
                         onChange={(e) => updateField("street", e.target.value)}
                       />
                     </div>
                     <Input
-                      label="Bairro"
-                      placeholder="Bairro"
+                      label={m.checkout.districtLabel}
+                      placeholder={m.checkout.districtLabel}
                       value={form.neighborhood}
                       onChange={(e) => updateField("neighborhood", e.target.value)}
                     />
                     <Input
-                      label="Cidade"
-                      placeholder="São Paulo"
+                      label={m.checkout.cityLabel}
+                      placeholder={m.checkout.cityPlaceholder}
                       value={form.city}
                       onChange={(e) => updateField("city", e.target.value)}
                     />
@@ -612,12 +614,12 @@ function CheckoutPageInner() {
 
                 <section className="catraca-section">
                   <h2 className="font-display font-bold text-sm uppercase tracking-tight text-on-surface mb-5">
-                    {total === 0 ? "Pedido grátis" : "Forma de pagamento"}
+                    {total === 0 ? m.checkout.freeOrder : m.checkout.paymentMethod}
                   </h2>
 
                   {total === 0 ? (
                     <p className="text-sm font-body text-on-surface/60">
-                      Este evento é gratuito — nenhum valor será cobrado. Confirme o pedido para receber seu ingresso.
+                      {m.checkout.freeOrderNote}
                     </p>
                   ) : (
                     <div className="flex gap-2 mb-6">
@@ -643,7 +645,7 @@ function CheckoutPageInner() {
                             : "bg-surface-high text-on-surface/50 hover:text-on-surface",
                         ].join(" ")}
                       >
-                        Cartão de crédito
+                        {m.checkout.creditCard}
                       </button>
                     </div>
                   )}
@@ -651,14 +653,14 @@ function CheckoutPageInner() {
                   {total > 0 && paymentMethod === "CREDIT_CARD" && (
                     <div className="flex flex-col gap-4">
                       <Input
-                        label="Nome impresso no cartão"
-                        placeholder="RAFAEL SOUZA"
+                        label={m.checkout.cardHolder}
+                        placeholder={m.checkout.cardHolderPlaceholder}
                         value={card.holderName}
                         onChange={(e) => updateCard("holderName", e.target.value.toUpperCase())}
                         error={errors.holderName}
                       />
                       <Input
-                        label="Número do cartão"
+                        label={m.checkout.cardNumber}
                         placeholder="0000 0000 0000 0000"
                         value={card.number}
                         onChange={(e) => updateCard("number", formatCardNumber(e.target.value))}
@@ -668,7 +670,7 @@ function CheckoutPageInner() {
                       />
                       <div className="grid grid-cols-2 gap-4">
                         <Input
-                          label="Validade (MM/AA)"
+                          label={m.checkout.cardExpiry}
                           placeholder="12/29"
                           value={card.expiry}
                           onChange={(e) => {
@@ -710,7 +712,7 @@ function CheckoutPageInner() {
                   )}
                   {total > 0 && paymentMethod === "PIX" && (
                     <p className="text-sm font-body text-on-surface/60">
-                      Após confirmar, mostraremos o QR Code PIX. O pedido é confirmado automaticamente assim que o pagamento for compensado pelo seu banco (geralmente em segundos).
+                      {m.checkout.pixNote}
                     </p>
                   )}
                 </section>
@@ -722,7 +724,7 @@ function CheckoutPageInner() {
                     if (validatePayment()) setStep("confirm");
                   }}
                 >
-                  Revisar pedido →
+                  {m.checkout.reviewOrder}
                 </Button>
               </div>
             )}
@@ -731,37 +733,37 @@ function CheckoutPageInner() {
               <div className="flex flex-col gap-6">
                 <section className="catraca-section">
                   <h2 className="font-display font-bold text-sm uppercase tracking-tight text-on-surface mb-4">
-                    Revisão do pedido
+                    {m.checkout.orderReview}
                   </h2>
                   <div className="flex flex-col gap-3">
                     <div className="flex justify-between text-sm">
-                      <span className="font-body text-on-surface/50">Comprador</span>
+                      <span className="font-body text-on-surface/50">{m.checkout.buyer}</span>
                       <span className="font-body text-on-surface">{form.name}</span>
                     </div>
                     <div className="flex justify-between text-sm">
-                      <span className="font-body text-on-surface/50">E-mail</span>
+                      <span className="font-body text-on-surface/50">{m.auth.emailLabel}</span>
                       <span className="font-body text-on-surface">{form.email}</span>
                     </div>
                     <div className="flex justify-between text-sm">
-                      <span className="font-body text-on-surface/50">Pagamento</span>
+                      <span className="font-body text-on-surface/50">{m.checkout.paymentEyebrow}</span>
                       <span className="font-body text-on-surface text-right max-w-[14rem]">
                         {total === 0
-                          ? "Pedido grátis"
+                          ? m.checkout.freeOrder
                           : paymentMethod === "PIX"
                           ? "PIX"
-                          : `Cartão de crédito${
+                          : `${m.checkout.creditCard}${
                               installments > 1
-                                ? ` — ${installments}x de ${formatCurrency(Math.ceil(total / installments))}`
+                                ? ` — ${installments}x ${m.checkout.installmentOf} ${formatCurrencyLocale(Math.ceil(total / installments), locale)}`
                                 : ""
                             }`}
                       </span>
                     </div>
                     <div className="flex justify-between text-sm border-t border-outline-variant pt-3 mt-1">
                       <span className="font-display font-bold uppercase tracking-tight text-on-surface">
-                        Total
+                        {m.common.total}
                       </span>
                       <span className="font-display font-black text-on-surface tracking-tight">
-                        {formatCurrency(total)}
+                        {formatCurrencyLocale(total, locale)}
                       </span>
                     </div>
                   </div>
@@ -771,14 +773,14 @@ function CheckoutPageInner() {
 
                 <div className="flex gap-3">
                   <Button variant="secondary" size="lg" onClick={() => setStep("payment")}>
-                    ← Voltar
+                    {m.checkout.goBack}
                   </Button>
                   <Button fullWidth size="lg" onClick={handleConfirm} disabled={loading}>
                     {loading
-                      ? "Processando…"
+                      ? m.checkout.processing
                       : total === 0
-                      ? "Confirmar pedido grátis"
-                      : `Pagar ${formatCurrency(total)}`}
+                      ? m.checkout.confirmFreeOrder
+                      : `Pagar ${formatCurrencyLocale(total, locale)}`}
                   </Button>
                 </div>
               </div>
@@ -801,7 +803,7 @@ function CheckoutPageInner() {
                 onReservationLost={() => {
                   clearCheckoutDraft();
                   clearCart();
-                  toast.error("Sua reserva expirou. Escolha os assentos novamente.");
+                  toast.error(m.checkout.reservationExpiredToast);
                   router.push("/cart");
                 }}
               />
@@ -811,15 +813,15 @@ function CheckoutPageInner() {
           <aside className="w-full lg:w-72 shrink-0">
             <div className="catraca-section sticky top-20">
               <h3 className="font-display font-bold text-xs uppercase tracking-tight text-on-surface/50 mb-4">
-                {isResaleCheckout ? "Pedido de revenda" : "Pedido — venda primária"}
+                {isResaleCheckout ? m.checkout.resaleOrder : m.checkout.primaryOrder}
               </h3>
-              {isResaleCheckout && <div className="mb-5 rounded-md border border-accent/30 bg-accent/10 px-3 py-3 text-xs text-on-surface/70"><strong className="text-on-surface">Ingresso Catraca verificado.</strong><br/>O vendedor paga 5% sobre a revenda; o total abaixo vem do pedido criado pelo servidor.</div>}
+              {isResaleCheckout && <div className="mb-5 rounded-md border border-accent/30 bg-accent/10 px-3 py-3 text-xs text-on-surface/70"><strong className="text-on-surface">{m.checkout.verifiedTicketStrong}</strong><br/>{m.checkout.resaleFeeNote}</div>}
               {event && (
                 <>
                   <p className="font-display font-bold text-sm text-on-surface tracking-tight mb-0.5">
                     {event.homeTeam} vs {event.awayTeam}
                   </p>
-                  <p className="text-xs text-on-surface/40 font-body mb-5">{formatDate(event.startsAt)}</p>
+                  <p className="text-xs text-on-surface/40 font-body mb-5">{formatDateLocale(event.startsAt, locale)}</p>
                 </>
               )}
 
@@ -830,24 +832,24 @@ function CheckoutPageInner() {
                       {seat.section} · {seat.row}
                       {seat.number}
                     </span>
-                    <span className="font-body text-on-surface">{formatCurrency(seat.priceCents)}</span>
+                    <span className="font-body text-on-surface">{formatCurrencyLocale(seat.priceCents, locale)}</span>
                   </div>
                 ))}
               </div>
 
               <div className="border-t border-outline-variant pt-4 flex flex-col gap-2">
                 {!isResaleCheckout && <div className="flex justify-between text-sm">
-                  <span className="font-body text-on-surface/40">Subtotal</span>
-                  <span className="font-body text-on-surface">{formatCurrency(subtotal)}</span>
+                  <span className="font-body text-on-surface/40">{m.common.subtotal}</span>
+                  <span className="font-body text-on-surface">{formatCurrencyLocale(subtotal, locale)}</span>
                 </div>}
                 {!isResaleCheckout && <div className="flex justify-between text-sm">
-                  <span className="font-body text-on-surface/40">Taxa de serviço do comprador ({event?.serviceFeePercent ?? 8}%)</span>
-                  <span className="font-body text-on-surface">{formatCurrency(fee)}</span>
+                  <span className="font-body text-on-surface/40">{t(m.checkout.buyerServiceFee, { percent: event?.serviceFeePercent ?? 8 })}</span>
+                  <span className="font-body text-on-surface">{formatCurrencyLocale(fee, locale)}</span>
                 </div>}
                 <div className="flex justify-between">
-                  <span className="font-display font-bold uppercase tracking-tight text-on-surface text-sm">Total</span>
+                  <span className="font-display font-bold uppercase tracking-tight text-on-surface text-sm">{m.common.total}</span>
                   <span className="font-display font-black text-on-surface tracking-tight">
-                    {formatCurrency(isResaleCheckout ? (resaleTotalCents ?? 0) : total)}
+                    {formatCurrencyLocale(isResaleCheckout ? (resaleTotalCents ?? 0) : total, locale)}
                   </span>
                 </div>
               </div>
@@ -881,6 +883,7 @@ function PixPanel({
   onRegenerated: (next: CreatePaymentResponse) => void;
   onReservationLost: () => void;
 }) {
+  const { locale, m } = useTranslations();
   const [copied, setCopied] = useState(false);
   const [regenerating, setRegenerating] = useState(false);
 
@@ -927,7 +930,7 @@ function PixPanel({
     try {
       const next = await regeneratePixPayment(orderId);
       if (!next.pixPayload || !next.pixEncodedImage) {
-        toast.error("Não foi possível gerar um novo PIX. Tente novamente.");
+        toast.error(m.checkout.pixRegenerateFailed);
         return;
       }
       onRegenerated(next);
@@ -936,8 +939,7 @@ function PixPanel({
         onReservationLost();
         return;
       }
-      const msg = err instanceof Error ? err.message : "Erro ao gerar novo PIX.";
-      toast.error(msg);
+      toast.error(resolveApiError(err, m));
     } finally {
       setRegenerating(false);
     }
@@ -949,7 +951,7 @@ function PixPanel({
         Pague com PIX
       </h2>
       <p className="text-sm font-body text-on-surface/60 max-w-md">
-        Abra o app do seu banco, escaneie o QR Code abaixo ou cole o código copia-e-cola. O pedido é confirmado em segundos.
+        {m.checkout.pixInstructions}
       </p>
       <div className="relative">
         <img
@@ -960,7 +962,7 @@ function PixPanel({
         {isExpired && (
           <div className="absolute inset-0 flex items-center justify-center">
             <span className="font-display font-bold text-xs uppercase tracking-tight bg-on-surface text-surface px-3 py-1 rounded-md">
-              QR expirado
+              {m.ui.qrExpirado}
             </span>
           </div>
         )}
@@ -969,7 +971,7 @@ function PixPanel({
       {!isExpired && (
         <>
           <Button onClick={copyPayload} variant="secondary" size="md">
-            {copied ? "Código copiado!" : "Copiar código PIX"}
+            {copied ? m.checkout.pixCodeCopied : m.checkout.pixCopyCode}
           </Button>
           <textarea
             readOnly
@@ -1004,18 +1006,18 @@ function PixPanel({
               isExpired ? "text-error" : isUrgent ? "text-error" : "text-on-surface/70"
             }`}
           >
-            {isExpired ? "QR expirado" : `Expira em ${display}`}
+            {isExpired ? m.ui.qrExpirado : `Expira em ${display}`}
           </p>
         </div>
       )}
 
       {isExpired ? (
         <Button onClick={handleRegenerate} disabled={regenerating} size="lg">
-          {regenerating ? "Gerando…" : "Gerar novo QR"}
+          {regenerating ? "Gerando…" : m.ui.gerarNovoQr}
         </Button>
       ) : (
         <p className="text-xs font-body text-on-surface/40">
-          Aguardando confirmação do pagamento…
+          {m.checkout.awaitingPayment}
         </p>
       )}
     </section>

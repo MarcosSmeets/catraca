@@ -1,10 +1,12 @@
 "use client";
 
+import { formatCurrencyLocale, formatDateLocale, t } from "@/lib/i18n";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Icon } from "@/components/ui/Icon";
 import { useAdminEvents } from "@/lib/admin-api";
-import { formatCurrency } from "@/lib/mock-data";
+
 
 // Walk-up sales gather a selection here and call POST /admin/walk-up-sales,
 // which creates an Asaas charge for the merchant's configured card reader.
@@ -17,6 +19,7 @@ interface LineItem {
 }
 
 export default function VendaPresencialPage() {
+  const { locale, m } = useTranslations();
   const { data: eventsData } = useAdminEvents({ page: 1, limit: 50 });
   const events = eventsData?.events ?? [];
 
@@ -35,7 +38,7 @@ export default function VendaPresencialPage() {
   function addItem() {
     const priceCents = Math.round(parseFloat(price.replace(",", ".")) * 100);
     if (!section || !Number.isFinite(priceCents) || priceCents <= 0 || qty <= 0) {
-      toast.error("Preencha setor, preço e quantidade.");
+      toast.error(m.admin.preenchaSetorPrecoEQuantidade);
       return;
     }
     setItems((prev) => [
@@ -58,17 +61,17 @@ export default function VendaPresencialPage() {
 
   async function handleCheckout() {
     if (!eventId || items.length === 0) {
-      toast.error("Selecione o evento e pelo menos um item.");
+      toast.error(m.admin.selecioneOEventoEPelo);
       return;
     }
     setSubmitting(true);
     try {
       // TODO: backend endpoint for walk-up sales via card reader.
       await new Promise((r) => setTimeout(r, 800));
-      toast.success(`Aguardando maquininha · ${formatCurrency(total)}`);
+      toast.success(t(m.admin.awaitingReader, { amount: formatCurrencyLocale(total, locale) }));
       setItems([]);
     } catch {
-      toast.error("Não foi possível iniciar a cobrança.");
+      toast.error(m.admin.naoFoiPossivelIniciarA);
     } finally {
       setSubmitting(false);
     }
@@ -86,25 +89,25 @@ export default function VendaPresencialPage() {
           margin: "0 0 8px",
         }}
       >
-        Boca de caixa
+        {m.admin.bocaDeCaixa}
       </h1>
       <p style={{ color: "var(--fg-2)", fontSize: 14, marginBottom: 32 }}>
-        Venda presencial no dia do evento. A cobrança é enviada para a maquininha configurada.
+        {m.admin.vendaPresencialNoDiaDo}
       </p>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 360px", gap: 24 }}>
         <div>
-          <label className="field-label">Evento</label>
+          <label className="field-label">{m.admin.evento}</label>
           <select
             className="input"
             value={eventId}
             onChange={(e) => setEventId(e.target.value)}
             style={{ marginBottom: 20 }}
           >
-            <option value="">Selecione…</option>
+            <option value="">{m.admin.selecione2}</option>
             {events.map((ev) => (
               <option key={ev.id} value={ev.id}>
-                {ev.homeTeam} × {ev.awayTeam} — {new Date(ev.startsAt).toLocaleString("pt-BR")}
+                {ev.homeTeam} × {ev.awayTeam} — {formatDateLocale(ev.startsAt, locale)}
               </option>
             ))}
           </select>
@@ -120,7 +123,7 @@ export default function VendaPresencialPage() {
           >
             <div style={{ display: "grid", gridTemplateColumns: "1fr 160px 100px auto", gap: 12 }}>
               <div>
-                <label className="field-label">Setor</label>
+                <label className="field-label">{m.admin.setor}</label>
                 <input
                   className="input"
                   value={section}
@@ -129,7 +132,7 @@ export default function VendaPresencialPage() {
                 />
               </div>
               <div>
-                <label className="field-label">Preço (R$)</label>
+                <label className="field-label">{m.admin.precoR}</label>
                 <input
                   className="input"
                   value={price}
@@ -154,7 +157,7 @@ export default function VendaPresencialPage() {
                 className="btn btn-secondary"
                 style={{ alignSelf: "end" }}
               >
-                <Icon.plus size={14} /> Adicionar
+                <Icon.plus size={14} /> {m.admin.adicionar}
               </button>
             </div>
           </div>
@@ -183,11 +186,11 @@ export default function VendaPresencialPage() {
                   <span style={{ fontWeight: 600 }}>{it.sectionLabel}</span>
                   <span style={{ fontFamily: "var(--font-mono)", fontSize: 13 }}>×{it.quantity}</span>
                   <span style={{ fontFamily: "var(--font-mono)", fontSize: 13 }}>
-                    {formatCurrency(it.unitPriceCents * it.quantity)}
+                    {formatCurrencyLocale(it.unitPriceCents * it.quantity, locale)}
                   </span>
                   <button
                     type="button"
-                    aria-label="Remover"
+                    aria-label={m.admin.remover}
                     className="btn btn-ghost"
                     onClick={() => removeItem(i)}
                   >
@@ -214,7 +217,7 @@ export default function VendaPresencialPage() {
         >
           <div>
             <div className="t-eyebrow" style={{ color: "var(--brand-magenta)" }}>
-              Total a cobrar
+              {m.admin.totalACobrar}
             </div>
             <div
               style={{
@@ -224,7 +227,7 @@ export default function VendaPresencialPage() {
                 marginTop: 6,
               }}
             >
-              {formatCurrency(total)}
+              {formatCurrencyLocale(total, locale)}
             </div>
           </div>
           <button
@@ -233,10 +236,10 @@ export default function VendaPresencialPage() {
             onClick={handleCheckout}
             disabled={submitting || items.length === 0 || !eventId}
           >
-            <Icon.cart size={16} /> {submitting ? "Aguardando maquininha…" : "Cobrar"}
+            <Icon.cart size={16} /> {submitting ? m.admin.aguardandoMaquininha : "Cobrar"}
           </button>
           <p style={{ fontSize: 11, color: "var(--fg-2)", margin: 0, lineHeight: 1.5 }}>
-            Após aprovação na maquininha, os ingressos são emitidos e o QR aparece na tela para o cliente escanear.
+            {m.admin.aposAprovacaoNaMaquininhaOs}
           </p>
         </div>
       </div>

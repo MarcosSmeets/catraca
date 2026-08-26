@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Icon from "./Icon";
@@ -19,6 +20,7 @@ const SIZE_MAX: Record<NonNullable<ModalProps["size"]>, number> = {
 };
 
 export default function Modal({ open, onClose, title, children, size = "md" }: ModalProps) {
+  const { m } = useTranslations();
   const overlayRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -70,7 +72,7 @@ export default function Modal({ open, onClose, title, children, size = "md" }: M
               onClick={onClose}
               className="btn btn-ghost btn-sm"
               style={{ padding: "0 8px", height: 32 }}
-              aria-label="Fechar"
+              aria-label={m.common.close}
             >
               <Icon.close size={16} />
             </button>
@@ -80,7 +82,7 @@ export default function Modal({ open, onClose, title, children, size = "md" }: M
             onClick={onClose}
             className="btn btn-ghost btn-sm"
             style={{ position: "absolute", top: 12, right: 12, padding: "0 8px", height: 32, zIndex: 10 }}
-            aria-label="Fechar"
+            aria-label={m.common.close}
           >
             <Icon.close size={16} />
           </button>

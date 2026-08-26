@@ -1,80 +1,85 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
+import type { Messages } from "@/lib/i18n";
 import React from "react";
 import Link from "next/link";
 import MainLayout from "@/components/features/MainLayout";
 
-const ARTICLES: Record<string, { title: string; category: string; body: string[] }> = {
+function articles(m: Messages): Record<string, { title: string; category: string; body: string[] }> {
+  return {
   "como-comprar": {
-    title: "Como comprar um ingresso",
-    category: "Compra",
+    title: m.content.artBuyTitle,
+    category: m.content.catBuy,
     body: [
-      "Encontre o jogo pela busca ou pela home, clique em Comprar e escolha seu assento no mapa.",
-      "Complete seus dados (CPF obrigatório para meia-entrada), escolha o cartão de crédito ou débito e finalize.",
-      "Seu ingresso fica disponível imediatamente em Meus ingressos com o QR Code.",
+      m.content.artBuyP1,
+      m.content.artBuyP2,
+      m.content.artBuyP3,
     ],
   },
   "revenda-funciona": {
-    title: "Como funciona a revenda",
-    category: "Revenda",
+    title: m.content.artResaleTitle,
+    category: m.content.catResale,
     body: [
-      "Você pode revender um ingresso que já comprou a qualquer momento, respeitando o teto de preço definido pelo clube.",
-      "Assim que alguém compra, o valor é repassado pra você descontando uma taxa de operação.",
-      "O ingresso é automaticamente invalidado no seu app e emitido no nome do novo comprador.",
+      m.content.artResaleP1,
+      m.content.artResaleP2,
+      m.content.artResaleP3,
     ],
   },
   reembolso: {
-    title: "Como solicitar reembolso",
-    category: "Reembolso",
+    title: m.content.artRefundTitle,
+    category: m.content.catRefund,
     body: [
-      "Acesse o pedido em Meus pedidos e clique em Solicitar reembolso.",
-      "Informe o motivo e, se houver, anexe uma evidência.",
-      "A análise leva até 72h úteis. Aprovado, o estorno aparece no cartão em até 10 dias.",
+      m.content.artRefundP1,
+      m.content.artRefundP2,
+      m.content.artRefundP3,
     ],
   },
   "transferir-ingresso": {
-    title: "Transferir ingresso para amigo",
-    category: "Ingresso",
+    title: m.content.artTransferTitle,
+    category: m.content.catTicket,
     body: [
-      "Abra o ingresso e toque em Transferir.",
-      "Envie por e-mail, telefone ou copie um link para compartilhar no WhatsApp.",
-      "Quando o amigo aceita, o QR antigo é invalidado e um novo é emitido no nome dele.",
+      m.content.artTransferP1,
+      m.content.artTransferP2,
+      m.content.artTransferP3,
     ],
   },
   "meia-entrada": {
-    title: "Meia-entrada e dependentes",
-    category: "Compra",
+    title: m.ui.meiaEntradaEDependentes,
+    category: m.content.catBuy,
     body: [
-      "A meia-entrada é garantida por lei e é validada pelo CPF cadastrado.",
-      "Se você vai levar um filho, idoso ou alguém que tenha direito, cadastre como dependente no seu perfil.",
-      "Na portaria pode ser exigido o documento original.",
+      m.content.artHalfPriceP1,
+      m.content.artHalfPriceP2,
+      m.content.artHalfPriceP3,
     ],
   },
   "qr-nao-funciona": {
-    title: "QR não está funcionando na portaria",
-    category: "Ingresso",
+    title: m.content.artQrTitle,
+    category: m.content.catTicket,
     body: [
-      "Primeiro verifique se o brilho está no máximo e a tela está limpa.",
-      "Se o leitor indicar ingresso cancelado, pode ser que você tenha ativado a revenda. Cancele o anúncio e tente novamente.",
-      "Persistindo o problema, procure a bilheteria com seu CPF e documento.",
+      m.content.artQrP1,
+      m.content.artQrP2,
+      m.ui.persistindoOProblemaProcureA,
     ],
   },
 };
+}
 
 interface Props {
   params: Promise<{ slug: string }>;
 }
 
 export default function AjudaArticlePage({ params }: Props) {
+  const { m } = useTranslations();
   const { slug } = React.use(params);
-  const article = ARTICLES[slug];
+  const article = articles(m)[slug];
 
   if (!article) {
     return (
       <MainLayout>
         <div style={{ padding: 48, textAlign: "center" }}>
-          <h1>Artigo não encontrado</h1>
-          <Link href="/ajuda">← Voltar à central</Link>
+          <h1>{m.content.helpArticleNotFound}</h1>
+          <Link href="/ajuda">{m.content.helpBackToCenter}</Link>
         </div>
       </MainLayout>
     );
@@ -84,7 +89,7 @@ export default function AjudaArticlePage({ params }: Props) {
     <MainLayout>
       <article style={{ maxWidth: 720, margin: "0 auto", padding: "48px 24px 96px" }}>
         <Link href="/ajuda" style={{ fontSize: 12, color: "var(--fg-2)" }}>
-          ← Central de ajuda
+          {m.content.helpBackLink}
         </Link>
         <div className="t-eyebrow" style={{ color: "var(--brand-magenta)", marginTop: 20 }}>
           {article.category}

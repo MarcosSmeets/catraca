@@ -5,8 +5,9 @@ import type { IconName } from "@/components/ui/Icon";
 // returns a sensible default visual.
 export type SportKey = string;
 
+// Visual metadata only. The readable name comes from the message catalog via
+// `sportLabelLocale`, so a sport is never labelled in one fixed language.
 export interface SportMeta {
-  label: string;
   color: string;
   soft: string;
   icon: IconName;
@@ -14,37 +15,31 @@ export interface SportMeta {
 
 export const SPORTS: Record<string, SportMeta> = {
   futebol: {
-    label: "Futebol",
     color: "var(--sport-futebol)",
     soft: "var(--sport-futebol-soft)",
     icon: "football",
   },
   basquete: {
-    label: "Basquete",
     color: "var(--sport-basquete)",
     soft: "var(--sport-basquete-soft)",
     icon: "basketball",
   },
   volei: {
-    label: "Vôlei",
     color: "var(--sport-volei)",
     soft: "var(--sport-volei-soft)",
     icon: "volleyball",
   },
   futsal: {
-    label: "Futsal",
     color: "var(--sport-futsal)",
     soft: "var(--sport-futsal-soft)",
     icon: "futsal",
   },
   tenis: {
-    label: "Tênis",
     color: "var(--sport-tenis)",
     soft: "var(--sport-tenis-soft)",
     icon: "tennis",
   },
   natacao: {
-    label: "Natação",
     color: "var(--sport-natacao)",
     soft: "var(--sport-natacao-soft)",
     icon: "swim",
@@ -80,7 +75,6 @@ export function getSportKey(sport: string | null | undefined): SportKey | null {
 }
 
 const FALLBACK_META: SportMeta = {
-  label: "Esporte",
   color: "var(--brand-magenta)",
   soft: "var(--bg-3)",
   icon: "spark",
@@ -89,11 +83,7 @@ const FALLBACK_META: SportMeta = {
 export function getSportMeta(sport: string | null | undefined): SportMeta | null {
   const key = getSportKey(sport);
   if (!key) return null;
-  return SPORTS[key] ?? { ...FALLBACK_META, label: prettifyLabel(key) };
-}
-
-function prettifyLabel(key: string): string {
-  return key.charAt(0).toUpperCase() + key.slice(1);
+  return SPORTS[key] ?? FALLBACK_META;
 }
 
 // PitchKind picks which playing-surface SVG to render for a given sport.
@@ -123,18 +113,5 @@ export function getPitchKind(sport: string | null | undefined): PitchKind {
   }
 }
 
-export function getPitchLabel(sport: string | null | undefined): string {
-  switch (getPitchKind(sport)) {
-    case "futebol":
-      return "Campo";
-    case "natacao":
-      return "Piscina";
-    case "tenis":
-    case "basquete":
-    case "volei":
-    case "futsal":
-      return "Quadra";
-    default:
-      return "Arena";
-  }
-}
+// Playing-surface label: see `pitchLabelLocale` in @/lib/i18n, which owns the
+// translated strings. Kept here only as the sport -> surface mapping.

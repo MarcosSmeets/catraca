@@ -1,5 +1,7 @@
 "use client";
 
+import { formatDateLocale, t } from "@/lib/i18n";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import React, { useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -15,13 +17,14 @@ interface Props {
 }
 
 export default function EventLotesPage({ params }: Props) {
+  const { locale, m } = useTranslations();
   const { id } = React.use(params);
   const { data: tiers = [], isLoading } = useSalesTiers(id);
   const create = useCreateSalesTier(id);
   const remove = useDeleteSalesTier(id);
 
   const [form, setForm] = useState({
-    name: "1º lote",
+    name: m.admin.k1Lote,
     order: 1,
     startsAt: "",
     endsAt: "",
@@ -32,7 +35,7 @@ export default function EventLotesPage({ params }: Props) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!form.name.trim() || !form.startsAt) {
-      toast.error("Nome e data de início são obrigatórios.");
+      toast.error(m.admin.nomeEDataDeInicio);
       return;
     }
     try {
@@ -44,27 +47,27 @@ export default function EventLotesPage({ params }: Props) {
         discountPercent: form.discountPercent || undefined,
         capacity: form.capacity || undefined,
       });
-      toast.success("Lote criado.");
-      setForm((f) => ({ ...f, name: `${Number(f.order) + 1}º lote`, order: f.order + 1, startsAt: "", endsAt: "" }));
+      toast.success(m.admin.loteCriado);
+      setForm((f) => ({ ...f, name: t(m.admin.tierName, { n: Number(f.order) + 1 }), order: f.order + 1, startsAt: "", endsAt: "" }));
     } catch {
-      toast.error("Não foi possível criar o lote.");
+      toast.error(m.admin.naoFoiPossivelCriarO);
     }
   }
 
   async function handleRemove(tierId: string) {
-    if (!window.confirm("Remover este lote?")) return;
+    if (!window.confirm(m.admin.removerEsteLote)) return;
     try {
       await remove.mutateAsync(tierId);
-      toast.success("Lote removido.");
+      toast.success(m.admin.loteRemovido);
     } catch {
-      toast.error("Não foi possível remover.");
+      toast.error(m.admin.naoFoiPossivelRemover);
     }
   }
 
   return (
     <div style={{ padding: 32, maxWidth: 960 }}>
       <Link href={`/admin/events/${id}`} style={{ fontSize: 12, color: "var(--fg-2)" }}>
-        ← Voltar ao evento
+        {m.admin.voltarAoEvento}
       </Link>
       <h1
         style={{
@@ -76,10 +79,10 @@ export default function EventLotesPage({ params }: Props) {
           margin: "16px 0 8px",
         }}
       >
-        Lotes de venda
+        {m.admin.lotesDeVenda}
       </h1>
       <p style={{ color: "var(--fg-2)", fontSize: 14, marginBottom: 24 }}>
-        Programe a abertura de cada lote com desconto ou capacidade diferenciada.
+        {m.admin.programeAAberturaDeCada}
       </p>
 
       <form
@@ -96,7 +99,7 @@ export default function EventLotesPage({ params }: Props) {
       >
         <div style={{ display: "grid", gridTemplateColumns: "1fr 100px", gap: 12 }}>
           <div>
-            <label className="field-label">Nome do lote</label>
+            <label className="field-label">{m.admin.nomeDoLote}</label>
             <input
               className="input"
               value={form.name}
@@ -104,7 +107,7 @@ export default function EventLotesPage({ params }: Props) {
             />
           </div>
           <div>
-            <label className="field-label">Ordem</label>
+            <label className="field-label">{m.admin.ordem}</label>
             <input
               type="number"
               min={1}
@@ -125,7 +128,7 @@ export default function EventLotesPage({ params }: Props) {
             />
           </div>
           <div>
-            <label className="field-label">Fecha em (opcional)</label>
+            <label className="field-label">{m.admin.fechaEmOpcional}</label>
             <input
               type="datetime-local"
               className="input"
@@ -136,7 +139,7 @@ export default function EventLotesPage({ params }: Props) {
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
           <div>
-            <label className="field-label">Desconto (%)</label>
+            <label className="field-label">{m.admin.desconto}</label>
             <input
               type="number"
               min={0}
@@ -149,7 +152,7 @@ export default function EventLotesPage({ params }: Props) {
             />
           </div>
           <div>
-            <label className="field-label">Capacidade (0 = ilimitado)</label>
+            <label className="field-label">{m.admin.capacidade0Ilimitado}</label>
             <input
               type="number"
               min={0}
@@ -160,14 +163,14 @@ export default function EventLotesPage({ params }: Props) {
           </div>
         </div>
         <button type="submit" className="btn btn-primary" disabled={create.isPending}>
-          <Icon.plus size={14} /> {create.isPending ? "Criando…" : "Adicionar lote"}
+          <Icon.plus size={14} /> {create.isPending ? m.admin.criando : m.admin.adicionarLote}
         </button>
       </form>
 
       {isLoading ? (
-        <div style={{ color: "var(--fg-2)" }}>Carregando…</div>
+        <div style={{ color: "var(--fg-2)" }}>{m.admin.carregando}</div>
       ) : tiers.length === 0 ? (
-        <div style={{ color: "var(--fg-2)", padding: 24 }}>Nenhum lote configurado.</div>
+        <div style={{ color: "var(--fg-2)", padding: 24 }}>{m.admin.nenhumLoteConfigurado}</div>
       ) : (
         <div style={{ display: "grid", gap: 8 }}>
           {tiers.map((t) => (
@@ -196,8 +199,8 @@ export default function EventLotesPage({ params }: Props) {
               <div>
                 <div style={{ fontWeight: 600 }}>{t.name}</div>
                 <div style={{ fontSize: 11, color: "var(--fg-2)", marginTop: 2 }}>
-                  {new Date(t.startsAt).toLocaleString("pt-BR")}
-                  {t.endsAt && ` → ${new Date(t.endsAt).toLocaleString("pt-BR")}`}
+                  {formatDateLocale(t.startsAt, locale)}
+                  {t.endsAt && ` → ${formatDateLocale(t.endsAt, locale)}`}
                 </div>
               </div>
               <div style={{ fontSize: 12, color: "var(--fg-1)" }}>
@@ -206,7 +209,7 @@ export default function EventLotesPage({ params }: Props) {
               </div>
               <button
                 type="button"
-                aria-label="Remover"
+                aria-label={m.admin.remover}
                 className="btn btn-ghost"
                 onClick={() => handleRemove(t.id)}
               >

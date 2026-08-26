@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -13,6 +14,7 @@ import {
 import { ApiError } from "@/lib/api";
 
 export default function NewEventPage() {
+  const { m } = useTranslations();
   const router = useRouter();
   const qc = useQueryClient();
 
@@ -53,22 +55,22 @@ export default function NewEventPage() {
       router.push(`/admin/events/${event.id}`);
     },
     onError: (err) => {
-      const msg = err instanceof ApiError ? err.message : "Erro ao criar evento.";
+      const msg = err instanceof ApiError ? err.message : m.admin.erroAoCriarEvento;
       setErrors({ api: msg });
     },
   });
 
   function validate() {
     const next: Record<string, string> = {};
-    if (!title.trim()) next.title = "Título é obrigatório.";
-    if (!sport) next.sport = "Esporte é obrigatório.";
-    if (!league.trim()) next.league = "Liga é obrigatória.";
-    if (!venueId) next.venueId = "Estádio é obrigatório.";
-    if (!startsAt) next.startsAt = "Data/hora são obrigatórias.";
-    if (!homeTeam.trim()) next.homeTeam = "Time da casa é obrigatório.";
-    if (!awayTeam.trim()) next.awayTeam = "Time visitante é obrigatório.";
+    if (!title.trim()) next.title = m.admin.tituloEObrigatorio;
+    if (!sport) next.sport = m.admin.esporteEObrigatorio;
+    if (!league.trim()) next.league = m.admin.ligaEObrigatoria;
+    if (!venueId) next.venueId = m.admin.estadioEObrigatorio;
+    if (!startsAt) next.startsAt = m.admin.dataHoraSaoObrigatorias;
+    if (!homeTeam.trim()) next.homeTeam = m.admin.timeDaCasaEObrigatorio;
+    if (!awayTeam.trim()) next.awayTeam = m.admin.timeVisitanteEObrigatorio;
     const fee = parseFloat(serviceFeePercent);
-    if (isNaN(fee) || fee < 0 || fee > 100) next.serviceFeePercent = "Taxa entre 0 e 100.";
+    if (isNaN(fee) || fee < 0 || fee > 100) next.serviceFeePercent = m.admin.taxaEntre0E100;
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -99,16 +101,16 @@ export default function NewEventPage() {
     <div className="flex flex-col gap-6 max-w-lg">
       <div>
         <h1 className="font-display font-black text-3xl text-on-surface tracking-tight">
-          Novo Evento
+          {m.admin.novoEvento}
         </h1>
         <p className="text-on-surface/50 font-body text-sm mt-1">
-          O evento é criado em modo rascunho. Você poderá adicionar seções e assentos antes de publicar.
+          {m.admin.oEventoECriadoEm}
         </p>
       </div>
 
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
         <Input
-          label="Título"
+          label={m.admin.titulo}
           placeholder="Final do Campeonato Brasileiro"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
@@ -117,7 +119,7 @@ export default function NewEventPage() {
 
         <div className="flex flex-col gap-1.5">
           <label className="text-xs font-display font-semibold uppercase tracking-tight text-on-surface/60">
-            Esporte
+            {m.admin.esporte}
           </label>
           <select
             value={sport}
@@ -134,7 +136,7 @@ export default function NewEventPage() {
               .filter(Boolean)
               .join(" ")}
           >
-            <option value="">Selecione</option>
+            <option value="">{m.admin.selecione}</option>
             {sports?.filter((s) => s.active).map((s) => (
               <option key={s.id} value={s.slug}>
                 {s.label}
@@ -143,13 +145,13 @@ export default function NewEventPage() {
           </select>
           {errors.sport && <span className="text-xs text-error font-body">{errors.sport}</span>}
           <p className="text-xs text-on-surface/40 font-body">
-            Não encontrou? Cadastre em <a className="underline" href="/admin/catalogo">Catálogo</a>.
+            {m.admin.naoEncontrouCadastreEm} <a className="underline" href="/admin/catalogo">{m.admin.catalogo}</a>.
           </p>
         </div>
 
         <div className="flex flex-col gap-1.5">
           <label className="text-xs font-display font-semibold uppercase tracking-tight text-on-surface/60">
-            Liga / Competição
+            {m.admin.ligaCompeticao}
           </label>
           {leagueMode === "select" ? (
             <select
@@ -166,7 +168,7 @@ export default function NewEventPage() {
                 .filter(Boolean)
                 .join(" ")}
             >
-              <option value="">Selecione</option>
+              <option value="">{m.admin.selecione}</option>
               {leagues?.filter((l) => l.active).map((l) => (
                 <option key={l.id} value={l.label}>
                   {l.label}
@@ -175,7 +177,7 @@ export default function NewEventPage() {
             </select>
           ) : (
             <Input
-              placeholder="Nome da liga"
+              placeholder={m.admin.nomeDaLiga}
               value={league}
               onChange={(e) => setLeague(e.target.value)}
               error={errors.league}
@@ -186,7 +188,7 @@ export default function NewEventPage() {
             className="text-xs text-on-surface/60 underline self-start font-body"
             onClick={() => setLeagueMode((m) => (m === "select" ? "custom" : "select"))}
           >
-            {leagueMode === "select" ? "Digitar manualmente" : "Voltar para a lista"}
+            {leagueMode === "select" ? m.admin.digitarManualmente : m.admin.voltarParaALista}
           </button>
           {errors.league && leagueMode === "select" && (
             <span className="text-xs text-error font-body">{errors.league}</span>
@@ -195,7 +197,7 @@ export default function NewEventPage() {
 
         <div className="flex flex-col gap-1.5">
           <label className="text-xs font-display font-semibold uppercase tracking-tight text-on-surface/60">
-            Estádio
+            {m.admin.estadio}
           </label>
           <select
             value={venueId}
@@ -209,7 +211,7 @@ export default function NewEventPage() {
               .filter(Boolean)
               .join(" ")}
           >
-            <option value="">Selecione</option>
+            <option value="">{m.admin.selecione}</option>
             {venues?.map((v) => (
               <option key={v.id} value={v.id}>
                 {v.name} — {v.city}/{v.state}
@@ -220,7 +222,7 @@ export default function NewEventPage() {
         </div>
 
         <Input
-          label="Data e Hora"
+          label={m.admin.dataEHora}
           type="datetime-local"
           value={startsAt}
           onChange={(e) => setStartsAt(e.target.value)}
@@ -229,14 +231,14 @@ export default function NewEventPage() {
 
         <div className="grid grid-cols-2 gap-3">
           <Input
-            label="Time da Casa"
+            label={m.admin.timeDaCasa}
             placeholder="Flamengo"
             value={homeTeam}
             onChange={(e) => setHomeTeam(e.target.value)}
             error={errors.homeTeam}
           />
           <Input
-            label="Time Visitante"
+            label={m.admin.timeVisitante}
             placeholder="Palmeiras"
             value={awayTeam}
             onChange={(e) => setAwayTeam(e.target.value)}
@@ -245,14 +247,14 @@ export default function NewEventPage() {
         </div>
 
         <Input
-          label="URL da Imagem (opcional)"
+          label={m.admin.urlDaImagemOpcional}
           placeholder="https://..."
           value={imageUrl}
           onChange={(e) => setImageUrl(e.target.value)}
         />
 
         <Input
-          label="Taxa de Serviço (%)"
+          label={m.admin.taxaDeServico2}
           type="number"
           placeholder="8"
           value={serviceFeePercent}
@@ -265,13 +267,13 @@ export default function NewEventPage() {
 
         <div className="flex flex-col gap-1.5">
           <Input
-            label="Vibe Chips (separados por vírgula)"
-            placeholder="Clássico, Derby, Decisivo"
+            label={m.admin.vibeChipsSeparadosPorVirgula}
+            placeholder={m.admin.classicoDerbyDecisivo}
             value={vibeChipsRaw}
             onChange={(e) => setVibeChipsRaw(e.target.value)}
           />
           <p className="text-xs text-on-surface/40 font-body">
-            Ex: Clássico, Decisivo, Estádio lotado
+            {m.admin.exClassicoDecisivoEstadioLotado}
           </p>
         </div>
 
@@ -283,10 +285,10 @@ export default function NewEventPage() {
 
         <div className="flex gap-3 pt-2">
           <Button type="submit" variant="primary" disabled={isPending}>
-            {isPending ? "Criando..." : "Criar Evento"}
+            {isPending ? m.admin.criando2 : m.admin.criarEvento}
           </Button>
           <Button type="button" variant="ghost" onClick={() => router.back()} disabled={isPending}>
-            Cancelar
+            {m.admin.cancelar}
           </Button>
         </div>
       </form>

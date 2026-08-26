@@ -15,7 +15,7 @@ export function BottomNav() {
 
   return (
     <nav
-      aria-label="Navegação principal"
+      aria-label={m.nav.mainNavigation}
       style={{
         position: "fixed",
         bottom: 0,

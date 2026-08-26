@@ -1,11 +1,13 @@
 "use client";
 
+import { formatCurrencyLocale } from "@/lib/i18n";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import Link from "next/link";
 import Image from "next/image";
 import { useState } from "react";
 import Icon from "@/components/ui/Icon";
 import SportBadge from "@/components/features/SportBadge";
-import { type Event, formatCurrency } from "@/lib/mock-data";
+import { type Event } from "@/lib/mock-data";
 import { SPORTS, getSportKey } from "@/lib/sports";
 
 const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -27,6 +29,7 @@ interface EventCardProps {
 }
 
 export default function EventCard({ event, orgSlug, compact = false }: EventCardProps) {
+  const { locale, m } = useTranslations();
   const sportKey = getSportKey(event.sport) ?? "futebol";
   const meta = SPORTS[sportKey] ?? SPORTS.futebol;
   const SportIcon = Icon[meta.icon];
@@ -109,7 +112,7 @@ export default function EventCard({ event, orgSlug, compact = false }: EventCard
               flexWrap: "wrap",
             }}
           >
-            {isSoldOut && <span className="badge badge-danger">Esgotado</span>}
+            {isSoldOut && <span className="badge badge-danger">{m.discovery.soldOut}</span>}
             {event.vibeChips?.map((chip) =>
               chip === "DEMO" ? (
                 <span
@@ -126,7 +129,7 @@ export default function EventCard({ event, orgSlug, compact = false }: EventCard
                     fontWeight: 700,
                     border: "1px dashed oklch(0.55 0.15 60)",
                   }}
-                  title="Modo demo — ingresso gratuito para testes"
+                  title={m.discovery.demoTicket}
                 >
                   ★ DEMO
                 </span>
@@ -235,7 +238,7 @@ export default function EventCard({ event, orgSlug, compact = false }: EventCard
             >
               a partir de
             </span>
-            {formatCurrency(event.minPriceCents)}
+            {formatCurrencyLocale(event.minPriceCents, locale)}
           </div>
           {isSoldOut ? (
             <div
@@ -247,7 +250,7 @@ export default function EventCard({ event, orgSlug, compact = false }: EventCard
                 textTransform: "uppercase",
               }}
             >
-              Revenda →
+              {m.discovery.resaleLink}
             </div>
           ) : (
             <div

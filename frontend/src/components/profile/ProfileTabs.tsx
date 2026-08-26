@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
+import type { Messages } from "@/lib/i18n";
 import { Icon } from "@/components/ui/Icon";
 
 export type ProfileTab =
@@ -17,17 +19,21 @@ interface TabDef {
   icon: keyof typeof Icon;
 }
 
-const TABS: TabDef[] = [
-  { key: "dados", label: "Dados", icon: "user" },
-  { key: "interesses", label: "Interesses", icon: "heart" },
-  { key: "pedidos", label: "Pedidos", icon: "ticket" },
-  { key: "metodos", label: "Pagamento", icon: "lock" },
-  { key: "dependentes", label: "Dependentes", icon: "user" },
-  { key: "seguranca", label: "Segurança", icon: "shield" },
-  { key: "privacidade", label: "Privacidade (LGPD)", icon: "lock" },
-];
+function profileTabs(m: Messages): TabDef[] {
+  return [
+    { key: "dados", label: m.account.dataTab, icon: "user" },
+    { key: "interesses", label: m.account.interestsTab, icon: "heart" },
+    { key: "pedidos", label: m.account.ordersTab, icon: "ticket" },
+    { key: "metodos", label: m.account.paymentTab, icon: "lock" },
+    { key: "dependentes", label: m.account.dependentsTab, icon: "user" },
+    { key: "seguranca", label: m.account.security, icon: "shield" },
+    { key: "privacidade", label: m.account.privacyTab, icon: "lock" },
+  ];
+}
 
 export function ProfileTabs({ active, onChange }: { active: ProfileTab; onChange: (t: ProfileTab) => void }) {
+  const { m } = useTranslations();
+  const TABS = profileTabs(m);
   return (
     <div className="profile-tabs">
       {TABS.map((t) => {

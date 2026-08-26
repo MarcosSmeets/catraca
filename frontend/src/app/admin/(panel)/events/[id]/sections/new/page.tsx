@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -8,6 +9,7 @@ import { adminCreateSection } from "@/lib/admin-api";
 import { ApiError } from "@/lib/api";
 
 export default function NewSectionPage() {
+  const { m } = useTranslations();
   const { id: eventId } = useParams<{ id: string }>();
   const router = useRouter();
   const qc = useQueryClient();
@@ -23,14 +25,14 @@ export default function NewSectionPage() {
       router.push(`/admin/events/${eventId}`);
     },
     onError: (err) => {
-      const msg = err instanceof ApiError ? err.message : "Erro ao criar seção.";
+      const msg = err instanceof ApiError ? err.message : m.admin.erroAoCriarSecao;
       setErrors({ api: msg });
     },
   });
 
   function validate() {
     const next: Record<string, string> = {};
-    if (!name.trim()) next.name = "Nome da seção é obrigatório.";
+    if (!name.trim()) next.name = m.admin.nomeDaSecaoEObrigatorio;
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -50,21 +52,21 @@ export default function NewSectionPage() {
             onClick={() => router.back()}
             className="text-xs font-body text-on-surface/40 hover:text-on-surface transition-colors"
           >
-            ← Voltar ao evento
+            {m.admin.voltarAoEvento}
           </button>
         </div>
         <h1 className="font-display font-black text-3xl text-on-surface tracking-tight">
-          Nova Seção
+          {m.admin.novaSecao2}
         </h1>
         <p className="text-on-surface/50 font-body text-sm mt-1">
-          Adicione uma seção ao evento com nome e foto opcional do mapa de assentos.
+          {m.admin.adicioneUmaSecaoAoEvento}
         </p>
       </div>
 
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
         <Input
-          label="Nome da Seção"
-          placeholder="Setor Norte, Cadeira Especial, Arquibancada..."
+          label={m.admin.nomeDaSecao}
+          placeholder={m.admin.setorNorteCadeiraEspecialArquibancada}
           value={name}
           onChange={(e) => setName(e.target.value)}
           error={errors.name}
@@ -72,25 +74,25 @@ export default function NewSectionPage() {
 
         <div className="flex flex-col gap-1.5">
           <Input
-            label="URL da Foto do Setor (opcional)"
+            label={m.admin.urlDaFotoDoSetor}
             placeholder="https://..."
             value={imageUrl}
             onChange={(e) => setImageUrl(e.target.value)}
           />
           <p className="text-xs text-on-surface/40 font-body">
-            Imagem mostrando a localização e vista da seção no estádio.
+            {m.admin.imagemMostrandoALocalizacaoE}
           </p>
         </div>
 
         {imageUrl && (
           <div className="border border-outline-variant rounded-sm overflow-hidden">
             <p className="text-xs font-display font-semibold uppercase tracking-tight text-on-surface/40 px-3 py-2 border-b border-outline-variant">
-              Pré-visualização
+              {m.admin.preVisualizacao}
             </p>
             <div className="relative h-40 bg-surface-high">
               <img
                 src={imageUrl}
-                alt="Pré-visualização da seção"
+                alt={m.admin.preVisualizacaoDaSecao}
                 className="w-full h-full object-cover"
                 onError={(e) => {
                   (e.target as HTMLImageElement).style.display = "none";
@@ -108,10 +110,10 @@ export default function NewSectionPage() {
 
         <div className="flex gap-3 pt-2">
           <Button type="submit" variant="primary" disabled={isPending}>
-            {isPending ? "Salvando..." : "Criar Seção"}
+            {isPending ? m.admin.saving : m.admin.criarSecao2}
           </Button>
           <Button type="button" variant="ghost" onClick={() => router.back()} disabled={isPending}>
-            Cancelar
+            {m.admin.cancelar}
           </Button>
         </div>
       </form>

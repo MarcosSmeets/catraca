@@ -1,5 +1,7 @@
 "use client";
 
+import type { Messages } from "@/lib/i18n";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
@@ -12,38 +14,41 @@ import { AdminTopbar } from "@/components/admin/AdminTopbar";
 
 type NavItem = { href: string; label: string; icon: AdminNavIconName };
 
-const baseNavItems: NavItem[] = [
-  { href: "/admin", label: "Dashboard", icon: "dashboard" },
-  { href: "/admin/venues", label: "Estádios", icon: "venues" },
-  { href: "/admin/events", label: "Eventos", icon: "events" },
-  { href: "/admin/catalogo", label: "Catálogo", icon: "catalog" },
-  { href: "/admin/tickets/scan", label: "Validar Ingresso", icon: "scan" },
-];
+function baseNavItems(m: Messages): NavItem[] {
+  return [
+    { href: "/admin", label: m.admin.dashboard, icon: "dashboard" },
+    { href: "/admin/venues", label: m.admin.estadios, icon: "venues" },
+    { href: "/admin/events", label: m.admin.eventos2, icon: "events" },
+    { href: "/admin/catalogo", label: m.admin.catalogo, icon: "catalog" },
+    { href: "/admin/tickets/scan", label: m.admin.validarIngresso2, icon: "scan" },
+  ];
+}
 
-const equipeNavItem: NavItem = { href: "/admin/equipe", label: "Equipe", icon: "equipe" };
+const equipeNavItem = (m: Messages): NavItem => ({ href: "/admin/equipe", label: m.admin.equipe, icon: "equipe" });
 
-const platformNavItem: NavItem = {
+const platformNavItem = (m: Messages): NavItem => ({
   href: "/admin/organizacoes",
-  label: "Organizações",
+  label: m.admin.organizacoes,
   icon: "orgs",
-};
+});
 
-const leadsNavItem: NavItem = { href: "/admin/leads", label: "Leads", icon: "orgs" };
+const leadsNavItem = (m: Messages): NavItem => ({ href: "/admin/leads", label: m.admin.leads, icon: "orgs" });
 
-function sidebarNavForRole(role: string | undefined): NavItem[] {
+function sidebarNavForRole(role: string | undefined, m: Messages): NavItem[] {
   if (role === "staff") {
-    return [{ href: "/admin/tickets/scan", label: "Validar Ingresso", icon: "scan" }];
+    return [{ href: "/admin/tickets/scan", label: m.admin.validarIngresso2, icon: "scan" }];
   }
   if (role === "platform_admin") {
-    return [baseNavItems[0], leadsNavItem, platformNavItem, ...baseNavItems.slice(1)];
+    return [baseNavItems(m)[0], leadsNavItem(m), platformNavItem(m), ...baseNavItems(m).slice(1)];
   }
   if (role === "admin" || role === "organizer") {
-    return [baseNavItems[0], equipeNavItem, ...baseNavItems.slice(1)];
+    return [baseNavItems(m)[0], equipeNavItem(m), ...baseNavItems(m).slice(1)];
   }
-  return baseNavItems;
+  return baseNavItems(m);
 }
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  const { m } = useTranslations();
   const pathname = usePathname();
   const router = useRouter();
   const { adminUser, clear } = useAdminAuthStore();
@@ -79,7 +84,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <button
           onClick={() => setSidebarOpen((v) => !v)}
           className="p-2 text-[var(--fg-2)] hover:text-[var(--fg-0)] transition-colors duration-150 rounded-[var(--r-3)]"
-          aria-label={sidebarOpen ? "Fechar menu" : "Abrir menu"}
+          aria-label={sidebarOpen ? m.admin.fecharMenu : m.admin.abrirMenu}
           aria-expanded={sidebarOpen}
         >
           {sidebarOpen ? <CloseIcon /> : <HamburgerIcon />}
@@ -103,7 +108,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         ].join(" ")}
       >
         <div className="hidden lg:flex px-5 py-5 border-b border-outline-variant items-center gap-3">
-          <Link href="/" aria-label="Ir para a página inicial" style={{ textDecoration: "none", display: "flex", alignItems: "center" }}>
+          <Link href="/" aria-label={m.admin.irParaAPaginaInicial} style={{ textDecoration: "none", display: "flex", alignItems: "center" }}>
             <LogoMark size={26} />
           </Link>
           <div>
@@ -144,7 +149,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </div>
 
         <nav className="flex-1 px-2 py-3 flex flex-col gap-0.5">
-          {sidebarNavForRole(adminUser?.role).map((item) => {
+          {sidebarNavForRole(adminUser?.role, m).map((item) => {
             const isActive =
               item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
             return (

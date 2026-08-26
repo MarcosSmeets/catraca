@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/lib/i18n";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import Link from "next/link";
 import { MatchCountdown } from "./MatchCountdown";
 import { Icon } from "@/components/ui/Icon";
@@ -10,6 +12,7 @@ function hoursUntil(iso: string) {
 }
 
 export function MatchdayHero() {
+  const { m } = useTranslations();
   const { data: tickets = [] } = useTickets();
 
   const upcoming = tickets
@@ -43,7 +46,7 @@ export function MatchdayHero() {
       <div className="home-matchday-grid">
         <div>
           <div className="t-eyebrow" style={{ color: "var(--brand-magenta)" }}>
-            Dia do jogo
+            {m.event.matchdayTitle}
           </div>
           <h2
             style={{
@@ -60,7 +63,7 @@ export function MatchdayHero() {
           </h2>
           <div style={{ color: "var(--fg-1)", fontSize: 14, marginBottom: 18 }}>
             {next.event.venueName}, {next.event.venueCity}
-            {next.seat?.section ? ` · Setor ${next.seat.section}` : ""}
+            {next.seat?.section ? ` ${t(m.event.matchdaySection, { section: next.seat.section })}` : ""}
           </div>
           <MatchCountdown to={next.event.startsAt} />
         </div>
@@ -71,7 +74,7 @@ export function MatchdayHero() {
             className="btn btn-primary btn-lg"
             style={{ width: "100%", justifyContent: "center" }}
           >
-            <Icon.qr size={16} /> Ver ingresso
+            <Icon.qr size={16} /> {m.event.viewTicket}
           </Link>
           <a
             href={mapsLink}
@@ -80,7 +83,7 @@ export function MatchdayHero() {
             className="btn btn-secondary"
             style={{ width: "100%", justifyContent: "center" }}
           >
-            <Icon.map size={14} /> Rota até a arena
+            <Icon.map size={14} /> {m.event.routeToVenue}
           </a>
         </div>
       </div>

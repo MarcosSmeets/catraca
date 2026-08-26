@@ -1,17 +1,20 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import Link from "next/link";
 import MainLayout from "@/components/features/MainLayout";
 import { Icon } from "@/components/ui/Icon";
 import { useStatement, type StatementEntry } from "@/lib/refund-api";
-import { formatCurrency, formatDate } from "@/lib/mock-data";
+import { formatCurrencyLocale, formatDateLocale, type Messages } from "@/lib/i18n";
 
-const KIND_LABEL: Record<StatementEntry["kind"], string> = {
-  purchase: "Compra",
-  refund: "Reembolso",
-  credit: "Crédito",
-  fee: "Taxa",
-};
+function kindLabels(m: Messages): Record<StatementEntry["kind"], string> {
+  return {
+    purchase: m.account.movementPurchase,
+    refund: m.account.movementRefund,
+    credit: m.account.movementCredit,
+    fee: m.account.movementFee,
+  };
+}
 
 const KIND_COLOR: Record<StatementEntry["kind"], string> = {
   purchase: "var(--fg-0)",
@@ -21,6 +24,8 @@ const KIND_COLOR: Record<StatementEntry["kind"], string> = {
 };
 
 export default function FinanceiroPage() {
+  const { locale, m } = useTranslations();
+  const KIND_LABEL = kindLabels(m);
   const { data: entries = [], isLoading } = useStatement();
 
   const total = entries.reduce((sum, e) => sum + e.amountCents, 0);
@@ -30,7 +35,7 @@ export default function FinanceiroPage() {
       <div style={{ maxWidth: 960, margin: "0 auto", padding: "48px 24px 96px" }}>
         <div style={{ marginBottom: 32 }}>
           <Link href="/profile" style={{ fontSize: 12, color: "var(--fg-2)", textDecoration: "none" }}>
-            ← Voltar ao perfil
+            {m.account.backToProfile}
           </Link>
           <h1
             style={{
@@ -43,10 +48,10 @@ export default function FinanceiroPage() {
               lineHeight: 0.95,
             }}
           >
-            Extrato financeiro
+            {m.ui.extratoFinanceiro}
           </h1>
           <p style={{ color: "var(--fg-2)", fontSize: 14, margin: 0 }}>
-            Compras, reembolsos e créditos. Baixe comprovantes e notas fiscais de cada linha.
+            {m.account.financeIntro}
           </p>
         </div>
 
@@ -65,7 +70,7 @@ export default function FinanceiroPage() {
         >
           <div>
             <div className="t-eyebrow" style={{ color: "var(--fg-2)" }}>
-              Saldo líquido
+              {m.account.netBalance}
             </div>
             <div
               style={{
@@ -76,14 +81,14 @@ export default function FinanceiroPage() {
                 color: total >= 0 ? "var(--fg-0)" : "var(--danger)",
               }}
             >
-              {formatCurrency(total)}
+              {formatCurrencyLocale(total, locale)}
             </div>
           </div>
-          <div style={{ fontSize: 12, color: "var(--fg-2)" }}>{entries.length} movimentações</div>
+          <div style={{ fontSize: 12, color: "var(--fg-2)" }}>{entries.length} {m.account.movements}</div>
         </div>
 
         {isLoading ? (
-          <div style={{ color: "var(--fg-2)" }}>Carregando…</div>
+          <div style={{ color: "var(--fg-2)" }}>{m.ui.carregando}</div>
         ) : entries.length === 0 ? (
           <div
             style={{
@@ -95,7 +100,7 @@ export default function FinanceiroPage() {
               color: "var(--fg-2)",
             }}
           >
-            Sem movimentações ainda.
+            {m.account.noMovements}
           </div>
         ) : (
           <div
@@ -135,7 +140,7 @@ export default function FinanceiroPage() {
                 </span>
                 <div>
                   <div style={{ fontSize: 14, color: "var(--fg-0)" }}>{e.description}</div>
-                  <div style={{ fontSize: 11, color: "var(--fg-2)", marginTop: 3 }}>{formatDate(e.at)}</div>
+                  <div style={{ fontSize: 11, color: "var(--fg-2)", marginTop: 3 }}>{formatDateLocale(e.at, locale)}</div>
                 </div>
                 <span
                   style={{
@@ -144,7 +149,7 @@ export default function FinanceiroPage() {
                     color: e.amountCents >= 0 ? "var(--fg-0)" : "var(--danger)",
                   }}
                 >
-                  {formatCurrency(e.amountCents)}
+                  {formatCurrencyLocale(e.amountCents, locale)}
                 </span>
                 {e.invoiceUrl ? (
                   <a
@@ -152,7 +157,7 @@ export default function FinanceiroPage() {
                     target="_blank"
                     rel="noopener"
                     className="btn btn-ghost"
-                    aria-label="Baixar comprovante"
+                    aria-label={m.ui.baixarComprovante}
                     style={{ padding: 8 }}
                   >
                     <Icon.arrow size={14} />

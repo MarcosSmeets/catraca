@@ -1,11 +1,14 @@
 "use client";
 
+import { formatDateOnlyLocale } from "@/lib/i18n";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import Link from "next/link";
 import MainLayout from "@/components/features/MainLayout";
 import { Icon } from "@/components/ui/Icon";
 import { usePassport } from "@/lib/passport-api";
 
 export default function PassaportePage() {
+  const { locale, m } = useTranslations();
   const { data, isLoading } = usePassport();
   const year = new Date().getFullYear();
 
@@ -13,7 +16,7 @@ export default function PassaportePage() {
     <MainLayout>
       <div style={{ maxWidth: 1100, margin: "0 auto", padding: "48px 24px 96px" }}>
         <Link href="/profile" style={{ fontSize: 12, color: "var(--fg-2)" }}>
-          ← Voltar ao perfil
+          {m.account.backToProfile}
         </Link>
         <h1
           style={{
@@ -26,16 +29,16 @@ export default function PassaportePage() {
             lineHeight: 0.95,
           }}
         >
-          Meu passaporte
+          {m.ui.meuPassaporte}
         </h1>
         <p style={{ color: "var(--fg-2)", fontSize: 14, marginBottom: 32 }}>
-          Cada ingresso validado vira uma entrada. Colecione arenas, conquiste badges, bata recordes.
+          {m.account.passportIntro}
         </p>
 
         {isLoading ? (
-          <div style={{ color: "var(--fg-2)" }}>Carregando…</div>
+          <div style={{ color: "var(--fg-2)" }}>{m.ui.carregando}</div>
         ) : !data ? (
-          <div style={{ color: "var(--fg-2)" }}>Sem dados ainda.</div>
+          <div style={{ color: "var(--fg-2)" }}>{m.ui.semDadosAinda}</div>
         ) : (
           <>
             {/* Stats */}
@@ -47,11 +50,11 @@ export default function PassaportePage() {
                 marginBottom: 32,
               }}
             >
-              <StatTile label="Jogos" value={data.stats.gamesAttended} />
-              <StatTile label="Arenas" value={data.stats.venuesVisited} />
-              <StatTile label="Esportes" value={data.stats.sportsTried} />
+              <StatTile label={m.account.passportGames} value={data.stats.gamesAttended} />
+              <StatTile label={m.ui.arenas} value={data.stats.venuesVisited} />
+              <StatTile label={m.account.passportSports} value={data.stats.sportsTried} />
               {data.stats.bestStreakDays && (
-                <StatTile label="Sequência" value={`${data.stats.bestStreakDays}d`} />
+                <StatTile label={m.account.passportStreak} value={`${data.stats.bestStreakDays}d`} />
               )}
             </div>
 
@@ -74,7 +77,7 @@ export default function PassaportePage() {
               <div style={{ flex: 1 }}>
                 <div style={{ fontWeight: 600 }}>Catraca Wrapped {year}</div>
                 <div style={{ fontSize: 12, color: "var(--fg-2)", marginTop: 3 }}>
-                  Seu ano em ingressos, pronto pra compartilhar.
+                  {m.account.passportShare}
                 </div>
               </div>
               <Icon.arrow size={16} />
@@ -91,7 +94,7 @@ export default function PassaportePage() {
                 margin: "0 0 14px",
               }}
             >
-              Conquistas
+              {m.ui.conquistas}
             </h2>
             <div
               style={{
@@ -164,10 +167,10 @@ export default function PassaportePage() {
                 margin: "0 0 14px",
               }}
             >
-              Mural de jogos
+              {m.account.passportWall}
             </h2>
             {data.history.length === 0 ? (
-              <div style={{ color: "var(--fg-2)", padding: 16 }}>Nenhum jogo registrado ainda.</div>
+              <div style={{ color: "var(--fg-2)", padding: 16 }}>{m.account.passportEmpty}</div>
             ) : (
               <div style={{ display: "grid", gap: 8 }}>
                 {data.history.map((h) => (
@@ -192,7 +195,7 @@ export default function PassaportePage() {
                       </div>
                     </div>
                     <span style={{ fontSize: 12, color: "var(--fg-2)" }}>
-                      {new Date(h.at).toLocaleDateString("pt-BR")}
+                      {formatDateOnlyLocale(h.at, locale)}
                     </span>
                   </div>
                 ))}

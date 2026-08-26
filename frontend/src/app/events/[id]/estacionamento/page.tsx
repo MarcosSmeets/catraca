@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import React, { useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -14,6 +15,7 @@ interface Props {
 }
 
 export default function EstacionamentoPage({ params }: Props) {
+  const { m } = useTranslations();
   const { id } = React.use(params);
   const { data: spots = [], isLoading } = useAddons(id, "parking");
   const purchase = usePurchaseAddon();
@@ -23,9 +25,9 @@ export default function EstacionamentoPage({ params }: Props) {
     if (!selected) return;
     try {
       await purchase.mutateAsync({ addonId: selected, quantity: 1 });
-      toast.success("Vaga reservada.");
+      toast.success(m.ui.vagaReservada);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Não foi possível reservar.");
+      toast.error(err instanceof ApiError ? err.message : m.discovery.parkingFailed);
     }
   }
 
@@ -33,7 +35,7 @@ export default function EstacionamentoPage({ params }: Props) {
     <MainLayout>
       <div style={{ maxWidth: 840, margin: "0 auto", padding: "48px 24px 96px" }}>
         <Link href={`/events/${id}`} style={{ fontSize: 12, color: "var(--fg-2)" }}>
-          ← Voltar ao evento
+          {m.discovery.backToEvent}
         </Link>
         <h1
           style={{
@@ -49,11 +51,11 @@ export default function EstacionamentoPage({ params }: Props) {
           Estacionamento
         </h1>
         <p style={{ color: "var(--fg-2)", fontSize: 14, marginBottom: 28 }}>
-          Reserve sua vaga próxima ao setor do seu ingresso.
+          {m.discovery.parkingIntro}
         </p>
 
         {isLoading ? (
-          <div style={{ color: "var(--fg-2)" }}>Carregando…</div>
+          <div style={{ color: "var(--fg-2)" }}>{m.ui.carregando}</div>
         ) : spots.length === 0 ? (
           <div
             style={{
@@ -65,7 +67,7 @@ export default function EstacionamentoPage({ params }: Props) {
               color: "var(--fg-2)",
             }}
           >
-            Estacionamento não disponível para este evento.
+            {m.discovery.parkingEmpty}
           </div>
         ) : (
           <>
@@ -87,7 +89,7 @@ export default function EstacionamentoPage({ params }: Props) {
               onClick={handleBuy}
               disabled={!selected || purchase.isPending}
             >
-              {purchase.isPending ? "Reservando…" : "Reservar vaga"}
+              {purchase.isPending ? "Reservando…" : m.ui.reservarVaga}
               {!purchase.isPending && <Icon.arrow size={16} />}
             </button>
           </>

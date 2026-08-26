@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useQuery } from "@tanstack/react-query";
 import { Icon } from "@/components/ui/Icon";
 import { getSportMeta, type SportKey } from "@/lib/sports";
@@ -12,6 +13,7 @@ export function SportFavoriteGrid({
   selected: SportKey[];
   onToggle: (sport: SportKey) => void;
 }) {
+  const { m } = useTranslations();
   const { data: sports = [] } = useQuery({
     queryKey: ["catalog-sports", "public"],
     queryFn: listPublicSports,
@@ -20,7 +22,7 @@ export function SportFavoriteGrid({
 
   if (sports.length === 0) {
     return (
-      <p style={{ color: "var(--fg-2)", fontSize: 13, margin: 0 }}>Carregando esportes…</p>
+      <p style={{ color: "var(--fg-2)", fontSize: 13, margin: 0 }}>{m.common.loadingSports}</p>
     );
   }
 

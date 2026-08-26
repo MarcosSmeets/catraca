@@ -1,6 +1,8 @@
 "use client";
 
-import { formatCurrency } from "@/lib/mock-data";
+import { formatCurrencyLocale, formatNumberLocale } from "@/lib/i18n";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
+
 import type { StadiumMetric } from "@/lib/admin-api";
 
 interface StadiumOccupancyTableProps {
@@ -25,10 +27,11 @@ function OccupancyBar({ value }: { value: number }) {
 }
 
 export function StadiumOccupancyTable({ data }: StadiumOccupancyTableProps) {
+  const { locale, m } = useTranslations();
   if (data.length === 0) {
     return (
       <div className="flex items-center justify-center h-48 text-sm text-on-surface/40 font-body">
-        Nenhum estádio cadastrado.
+        {m.admin.nenhumEstadioCadastrado}
       </div>
     );
   }
@@ -38,12 +41,12 @@ export function StadiumOccupancyTable({ data }: StadiumOccupancyTableProps) {
       <table className="w-full text-sm font-body">
         <thead>
           <tr className="text-xs font-display font-semibold uppercase tracking-tight text-on-surface/40 border-b border-outline-variant">
-            <th className="text-left py-3 pr-4">Estádio</th>
-            <th className="text-right py-3 px-2">Capacidade</th>
-            <th className="text-right py-3 px-2">Eventos</th>
-            <th className="text-right py-3 px-2">Vendidos</th>
+            <th className="text-left py-3 pr-4">{m.admin.estadio}</th>
+            <th className="text-right py-3 px-2">{m.admin.capacidade}</th>
+            <th className="text-right py-3 px-2">{m.admin.eventos2}</th>
+            <th className="text-right py-3 px-2">{m.admin.vendidos}</th>
             <th className="text-right py-3 px-2">Receita</th>
-            <th className="text-left py-3 pl-4 min-w-[160px]">Ocupação</th>
+            <th className="text-left py-3 pl-4 min-w-[160px]">{m.admin.ocupacao}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-outline-variant">
@@ -56,7 +59,7 @@ export function StadiumOccupancyTable({ data }: StadiumOccupancyTableProps) {
                 </p>
               </td>
               <td className="py-3 px-2 text-right text-on-surface/80 tabular-nums">
-                {row.capacity.toLocaleString("pt-BR")}
+                {formatNumberLocale(row.capacity, locale)}
               </td>
               <td className="py-3 px-2 text-right text-on-surface/80 tabular-nums">
                 {row.eventCount}
@@ -65,7 +68,7 @@ export function StadiumOccupancyTable({ data }: StadiumOccupancyTableProps) {
                 {row.ticketsSold}
               </td>
               <td className="py-3 px-2 text-right text-on-surface font-display font-semibold tabular-nums">
-                {formatCurrency(row.revenueCents)}
+                {formatCurrencyLocale(row.revenueCents, locale)}
               </td>
               <td className="py-3 pl-4">
                 <OccupancyBar value={row.occupancy} />

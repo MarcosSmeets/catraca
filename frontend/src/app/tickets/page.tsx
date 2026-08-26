@@ -1,5 +1,7 @@
 "use client";
 
+import { formatCurrencyLocale, formatDateLocale } from "@/lib/i18n";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import Link from "next/link";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -9,7 +11,7 @@ import SportBadge from "@/components/features/SportBadge";
 import Icon from "@/components/ui/Icon";
 import Pagination from "@/components/ui/Pagination";
 import { TicketSkeleton } from "@/components/ui/Skeleton";
-import { formatCurrency, formatDate, type Ticket } from "@/lib/mock-data";
+import { type Ticket } from "@/lib/mock-data";
 import { useTickets, useTicketsPage } from "@/lib/tickets-api";
 import { SPORTS, getSportKey } from "@/lib/sports";
 
@@ -27,6 +29,7 @@ function effectiveStatus(ticket: Ticket): string {
 }
 
 function TicketsPaidToast() {
+  const { locale, m } = useTranslations();
   const searchParams = useSearchParams();
   const router = useRouter();
   const handled = useRef(false);
@@ -34,14 +37,15 @@ function TicketsPaidToast() {
   useEffect(() => {
     if (searchParams.get("paid") !== "1" || handled.current) return;
     handled.current = true;
-    toast.success("Compra confirmada.");
+    toast.success(m.tickets.purchaseConfirmed);
     router.replace("/tickets", { scroll: false });
-  }, [searchParams, router]);
+  }, [searchParams, router, m]);
 
   return null;
 }
 
 export default function TicketsPage() {
+  const { locale, m } = useTranslations();
   const { data: tickets = [], isLoading } = useTickets();
   const upcoming = tickets.filter((t) => effectiveStatus(t) === "VALID");
 
@@ -60,7 +64,7 @@ export default function TicketsPage() {
         <TicketsPaidToast />
       </Suspense>
       <div className="tickets-page">
-        <div className="t-eyebrow">Sua conta</div>
+        <div className="t-eyebrow">{m.tickets.yourAccount}</div>
         <h1
           style={{
             fontFamily: "var(--font-display)",
@@ -72,13 +76,13 @@ export default function TicketsPage() {
             lineHeight: 0.95,
           }}
         >
-          Meus ingressos
+          {m.tickets.myTickets}
         </h1>
 
         <div style={{ display: "grid", gap: 36 }}>
           <div>
             <div className="t-eyebrow" style={{ marginBottom: 16 }}>
-              Próximos eventos
+              {m.tickets.upcomingEvents}
             </div>
             {isLoading ? (
               <div style={{ display: "grid", gap: 14 }}>
@@ -97,7 +101,7 @@ export default function TicketsPage() {
                   color: "var(--fg-2)",
                 }}
               >
-                Nenhum ingresso válido no momento.
+                {m.tickets.noValidTickets}
               </div>
             ) : (
               <div style={{ display: "grid", gap: 14 }}>
@@ -111,7 +115,7 @@ export default function TicketsPage() {
           {pastTotal > 0 && (
             <div>
               <div className="t-eyebrow" style={{ marginBottom: 16 }}>
-                Histórico
+                {m.tickets.history}
               </div>
               {pastLoading ? (
                 <div style={{ display: "grid", gap: 14 }}>
@@ -157,7 +161,7 @@ export default function TicketsPage() {
                   display: "block",
                 }}
               />
-              Você ainda não tem ingressos.
+              {m.tickets.noTicketsYet}
             </div>
           )}
         </div>
@@ -167,6 +171,7 @@ export default function TicketsPage() {
 }
 
 function TicketRow({ ticket, featured }: { ticket: Ticket; featured?: boolean }) {
+  const { locale, m } = useTranslations();
   const ev = ticket.event;
   const seat = ticket.seat;
   const sportKey = getSportKey(ev?.sport) ?? "futebol";
@@ -223,12 +228,12 @@ function TicketRow({ ticket, featured }: { ticket: Ticket; featured?: boolean })
         >
           {isValid && (
             <span className="badge badge-success">
-              <Icon.check size={11} /> Válido
+              <Icon.check size={11} /> {m.tickets.statusValid}
             </span>
           )}
-          {effStatus === "USED" && <span className="badge">Utilizado</span>}
-          {effStatus === "EXPIRED" && <span className="badge">Expirado</span>}
-          {effStatus === "CANCELLED" && <span className="badge badge-danger">Cancelado</span>}
+          {effStatus === "USED" && <span className="badge">{m.ui.utilizado}</span>}
+          {effStatus === "EXPIRED" && <span className="badge">{m.ui.expirado}</span>}
+          {effStatus === "CANCELLED" && <span className="badge badge-danger">{m.ui.cancelado}</span>}
           {ev?.sport && <SportBadge sport={ev.sport} />}
         </div>
         <div className="ticket-row-title">
@@ -239,37 +244,37 @@ function TicketRow({ ticket, featured }: { ticket: Ticket; featured?: boolean })
               {ev.awayTeam}
             </>
           ) : (
-            <span style={{ color: "var(--fg-2)" }}>Evento</span>
+            <span style={{ color: "var(--fg-2)" }}>{m.discovery.kindEvent}</span>
           )}
         </div>
         {ev && (
           <div className="ticket-row-meta">
-            {formatDate(ev.startsAt)} · {ev.venueName}, {ev.venueCity}
+            {formatDateLocale(ev.startsAt, locale)} · {ev.venueName}, {ev.venueCity}
           </div>
         )}
         {seat && (
           <div className="ticket-row-seats">
             <div>
               <div className="t-eyebrow" style={{ fontSize: 10 }}>
-                Setor
+                {m.tickets.section}
               </div>
               <div style={{ marginTop: 2, fontWeight: 600 }}>{seat.section}</div>
             </div>
             <div>
               <div className="t-eyebrow" style={{ fontSize: 10 }}>
-                Fileira
+                {m.tickets.row}
               </div>
               <div style={{ marginTop: 2, fontWeight: 600 }}>{seat.row}</div>
             </div>
             <div>
               <div className="t-eyebrow" style={{ fontSize: 10 }}>
-                Assento
+                {m.tickets.seat}
               </div>
               <div style={{ marginTop: 2, fontWeight: 600 }}>{seat.number}</div>
             </div>
             <div>
               <div className="t-eyebrow" style={{ fontSize: 10 }}>
-                Valor
+                {m.tickets.value}
               </div>
               <div
                 style={{
@@ -278,7 +283,7 @@ function TicketRow({ ticket, featured }: { ticket: Ticket; featured?: boolean })
                   fontFamily: "var(--font-mono)",
                 }}
               >
-                {formatCurrency(seat.priceCents)}
+                {formatCurrencyLocale(seat.priceCents, locale)}
               </div>
             </div>
           </div>
@@ -309,7 +314,7 @@ function TicketRow({ ticket, featured }: { ticket: Ticket; featured?: boolean })
               textTransform: "uppercase",
             }}
           >
-            {isValid ? "Abra para acessar o QR" : "QR indisponível"}
+            {isValid ? m.ui.abraParaAcessarOQr : m.tickets.qrUnavailable}
           </div>
           <div
             style={{
@@ -319,7 +324,7 @@ function TicketRow({ ticket, featured }: { ticket: Ticket; featured?: boolean })
               fontWeight: 600,
             }}
           >
-            Ver detalhe
+            {m.ui.verDetalhe}
           </div>
         </div>
       </div>

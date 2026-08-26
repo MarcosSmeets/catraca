@@ -13,6 +13,8 @@ import { useAddFavoriteTeam } from "@/lib/favorite-teams-api";
 import { listPublicTeams, type CatalogTeam } from "@/lib/admin-api";
 import { useAuthStore } from "@/store/auth";
 import { getSportMeta } from "@/lib/sports";
+import { sportLabelLocale } from "@/lib/i18n";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 
 export default function ClubesPage() {
   return (
@@ -23,6 +25,7 @@ export default function ClubesPage() {
 }
 
 function ClubesInner() {
+  const { locale, m } = useTranslations();
   const router = useRouter();
   const searchParams = useSearchParams();
   const user = useAuthStore((s) => s.user);
@@ -85,7 +88,7 @@ function ClubesInner() {
       );
       const failed = results.filter((r) => r.status === "rejected").length;
       if (failed > 0 && failed === ids.length) {
-        setError("Não conseguimos salvar seus clubes. Tente de novo ou pule.");
+        setError(m.auth.clubsSaveFailed);
         return;
       }
       router.push("/");
@@ -117,15 +120,15 @@ function ClubesInner() {
               lineHeight: 0.95,
             }}
           >
-            Escolha seus clubes
+            {m.auth.clubsStepTitle}
           </h2>
           <p style={{ color: "var(--fg-1)", fontSize: 14, margin: "0 0 24px", lineHeight: 1.5 }}>
-            Os jogos dos clubes que você favoritar vão aparecer em destaque no seu feed.
+            {m.auth.clubsStepIntro}
           </p>
 
           <div style={{ display: "grid", gap: 24 }}>
             {isLoading && (
-              <p style={{ color: "var(--fg-2)", fontSize: 13, margin: 0 }}>Carregando clubes…</p>
+              <p style={{ color: "var(--fg-2)", fontSize: 13, margin: 0 }}>{m.auth.clubsLoading}</p>
             )}
 
             {!isLoading &&
@@ -136,7 +139,7 @@ function ClubesInner() {
                     <section key={slug}>
                       <SportHeader slug={slug} />
                       <p style={{ color: "var(--fg-2)", fontSize: 13, margin: 0 }}>
-                        Nenhum clube disponível por enquanto.
+                        {m.auth.clubsEmpty}
                       </p>
                     </section>
                   );
@@ -190,7 +193,7 @@ function ClubesInner() {
               onClick={handleFinish}
               disabled={saving}
             >
-              {saving ? "Salvando…" : "Concluir"}
+              {saving ? m.ui.salvando : "Concluir"}
               {!saving && <Icon.arrow size={16} />}
             </button>
 
@@ -210,6 +213,7 @@ function ClubesInner() {
 }
 
 function SportHeader({ slug }: { slug: string }) {
+  const { locale } = useTranslations();
   const meta = getSportMeta(slug);
   const SportIcon = meta ? Icon[meta.icon] ?? Icon.spark : Icon.spark;
   return (
@@ -224,7 +228,7 @@ function SportHeader({ slug }: { slug: string }) {
           color: meta?.color ?? "var(--fg-1)",
         }}
       >
-        {meta?.label ?? slug}
+        {sportLabelLocale(slug, locale)}
       </span>
     </div>
   );

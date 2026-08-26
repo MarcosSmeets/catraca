@@ -1,46 +1,51 @@
 "use client";
 
+import type { Messages } from "@/lib/i18n";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useState } from "react";
 import Link from "next/link";
 import MainLayout from "@/components/features/MainLayout";
 import { Icon } from "@/components/ui/Icon";
 
-const ARTICLES = [
+function articles(m: Messages): Array<{ slug: string; title: string; category: string }> {
+  return [
   {
     slug: "como-comprar",
-    title: "Como comprar um ingresso",
-    category: "Compra",
+    title: m.content.artBuyTitle,
+    category: m.content.catBuy,
   },
   {
     slug: "revenda-funciona",
-    title: "Como funciona a revenda",
-    category: "Revenda",
+    title: m.content.artResaleTitle,
+    category: m.content.catResale,
   },
   {
     slug: "reembolso",
-    title: "Como solicitar reembolso",
-    category: "Reembolso",
+    title: m.content.artRefundTitle,
+    category: m.content.catRefund,
   },
   {
     slug: "transferir-ingresso",
-    title: "Transferir ingresso para amigo",
-    category: "Ingresso",
+    title: m.content.artTransferTitle,
+    category: m.content.catTicket,
   },
   {
     slug: "meia-entrada",
-    title: "Meia-entrada e dependentes",
-    category: "Compra",
+    title: m.ui.meiaEntradaEDependentes,
+    category: m.content.catBuy,
   },
   {
     slug: "qr-nao-funciona",
-    title: "QR não está funcionando na portaria",
-    category: "Ingresso",
+    title: m.content.artQrTitle,
+    category: m.content.catTicket,
   },
 ];
+}
 
 export default function AjudaPage() {
+  const { m } = useTranslations();
   const [q, setQ] = useState("");
-  const filtered = ARTICLES.filter(
+  const filtered = articles(m).filter(
     (a) =>
       q === "" ||
       a.title.toLowerCase().includes(q.toLowerCase()) ||
@@ -61,10 +66,10 @@ export default function AjudaPage() {
             lineHeight: 0.95,
           }}
         >
-          Central de ajuda
+          {m.content.helpTitle}
         </h1>
         <p style={{ color: "var(--fg-2)", fontSize: 14, marginBottom: 28 }}>
-          Busque por tópicos ou entre em contato com nosso suporte.
+          {m.content.helpIntro}
         </p>
 
         <div style={{ position: "relative", marginBottom: 28 }}>
@@ -80,7 +85,7 @@ export default function AjudaPage() {
           />
           <input
             className="input"
-            placeholder="O que você está procurando?"
+            placeholder={m.content.helpSearchPlaceholder}
             value={q}
             onChange={(e) => setQ(e.target.value)}
             style={{ paddingLeft: 44, height: 48 }}
@@ -130,13 +135,13 @@ export default function AjudaPage() {
           }}
         >
           <div>
-            <div style={{ fontWeight: 600, fontSize: 14 }}>Não achou o que procurava?</div>
+            <div style={{ fontWeight: 600, fontSize: 14 }}>{m.content.helpNotFoundTitle}</div>
             <div style={{ fontSize: 12, color: "var(--fg-2)", marginTop: 3 }}>
-              Fale com a gente — resposta em até 24h úteis.
+              {m.content.helpNotFoundBody}
             </div>
           </div>
           <a href="mailto:ajuda@catraca.app" className="btn btn-primary">
-            Falar com suporte
+            {m.ui.falarComSuporte}
           </a>
         </div>
       </div>

@@ -1,14 +1,19 @@
 "use client";
 
+import type { Messages } from "@/lib/i18n";
+import { formatCurrencyLocale, formatDateOnlyLocale } from "@/lib/i18n";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { Icon } from "@/components/ui/Icon";
 import { usePayoutSummary, usePayouts } from "@/lib/admin-events-extras-api";
-import { formatCurrency } from "@/lib/mock-data";
 
-const STATUS_LABEL: Record<string, string> = {
-  scheduled: "Agendado",
-  paid: "Pago",
-  failed: "Falhou",
+
+function statusLabel(m: Messages): Record<string, string> {
+    return {
+  scheduled: m.admin.agendado,
+  paid: m.admin.pago,
+  failed: m.admin.falhou,
 };
+}
 
 const STATUS_COLOR: Record<string, string> = {
   scheduled: "var(--warn)",
@@ -17,6 +22,8 @@ const STATUS_COLOR: Record<string, string> = {
 };
 
 export default function FinanceiroAdminPage() {
+  const { locale, m } = useTranslations();
+  const STATUS_LABEL = statusLabel(m);
   const { data: summary } = usePayoutSummary();
   const { data: payouts = [], isLoading } = usePayouts();
 
@@ -32,10 +39,10 @@ export default function FinanceiroAdminPage() {
           margin: "0 0 8px",
         }}
       >
-        Financeiro
+        {m.admin.financeiro}
       </h1>
       <p style={{ color: "var(--fg-2)", fontSize: 14, marginBottom: 24 }}>
-        Repasse de vendas, histórico de pagamentos e notas fiscais.
+        {m.admin.repasseDeVendasHistoricoDe}
       </p>
 
       <div
@@ -47,18 +54,18 @@ export default function FinanceiroAdminPage() {
         }}
       >
         <SummaryCard
-          label="Disponível para saque"
-          value={formatCurrency(summary?.availableCents ?? 0)}
+          label={m.admin.disponivelParaSaque}
+          value={formatCurrencyLocale(summary?.availableCents ?? 0, locale)}
           accent="var(--brand-magenta)"
         />
         <SummaryCard
           label="A caminho"
-          value={formatCurrency(summary?.pendingCents ?? 0)}
+          value={formatCurrencyLocale(summary?.pendingCents ?? 0, locale)}
           accent="var(--warn)"
         />
         <SummaryCard
-          label="Faturamento histórico"
-          value={formatCurrency(summary?.lifetimeCents ?? 0)}
+          label={m.admin.faturamentoHistorico}
+          value={formatCurrencyLocale(summary?.lifetimeCents ?? 0, locale)}
           accent="var(--fg-0)"
         />
       </div>
@@ -73,11 +80,11 @@ export default function FinanceiroAdminPage() {
           margin: "0 0 14px",
         }}
       >
-        Histórico de repasses
+        {m.admin.historicoDeRepasses}
       </h2>
 
       {isLoading ? (
-        <div style={{ color: "var(--fg-2)" }}>Carregando…</div>
+        <div style={{ color: "var(--fg-2)" }}>{m.admin.carregando}</div>
       ) : payouts.length === 0 ? (
         <div
           style={{
@@ -89,7 +96,7 @@ export default function FinanceiroAdminPage() {
             color: "var(--fg-2)",
           }}
         >
-          Nenhum repasse registrado ainda.
+          {m.admin.nenhumRepasseRegistradoAinda}
         </div>
       ) : (
         <div
@@ -113,11 +120,11 @@ export default function FinanceiroAdminPage() {
               }}
             >
               <span style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--fg-2)" }}>
-                {new Date(p.scheduledFor).toLocaleDateString("pt-BR")}
+                {formatDateOnlyLocale(p.scheduledFor, locale)}
               </span>
               <div>
                 <div style={{ fontSize: 14, fontWeight: 600 }}>
-                  {formatCurrency(p.amountCents)}
+                  {formatCurrencyLocale(p.amountCents, locale)}
                 </div>
                 <div style={{ fontSize: 11, color: "var(--fg-2)", marginTop: 3 }}>
                   {p.method}
@@ -140,7 +147,7 @@ export default function FinanceiroAdminPage() {
                 {STATUS_LABEL[p.status]}
               </span>
               <span style={{ fontSize: 11, color: "var(--fg-2)" }}>
-                {p.paidAt ? new Date(p.paidAt).toLocaleDateString("pt-BR") : "—"}
+                {p.paidAt ? formatDateOnlyLocale(p.paidAt, locale) : "—"}
               </span>
               {p.invoiceUrl ? (
                 <a
@@ -148,7 +155,7 @@ export default function FinanceiroAdminPage() {
                   target="_blank"
                   rel="noopener"
                   className="btn btn-ghost"
-                  aria-label="Baixar nota fiscal"
+                  aria-label={m.admin.baixarNotaFiscal}
                   style={{ padding: 6 }}
                 >
                   <Icon.arrow size={12} />

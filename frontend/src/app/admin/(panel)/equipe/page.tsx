@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation } from "@tanstack/react-query";
@@ -9,6 +10,7 @@ import { Button, Input } from "@/components/ui";
 import { toast } from "sonner";
 
 export default function AdminEquipePage() {
+  const { m } = useTranslations();
   const adminUser = useAdminAuthStore((s) => s.adminUser);
   const role = adminUser?.role;
   const organizationId = adminUser?.organizationId ?? null;
@@ -22,20 +24,20 @@ export default function AdminEquipePage() {
         role: "staff",
       }),
     onSuccess: () => {
-      toast.success("Membro adicionado com papel de validação de ingresso.");
+      toast.success(m.admin.membroAdicionadoComPapelDe);
       setEmail("");
     },
-    onError: (e: Error) => toast.error(e.message || "Não foi possível adicionar."),
+    onError: (e: Error) => toast.error(e.message || m.admin.naoFoiPossivelAdicionar),
   });
 
   if (role === "platform_admin") {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="font-display font-black text-3xl text-on-surface tracking-tight">Equipe</h1>
+        <h1 className="font-display font-black text-3xl text-on-surface tracking-tight">{m.admin.equipe}</h1>
         <p className="text-sm font-body text-on-surface/50">
-          Administradores da plataforma gerenciam membros pela página{" "}
+          {m.admin.administradoresDaPlataformaGerenciamMembros}{" "}
           <Link href="/admin/organizacoes" className="text-accent hover:underline">
-            Organizações
+            {m.admin.organizacoes}
           </Link>
           .
         </p>
@@ -46,11 +48,11 @@ export default function AdminEquipePage() {
   if (role === "staff") {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="font-display font-black text-3xl text-on-surface tracking-tight">Equipe</h1>
+        <h1 className="font-display font-black text-3xl text-on-surface tracking-tight">{m.admin.equipe}</h1>
         <p className="text-sm font-body text-on-surface/50">
-          Sua conta não tem permissão para convidar membros. Use{" "}
+          {m.admin.suaContaNaoTemPermissao}{" "}
           <Link href="/admin/tickets/scan" className="text-accent hover:underline">
-            Validar ingresso
+            {m.admin.validarIngresso}
           </Link>
           .
         </p>
@@ -62,7 +64,7 @@ export default function AdminEquipePage() {
     return (
       <p className="text-sm font-body text-on-surface/50">
         <Link href="/admin" className="text-accent hover:underline">
-          Voltar ao dashboard
+          {m.admin.voltarAoDashboard}
         </Link>
       </p>
     );
@@ -71,9 +73,9 @@ export default function AdminEquipePage() {
   if (!organizationId) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="font-display font-black text-3xl text-on-surface tracking-tight">Equipe</h1>
+        <h1 className="font-display font-black text-3xl text-on-surface tracking-tight">{m.admin.equipe}</h1>
         <p className="text-sm font-body text-error">
-          Sua conta não está vinculada a uma organização. Entre em contato com o suporte.
+          {m.admin.suaContaNaoEstaVinculada}
         </p>
       </div>
     );
@@ -82,20 +84,19 @@ export default function AdminEquipePage() {
   return (
     <div className="flex flex-col gap-8 max-w-lg">
       <div>
-        <h1 className="font-display font-black text-3xl text-on-surface tracking-tight">Equipe</h1>
+        <h1 className="font-display font-black text-3xl text-on-surface tracking-tight">{m.admin.equipe}</h1>
         <p className="text-on-surface/50 font-body text-sm mt-1">
-          Adicione pessoas que só validam ingressos no painel. O e-mail precisa ser de uma conta já
-          cadastrada no site.
+          {m.admin.adicionePessoasQueSoValidam}
         </p>
       </div>
 
       <section className="bg-surface-low rounded-md p-6 border border-outline-variant flex flex-col gap-4">
         <Input
-          label="E-mail do membro"
+          label={m.admin.eMailDoMembro}
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder="operador@empresa.com"
+          placeholder={m.admin.operadorEmpresaCom}
           autoComplete="email"
         />
         <Button
@@ -103,7 +104,7 @@ export default function AdminEquipePage() {
           disabled={!email.trim() || mut.isPending}
           onClick={() => mut.mutate()}
         >
-          Adicionar como validador (staff)
+          {m.admin.adicionarComoValidadorStaff}
         </Button>
       </section>
     </div>

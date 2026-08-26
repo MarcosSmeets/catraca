@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useState } from "react";
 import {
   useAdminVenues,
@@ -10,9 +11,10 @@ import {
   type OrderStatusMetric,
   type TicketStatusCount,
 } from "@/lib/admin-api";
-import { formatCurrency } from "@/lib/mock-data";
+
 import { Icon } from "@/components/ui/Icon";
 import { SPORTS, getSportKey, type SportKey } from "@/lib/sports";
+import { formatCurrencyLocale, sportLabelLocale } from "@/lib/i18n";
 import { KpiCard } from "@/components/admin/KpiCard";
 import { QuickActionCard } from "@/components/admin/QuickActionCard";
 import { SectionTitle } from "@/components/admin/SectionTitle";
@@ -53,6 +55,7 @@ const PERIODS: ReadonlyArray<{ key: string; label: string }> = [
 ];
 
 export default function AdminDashboardPage() {
+  const { locale, m } = useTranslations();
   const adminUser = useAdminAuthStore((s) => s.adminUser);
   const isPlatformAdmin = adminUser?.role === "platform_admin";
   const [metricsOrgId, setMetricsOrgId] = useState<string>("");
@@ -71,19 +74,20 @@ export default function AdminDashboardPage() {
 
   const draftCount = drafts?.total ?? 0;
   const onSaleCount = onSale?.total ?? 0;
-  const m: DashboardMetrics | undefined = metricsReady ? metrics : undefined;
-  const fin = m?.financial;
+  // Renamed from `m`: the message catalog owns that name in this file.
+  const dash: DashboardMetrics | undefined = metricsReady ? metrics : undefined;
+  const fin = dash?.financial;
   const resaleRows =
-    m?.resale != null
+    dash?.resale != null
       ? [
-          { label: "Anúncios ativos", count: m.resale.activeListings },
-          { label: "Cancelados", count: m.resale.cancelledListings },
-          { label: "Vendidos (anúncio)", count: m.resale.soldListingsAll },
+          { label: m.admin.anunciosAtivos, count: dash.resale.activeListings },
+          { label: m.admin.cancelados, count: dash.resale.cancelledListings },
+          { label: m.admin.vendidosAnuncio, count: dash.resale.soldListingsAll },
         ]
       : [];
 
   const sportTotals = new Map<SportKey, number>();
-  for (const row of m?.ticketSports ?? []) {
+  for (const row of dash?.ticketSports ?? []) {
     const key = getSportKey(row.sport);
     if (key) sportTotals.set(key, (sportTotals.get(key) ?? 0) + row.ticketsCount);
   }
@@ -93,10 +97,10 @@ export default function AdminDashboardPage() {
     <div className="flex flex-col gap-10">
       <div className="admin-page-header">
         <div>
-          <p className="t-eyebrow">Visão geral</p>
-          <h1 className="admin-page-header__title">Dashboard</h1>
+          <p className="t-eyebrow">{m.admin.visaoGeral}</p>
+          <h1 className="admin-page-header__title">{m.admin.dashboard}</h1>
           <p style={{ color: "var(--fg-2)", fontSize: 14, margin: 0 }}>
-            Visão geral do painel administrativo.
+            {m.admin.visaoGeralDoPainelAdministrativo}
           </p>
         </div>
         <div style={{ marginLeft: "auto", display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
@@ -109,7 +113,7 @@ export default function AdminDashboardPage() {
               color: "var(--fg-2)",
             }}
           >
-            Últimos 30 dias
+            {m.admin.ultimos30Dias}
           </div>
           {isPlatformAdmin ? (
             <select
@@ -127,77 +131,77 @@ export default function AdminDashboardPage() {
             </select>
           ) : null}
           <button type="button" className="btn btn-secondary btn-sm">
-            <Icon.filter size={14} /> Filtros
+            <Icon.filter size={14} /> {m.admin.filtros}
           </button>
         </div>
       </div>
 
       <div className="admin-kpi-row">
-        <KpiCard label="Empresas" value={m?.platform?.organizationCount ?? "—"} accent="magenta" />
-        <KpiCard label="Usuários" value={m?.platform?.userCount ?? "—"} />
-        <KpiCard label="Estádios" value={venues?.total ?? 0} href="/admin/venues" cta="Ver estádios" />
-        <KpiCard label="Eventos totais" value={events?.total ?? 0} href="/admin/events" cta="Ver eventos" />
-        <KpiCard label="Em rascunho" value={draftCount} href="/admin/events" cta="Gerenciar" />
-        <KpiCard label="À venda" value={onSaleCount} accent="success" trend="↗" href="/admin/events" cta="Ver detalhes" />
+        <KpiCard label="Empresas" value={dash?.platform?.organizationCount ?? "—"} accent="magenta" />
+        <KpiCard label={m.admin.usuarios} value={dash?.platform?.userCount ?? "—"} />
+        <KpiCard label={m.admin.estadios} value={venues?.total ?? 0} href="/admin/venues" cta={m.admin.verEstadios} />
+        <KpiCard label={m.admin.eventosTotais} value={events?.total ?? 0} href="/admin/events" cta={m.admin.verEventos} />
+        <KpiCard label={m.admin.emRascunho} value={draftCount} href="/admin/events" cta={m.admin.gerenciar} />
+        <KpiCard label={m.admin.aVenda2} value={onSaleCount} accent="success" trend="↗" href="/admin/events" cta={m.admin.verDetalhes} />
       </div>
 
       <div className="admin-quick-actions">
         <QuickActionCard
-          title="Cadastrar estádio"
-          desc="Adicione uma nova arena com mapa de setores."
+          title={m.admin.cadastrarEstadio}
+          desc={m.admin.adicioneUmaNovaArenaCom}
           icon={Icon.pin}
           href="/admin/venues/new"
         />
         <QuickActionCard
-          title="Criar novo evento"
-          desc="Publique um jogo, configure ingressos e abra vendas."
+          title={m.admin.criarNovoEvento}
+          desc={m.admin.publiqueUmJogoConfigureIngressos}
           icon={Icon.calendar}
           href="/admin/events/new"
           featured
         />
       </div>
 
-      {m?.organizationsRevenue && m.organizationsRevenue.length > 0 ? (
+      {dash?.organizationsRevenue && dash.organizationsRevenue.length > 0 ? (
         <div className="flex flex-col gap-6">
-          <SectionTitle>Receita por empresa (30 dias)</SectionTitle>
+          <SectionTitle>{m.admin.receitaPorEmpresa30Dias}</SectionTitle>
           <ChartCard
             title="Comparativo entre tenants"
-            subtitle="Receita de pedidos pagos — últimos 30 dias"
+            subtitle={m.admin.receitaDePedidosPagosUltimos}
             isLoading={metricsLoading}
             isEmpty={false}
             minHeight={200}
           >
-            <OrgRevenueByTenantBar data={m.organizationsRevenue} />
+            <OrgRevenueByTenantBar data={dash.organizationsRevenue} />
           </ChartCard>
         </div>
       ) : null}
 
       <div className="flex flex-col gap-6">
-        <SectionTitle>Financeiro</SectionTitle>
+        <SectionTitle>{m.admin.financeiro}</SectionTitle>
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <StatCard
-            label="Receita total"
-            value={fin ? formatCurrency(fin.revenueAllCents) : undefined}
-            subtitle="Pedidos pagos (histórico)"
+            label={m.admin.receitaTotal}
+            value={fin ? formatCurrencyLocale(fin.revenueAllCents, locale) : undefined}
+            subtitle={m.admin.pedidosPagosHistorico}
           />
           <StatCard
-            label="Receita (30 dias)"
-            value={fin ? formatCurrency(fin.revenue30dCents) : undefined}
+            label={m.admin.receita30Dias}
+            value={fin ? formatCurrencyLocale(fin.revenue30dCents, locale) : undefined}
           />
           <StatCard
-            label="Ticket médio"
-            value={fin ? formatCurrency(fin.avgTicketAllCents) : undefined}
-            subtitle="Preço base médio por ingresso pago"
+            label={m.admin.ticketMedio}
+            value={fin ? formatCurrencyLocale(fin.avgTicketAllCents, locale) : undefined}
+            subtitle={m.admin.precoBaseMedioPorIngresso}
           />
           <StatCard
-            label="Taxa de serviço (30 dias)"
-            value={fin ? formatCurrency(fin.serviceFees30dCents) : undefined}
-            subtitle="8% sobre cada venda"
+            label={m.admin.taxaDeServico30Dias}
+            value={fin ? formatCurrencyLocale(fin.serviceFees30dCents, locale) : undefined}
+            subtitle={m.admin.k8SobreCadaVenda}
           />
         </div>
         <ChartCard
-          title="Receita diária"
-          subtitle="Pedidos pagos — últimos 30 dias (fuso America/Sao_Paulo)"
+          title={m.admin.receitaDiaria}
+          subtitle={m.admin.pedidosPagosUltimos30Dias}
           isLoading={metricsLoading}
           isEmpty={false}
           headerRight={
@@ -226,53 +230,53 @@ export default function AdminDashboardPage() {
             </div>
           }
         >
-          {m ? <RevenueLineChart data={m.dailyRevenue} /> : null}
+          {dash ? <RevenueLineChart data={dash.dailyRevenue} /> : null}
         </ChartCard>
       </div>
 
       <div className="flex flex-col gap-6">
-        <SectionTitle>Revenda</SectionTitle>
+        <SectionTitle>{m.admin.revenda}</SectionTitle>
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <StatCard
-            label="Receita revenda (30 dias)"
-            value={m?.resale ? formatCurrency(m.resale.resaleRevenue30dCents) : undefined}
-            subtitle="Pedidos resale pagos"
+            label={m.admin.receitaRevenda30Dias}
+            value={dash?.resale ? formatCurrencyLocale(dash.resale.resaleRevenue30dCents, locale) : undefined}
+            subtitle={m.admin.pedidosResalePagos}
           />
-          <StatCard label="Pedidos revenda pagos (30 dias)" value={m?.resale?.resalePaidOrders30d} />
+          <StatCard label={m.admin.pedidosRevendaPagos30Dias} value={dash?.resale?.resalePaidOrders30d} />
           <StatCard
-            label="Receita revenda (total)"
-            value={m?.resale ? formatCurrency(m.resale.resaleRevenueAllCents) : undefined}
+            label={m.admin.receitaRevendaTotal}
+            value={dash?.resale ? formatCurrencyLocale(dash.resale.resaleRevenueAllCents, locale) : undefined}
           />
-          <StatCard label="Pedidos revenda pagos (total)" value={m?.resale?.resalePaidOrdersAll} />
+          <StatCard label={m.admin.pedidosRevendaPagosTotal} value={dash?.resale?.resalePaidOrdersAll} />
         </div>
         <ChartCard
-          title="Listagens de revenda"
-          subtitle="Contagem por status do anúncio"
+          title={m.admin.listagensDeRevenda}
+          subtitle={m.admin.contagemPorStatusDoAnuncio}
           isLoading={metricsLoading}
-          isEmpty={!m}
+          isEmpty={!dash}
           minHeight={240}
         >
-          {m ? <ResaleListingsBar data={resaleRows} /> : null}
+          {dash ? <ResaleListingsBar data={resaleRows} /> : null}
         </ChartCard>
       </div>
 
       <div className="flex flex-col gap-6">
-        <SectionTitle>Ingressos</SectionTitle>
+        <SectionTitle>{m.admin.ingressos}</SectionTitle>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <ChartCard
-            title="Vendidos por setor"
-            subtitle="Top 10 — pedidos pagos"
+            title={m.admin.vendidosPorSetor}
+            subtitle={m.admin.top10PedidosPagos}
             isLoading={metricsLoading}
-            isEmpty={!m?.ticketSections.length}
+            isEmpty={!dash?.ticketSections.length}
           >
-            {m && m.ticketSections.length > 0 ? <TicketsBySectionBar data={m.ticketSections} /> : null}
+            {dash && dash.ticketSections.length > 0 ? <TicketsBySectionBar data={dash.ticketSections} /> : null}
           </ChartCard>
-          <ChartCard title="Status dos ingressos" isLoading={metricsLoading} isEmpty={!m}>
-            {m ? <TicketStatusDonut data={mergeTicketStatuses(m.ticketStatuses)} /> : null}
+          <ChartCard title={m.admin.statusDosIngressos} isLoading={metricsLoading} isEmpty={!dash}>
+            {dash ? <TicketStatusDonut data={mergeTicketStatuses(dash.ticketStatuses)} /> : null}
           </ChartCard>
         </div>
         <div className="card" style={{ padding: 24 }}>
-          <p className="t-eyebrow">Distribuição</p>
+          <p className="t-eyebrow">{m.admin.distribuicao}</p>
           <div
             style={{
               fontFamily: "var(--font-display)",
@@ -282,9 +286,9 @@ export default function AdminDashboardPage() {
               marginTop: 4,
             }}
           >
-            Por esporte
+            {m.admin.porEsporte}
           </div>
-          <div style={{ color: "var(--fg-2)", fontSize: 12, marginTop: 4 }}>Pedidos pagos</div>
+          <div style={{ color: "var(--fg-2)", fontSize: 12, marginTop: 4 }}>{m.admin.pedidosPagos}</div>
           <div className="admin-sport-bars" style={{ marginTop: 24 }}>
             {(["futebol", "basquete", "volei", "futsal"] as SportKey[]).map((k) => {
               const sp = SPORTS[k];
@@ -301,7 +305,7 @@ export default function AdminDashboardPage() {
                         background: sp.color,
                       }}
                     />
-                    {sp.label}
+                    {sportLabelLocale(k, locale)}
                   </div>
                   <div className="admin-sport-bars__bar">
                     <div
@@ -331,40 +335,40 @@ export default function AdminDashboardPage() {
       </div>
 
       <div className="flex flex-col gap-6">
-        <SectionTitle>Top eventos</SectionTitle>
+        <SectionTitle>{m.admin.topEventos}</SectionTitle>
         <ChartCard
-          title="Por ingressos vendidos (pagos)"
+          title={m.admin.porIngressosVendidosPagos}
           subtitle="Top 5"
           isLoading={metricsLoading}
           isEmpty={false}
         >
-          {m ? <TopEventsTable data={m.topEvents} /> : null}
+          {dash ? <TopEventsTable data={dash.topEvents} /> : null}
         </ChartCard>
       </div>
 
       <div className="flex flex-col gap-6">
-        <SectionTitle>Estádios</SectionTitle>
+        <SectionTitle>{m.admin.estadios}</SectionTitle>
         <ChartCard
-          title="Ocupação e receita"
-          subtitle="Capacidade, eventos ativos e ingressos pagos"
+          title={m.admin.ocupacaoEReceita}
+          subtitle={m.admin.capacidadeEventosAtivosEIngressos}
           isLoading={metricsLoading}
-          isEmpty={!m?.stadiums.length}
+          isEmpty={!dash?.stadiums.length}
           minHeight={200}
         >
-          {m && m.stadiums.length > 0 ? <StadiumOccupancyTable data={m.stadiums} /> : null}
+          {dash && dash.stadiums.length > 0 ? <StadiumOccupancyTable data={dash.stadiums} /> : null}
         </ChartCard>
       </div>
 
       <div className="flex flex-col gap-6">
-        <SectionTitle>Pedidos</SectionTitle>
+        <SectionTitle>{m.admin.pedidos}</SectionTitle>
         <ChartCard
-          title="Pedidos por status"
-          subtitle="Volume e valor (toggle 30 dias / total)"
+          title={m.admin.pedidosPorStatus}
+          subtitle={m.admin.volumeEValorToggle30}
           isLoading={metricsLoading}
-          isEmpty={!m}
+          isEmpty={!dash}
           minHeight={320}
         >
-          {m ? <OrderStatusDonut data={mergeOrderStatuses(m.orderStatuses)} /> : null}
+          {dash ? <OrderStatusDonut data={mergeOrderStatuses(dash.orderStatuses)} /> : null}
         </ChartCard>
       </div>
     </div>

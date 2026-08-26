@@ -10,15 +10,16 @@ import Icon from "@/components/ui/Icon";
 import MiniCalendar from "@/components/ui/MiniCalendar";
 import Modal from "@/components/ui/Modal";
 import { EventCardSkeleton } from "@/components/ui/Skeleton";
-import { SportType, formatCurrency } from "@/lib/mock-data";
-import { useEvents } from "@/lib/events-api";
+import { SportType } from "@/lib/mock-data";
+import { formatCurrencyLocale } from "@/lib/i18n";
+import { useEvents, usePublicSports } from "@/lib/events-api";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { DEFAULT_PUBLIC_ORG_SLUG } from "@/lib/default-org-slug";
-import { PUBLIC_LEAGUE_FILTERS, PUBLIC_SPORT_FILTERS } from "@/lib/public-discovery-filters";
+import { PUBLIC_CITY_FILTERS as CITIES, PUBLIC_LEAGUE_FILTERS, buildSportFilters } from "@/lib/public-discovery-filters";
 import { SPORTS, getSportKey } from "@/lib/sports";
 
 type SortOption = "date" | "price-asc" | "price-desc";
 
-const CITIES = ["", "São Paulo", "Rio de Janeiro", "Belo Horizonte", "Curitiba", "Fortaleza"];
 const PRICE_STEPS = [0, 2000, 5000, 10000, 20000, 50000];
 const PAGE_SIZE = 6;
 
@@ -37,7 +38,12 @@ function endOfMonthStr(): string {
 }
 
 function SearchPageContent() {
+  const { locale, m } = useTranslations();
   const searchParams = useSearchParams();
+  // Sports come from the live catalog so a newly published sport is filterable
+  // right away; the static list covers first paint and the offline case.
+  const { data: catalogSports } = usePublicSports();
+  const sportFilters = buildSportFilters(m, locale, catalogSports);
   const orgSlug = searchParams.get("org")?.trim() || DEFAULT_PUBLIC_ORG_SLUG;
 
   const [query, setQuery] = useState(searchParams.get("q") ?? "");
@@ -121,7 +127,7 @@ function SearchPageContent() {
             lineHeight: 0.95,
           }}
         >
-          Explorar eventos
+          {m.discovery.exploreTitle}
         </h1>
         <p
           style={{
@@ -131,7 +137,7 @@ function SearchPageContent() {
             margin: 0,
           }}
         >
-          Todos os ingressos do Catraca em um lugar. Filtre por esporte, cidade, liga ou data.
+          {m.discovery.exploreIntro}
         </p>
 
         {/* ── Mobile filter bar (chips + Mais filtros) ──────────── */}
@@ -149,7 +155,7 @@ function SearchPageContent() {
             />
             <input
               className="input"
-              placeholder="Time, cidade, torneio…"
+              placeholder={m.ui.timeCidadeTorneio}
               value={query}
               onChange={(e) => onChange(setQuery)(e.target.value)}
               style={{ paddingLeft: 40 }}
@@ -157,7 +163,7 @@ function SearchPageContent() {
           </div>
 
           <div className="chip-strip">
-            {PUBLIC_SPORT_FILTERS.map((opt) => {
+            {sportFilters.map((opt) => {
               const active = selectedSport === opt.value;
               const key = opt.value ? getSportKey(opt.value) : null;
               const meta = key ? SPORTS[key] : null;
@@ -201,7 +207,7 @@ function SearchPageContent() {
             style={{ display: "inline-flex", alignItems: "center", gap: 8, justifySelf: "start" }}
           >
             <Icon.filter size={14} />
-            Mais filtros
+            {m.ui.maisFiltros}
             {moreFiltersActiveCount > 0 ? (
               <span
                 style={{
@@ -236,7 +242,7 @@ function SearchPageContent() {
           <aside className="hidden md:block">
             <div style={{ display: "grid", gap: 22 }}>
               <div>
-                <label className="field-label">Busca</label>
+                <label className="field-label">{m.ui.busca}</label>
                 <div style={{ position: "relative" }}>
                   <Icon.search
                     size={16}
@@ -250,7 +256,7 @@ function SearchPageContent() {
                   />
                   <input
                     className="input"
-                    placeholder="Time, cidade, torneio…"
+                    placeholder={m.ui.timeCidadeTorneio}
                     value={query}
                     onChange={(e) => onChange(setQuery)(e.target.value)}
                     style={{ paddingLeft: 40 }}
@@ -259,9 +265,9 @@ function SearchPageContent() {
               </div>
 
               <div>
-                <label className="field-label">Esporte</label>
+                <label className="field-label">{m.sports.sport}</label>
                 <div style={{ display: "grid", gap: 6 }}>
-                  {PUBLIC_SPORT_FILTERS.map((opt) => {
+                  {sportFilters.map((opt) => {
                     const active = selectedSport === opt.value;
                     const key = opt.value ? getSportKey(opt.value) : null;
                     const meta = key ? SPORTS[key] : null;
@@ -302,7 +308,7 @@ function SearchPageContent() {
               </div>
 
               <div>
-                <label className="field-label">Liga / Campeonato</label>
+                <label className="field-label">{m.ui.ligaCampeonato}</label>
                 <select
                   className="select"
                   value={selectedLeague}
@@ -310,14 +316,14 @@ function SearchPageContent() {
                 >
                   {PUBLIC_LEAGUE_FILTERS.map((l) => (
                     <option key={l || "all"} value={l}>
-                      {l || "Todas as ligas"}
+                      {l || m.sports.allLeagues}
                     </option>
                   ))}
                 </select>
               </div>
 
               <div>
-                <label className="field-label">Cidade</label>
+                <label className="field-label">{m.ui.cidade}</label>
                 <select
                   className="select"
                   value={selectedCity}
@@ -325,14 +331,14 @@ function SearchPageContent() {
                 >
                   {CITIES.map((c) => (
                     <option key={c || "all"} value={c}>
-                      {c || "Todas as cidades"}
+                      {c || m.discovery.anyCity}
                     </option>
                   ))}
                 </select>
               </div>
 
               <div>
-                <label className="field-label">Período</label>
+                <label className="field-label">{m.discovery.period}</label>
                 <MiniCalendar
                   dateFrom={dateFrom}
                   dateTo={dateTo}
@@ -342,7 +348,7 @@ function SearchPageContent() {
               </div>
 
               <div>
-                <label className="field-label">Faixa de preço</label>
+                <label className="field-label">{m.discovery.priceRange}</label>
                 <div style={{ display: "grid", gap: 10 }}>
                   <div>
                     <div
@@ -354,7 +360,7 @@ function SearchPageContent() {
                         marginBottom: 4,
                       }}
                     >
-                      Mínimo: {formatCurrency(minPrice)}
+                      {m.discovery.minimumLabel} {formatCurrencyLocale(minPrice, locale)}
                     </div>
                     <input
                       type="range"
@@ -380,7 +386,7 @@ function SearchPageContent() {
                         marginBottom: 4,
                       }}
                     >
-                      Máximo: {formatCurrency(maxPrice)}
+                      {m.discovery.maximumLabel} {formatCurrencyLocale(maxPrice, locale)}
                     </div>
                     <input
                       type="range"
@@ -400,7 +406,7 @@ function SearchPageContent() {
               </div>
 
               <button className="btn btn-secondary btn-sm" onClick={clearAll}>
-                Limpar filtros
+                {m.ui.limparFiltros}
               </button>
             </div>
           </aside>
@@ -431,16 +437,16 @@ function SearchPageContent() {
                   gap: 10,
                 }}
               >
-                <span className="t-eyebrow">Ordenar por</span>
+                <span className="t-eyebrow">{m.discovery.sortBy}</span>
                 <select
                   className="select"
                   style={{ width: "auto", height: 36, fontSize: 13 }}
                   value={sort}
                   onChange={(e) => onChange(setSort)(e.target.value as SortOption)}
                 >
-                  <option value="date">Data</option>
-                  <option value="price-asc">Preço (menor)</option>
-                  <option value="price-desc">Preço (maior)</option>
+                  <option value="date">{m.discovery.sortDateShort}</option>
+                  <option value="price-asc">{m.discovery.sortPriceLow}</option>
+                  <option value="price-desc">{m.discovery.sortPriceHigh}</option>
                 </select>
               </div>
             </div>
@@ -468,14 +474,14 @@ function SearchPageContent() {
                   border: "1px dashed var(--line)",
                 }}
               >
-                Nenhum evento encontrado com esses filtros.
+                {m.discovery.noEventsForFilters}
                 <div style={{ marginTop: 16 }}>
                   <Link
                     href={`/search?org=${DEFAULT_PUBLIC_ORG_SLUG}`}
                     className="btn btn-secondary btn-sm"
                     style={{ textDecoration: "none" }}
                   >
-                    Limpar filtros
+                    {m.ui.limparFiltros}
                   </Link>
                 </div>
               </div>
@@ -510,12 +516,12 @@ function SearchPageContent() {
       <Modal
         open={moreFiltersOpen}
         onClose={() => setMoreFiltersOpen(false)}
-        title="Mais filtros"
+        title={m.ui.maisFiltros}
         size="md"
       >
         <div style={{ display: "grid", gap: 22 }}>
           <div>
-            <label className="field-label">Liga / Campeonato</label>
+            <label className="field-label">{m.ui.ligaCampeonato}</label>
             <select
               className="select"
               value={selectedLeague}
@@ -523,14 +529,14 @@ function SearchPageContent() {
             >
               {PUBLIC_LEAGUE_FILTERS.map((l) => (
                 <option key={l || "all"} value={l}>
-                  {l || "Todas as ligas"}
+                  {l || m.sports.allLeagues}
                 </option>
               ))}
             </select>
           </div>
 
           <div>
-            <label className="field-label">Cidade</label>
+            <label className="field-label">{m.ui.cidade}</label>
             <select
               className="select"
               value={selectedCity}
@@ -538,14 +544,14 @@ function SearchPageContent() {
             >
               {CITIES.map((c) => (
                 <option key={c || "all"} value={c}>
-                  {c || "Todas as cidades"}
+                  {c || m.discovery.anyCity}
                 </option>
               ))}
             </select>
           </div>
 
           <div>
-            <label className="field-label">Período</label>
+            <label className="field-label">{m.discovery.period}</label>
             <MiniCalendar
               dateFrom={dateFrom}
               dateTo={dateTo}
@@ -555,7 +561,7 @@ function SearchPageContent() {
           </div>
 
           <div>
-            <label className="field-label">Faixa de preço</label>
+            <label className="field-label">{m.discovery.priceRange}</label>
             <div style={{ display: "grid", gap: 10 }}>
               <div>
                 <div
@@ -567,7 +573,7 @@ function SearchPageContent() {
                     marginBottom: 4,
                   }}
                 >
-                  Mínimo: {formatCurrency(minPrice)}
+                  {m.discovery.minimumLabel} {formatCurrencyLocale(minPrice, locale)}
                 </div>
                 <input
                   type="range"
@@ -593,7 +599,7 @@ function SearchPageContent() {
                     marginBottom: 4,
                   }}
                 >
-                  Máximo: {formatCurrency(maxPrice)}
+                  {m.discovery.maximumLabel} {formatCurrencyLocale(maxPrice, locale)}
                 </div>
                 <input
                   type="range"
@@ -619,7 +625,7 @@ function SearchPageContent() {
               onClick={clearAll}
               style={{ flex: 1 }}
             >
-              Limpar
+              {m.ui.limpar}
             </button>
             <button
               type="button"
@@ -627,7 +633,7 @@ function SearchPageContent() {
               onClick={() => setMoreFiltersOpen(false)}
               style={{ flex: 1 }}
             >
-              Aplicar
+              {m.ui.aplicar}
             </button>
           </div>
         </div>

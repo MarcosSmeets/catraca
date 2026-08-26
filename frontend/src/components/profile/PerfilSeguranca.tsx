@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Icon } from "@/components/ui/Icon";
@@ -23,6 +24,7 @@ function formatRelative(iso: string): string {
 }
 
 export function PerfilSeguranca() {
+  const { m } = useTranslations();
   const changePassword = useChangePassword();
   const { data: sessions = [], isLoading: sessionsLoading } = useSessions();
   const revokeOne = useRevokeSession();
@@ -33,19 +35,19 @@ export function PerfilSeguranca() {
   async function submitPassword(e: React.FormEvent) {
     e.preventDefault();
     if (pw.next.length < 8) {
-      toast.error("A nova senha deve ter pelo menos 8 caracteres.");
+      toast.error(m.account.passwordMin8);
       return;
     }
     if (pw.next !== pw.confirm) {
-      toast.error("As senhas não coincidem.");
+      toast.error(m.account.passwordsDoNotMatch);
       return;
     }
     try {
       await changePassword.mutateAsync({ currentPassword: pw.current, newPassword: pw.next });
-      toast.success("Senha atualizada.");
+      toast.success(m.account.passwordUpdated);
       setPw({ current: "", next: "", confirm: "" });
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Erro ao trocar a senha.");
+      toast.error(err instanceof ApiError ? err.message : m.account.passwordChangeFailed);
     }
   }
 
@@ -53,10 +55,10 @@ export function PerfilSeguranca() {
     <div style={{ display: "grid", gap: 32 }}>
       {/* Password */}
       <section>
-        <h3 style={sectionTitle}>Trocar senha</h3>
+        <h3 style={sectionTitle}>{m.account.changePassword}</h3>
         <form onSubmit={submitPassword} style={{ display: "grid", gap: 12, maxWidth: 480 }}>
           <div>
-            <label className="field-label">Senha atual</label>
+            <label className="field-label">{m.account.currentPassword}</label>
             <input
               type="password"
               className="input"
@@ -67,7 +69,7 @@ export function PerfilSeguranca() {
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
             <div>
-              <label className="field-label">Nova senha</label>
+              <label className="field-label">{m.account.newPassword}</label>
               <input
                 type="password"
                 className="input"
@@ -77,7 +79,7 @@ export function PerfilSeguranca() {
               />
             </div>
             <div>
-              <label className="field-label">Confirmar</label>
+              <label className="field-label">{m.account.confirm}</label>
               <input
                 type="password"
                 className="input"
@@ -88,7 +90,7 @@ export function PerfilSeguranca() {
             </div>
           </div>
           <button type="submit" className="btn btn-primary" disabled={changePassword.isPending}>
-            {changePassword.isPending ? "Salvando…" : "Atualizar senha"}
+            {changePassword.isPending ? m.ui.salvando : m.account.updatePassword}
           </button>
         </form>
       </section>
@@ -96,7 +98,7 @@ export function PerfilSeguranca() {
       {/* Sessions */}
       <section>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-          <h3 style={{ ...sectionTitle, marginBottom: 0 }}>Sessões ativas</h3>
+          <h3 style={{ ...sectionTitle, marginBottom: 0 }}>{m.account.activeSessions}</h3>
           <button
             type="button"
             className="btn btn-ghost"
@@ -105,7 +107,7 @@ export function PerfilSeguranca() {
                 await revokeAll.mutateAsync();
                 toast.success("Desconectado de todos os dispositivos.");
               } catch {
-                toast.error("Falha ao encerrar sessões.");
+                toast.error(m.account.sessionsEndFailed);
               }
             }}
             disabled={revokeAll.isPending || sessions.length <= 1}
@@ -115,9 +117,9 @@ export function PerfilSeguranca() {
           </button>
         </div>
         {sessionsLoading ? (
-          <div style={{ color: "var(--fg-2)", fontSize: 13 }}>Carregando…</div>
+          <div style={{ color: "var(--fg-2)", fontSize: 13 }}>{m.ui.carregando}</div>
         ) : sessions.length === 0 ? (
-          <div style={{ color: "var(--fg-2)", fontSize: 13 }}>Nenhuma sessão ativa encontrada.</div>
+          <div style={{ color: "var(--fg-2)", fontSize: 13 }}>{m.account.noActiveSessions}</div>
         ) : (
           <div style={{ display: "grid", gap: 8 }}>
             {sessions.map((s) => (
@@ -164,12 +166,12 @@ export function PerfilSeguranca() {
                     onClick={async () => {
                       try {
                         await revokeOne.mutateAsync(s.id);
-                        toast.success("Sessão encerrada.");
+                        toast.success(m.account.sessionEnded);
                       } catch {
-                        toast.error("Falha.");
+                        toast.error(m.account.failedShort);
                       }
                     }}
-                    aria-label="Encerrar sessão"
+                    aria-label={m.account.endSession}
                   >
                     <Icon.close size={16} />
                   </button>

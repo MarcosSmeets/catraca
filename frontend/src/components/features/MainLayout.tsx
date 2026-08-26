@@ -1,11 +1,16 @@
+"use client";
+
 import Link from "next/link";
 import Navbar from "@/components/features/Navbar";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
+import { t } from "@/lib/i18n";
 
 interface MainLayoutProps {
   children: React.ReactNode;
 }
 
 export default function MainLayout({ children }: MainLayoutProps) {
+  const { m } = useTranslations();
   return (
     <>
       <Navbar />
@@ -31,11 +36,11 @@ export default function MainLayout({ children }: MainLayoutProps) {
               margin: 0,
             }}
           >
-            © {new Date().getFullYear()} Catraca · Todos os direitos reservados
+            {t(m.common.copyright, { year: new Date().getFullYear() })}
           </p>
           <nav
             className="flex items-center gap-6"
-            aria-label="Links legais"
+            aria-label={m.common.legalLinks}
             style={{
               fontFamily: "var(--font-mono)",
               fontSize: 11,
@@ -44,13 +49,13 @@ export default function MainLayout({ children }: MainLayoutProps) {
             }}
           >
             <Link href="/termos" style={{ color: "var(--fg-2)" }}>
-              Termos
+              {m.common.terms}
             </Link>
             <Link href="/privacidade" style={{ color: "var(--fg-2)" }}>
-              Privacidade
+              {m.common.privacy}
             </Link>
             <a href="mailto:suporte@catraca.com.br" style={{ color: "var(--fg-2)" }}>
-              Suporte
+              {m.common.support}
             </a>
           </nav>
         </div>

@@ -111,6 +111,10 @@ export interface User {
 
 // ─── Utility Functions ────────────────────────────────────────────────────────
 
+/**
+ * Deprecated: use `formatCurrencyLocale` from @/lib/i18n so amounts follow the
+ * reader's locale. Kept for the remaining callers that have no locale in scope.
+ */
 export function formatCurrency(cents: number): string {
   return new Intl.NumberFormat("pt-BR", {
     style: "currency",
@@ -138,21 +142,3 @@ export function formatShortDate(iso: string): string {
   }).format(new Date(iso));
 }
 
-export function sportLabel(sport: SportType): string {
-  const labels: Record<string, string> = {
-    FOOTBALL: "Futebol",
-    BASKETBALL: "Basquete",
-    VOLLEYBALL: "Vôlei",
-    FUTSAL: "Futsal",
-    ATHLETICS: "Atletismo",
-    futebol: "Futebol",
-    basquete: "Basquete",
-    volei: "Vôlei",
-    futsal: "Futsal",
-    tenis: "Tênis",
-    natacao: "Natação",
-    atletismo: "Atletismo",
-  };
-  if (labels[sport]) return labels[sport];
-  return sport.charAt(0).toUpperCase() + sport.slice(1);
-}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { Fragment, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -13,16 +14,17 @@ import { Icon } from "@/components/ui/Icon";
 import { toast } from "sonner";
 
 function OrgInviteRow({ orgId }: { orgId: string }) {
+  const { m } = useTranslations();
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<"organizer" | "staff">("organizer");
 
   const mut = useMutation({
     mutationFn: () => adminAddOrgMember(orgId, { email: email.trim().toLowerCase(), role }),
     onSuccess: () => {
-      toast.success("Membro vinculado à organização.");
+      toast.success(m.admin.membroVinculadoAOrganizacao);
       setEmail("");
     },
-    onError: (e: Error) => toast.error(e.message || "Não foi possível adicionar."),
+    onError: (e: Error) => toast.error(e.message || m.admin.naoFoiPossivelAdicionar),
   });
 
   return (
@@ -38,13 +40,13 @@ function OrgInviteRow({ orgId }: { orgId: string }) {
       }}
     >
       <div>
-        <label className="field-label">E-mail (usuário já cadastrado)</label>
+        <label className="field-label">{m.admin.eMailUsuarioJaCadastrado}</label>
         <input
           className="input"
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder="nome@empresa.com"
+          placeholder={m.admin.nomeEmpresaCom}
         />
       </div>
       <div>
@@ -55,7 +57,7 @@ function OrgInviteRow({ orgId }: { orgId: string }) {
           onChange={(e) => setRole(e.target.value as "organizer" | "staff")}
         >
           <option value="organizer">Administrador</option>
-          <option value="staff">Validação de ingresso</option>
+          <option value="staff">{m.admin.validacaoDeIngresso}</option>
         </select>
       </div>
       <button
@@ -64,7 +66,7 @@ function OrgInviteRow({ orgId }: { orgId: string }) {
         disabled={!email.trim() || mut.isPending}
         onClick={() => mut.mutate()}
       >
-        Adicionar membro
+        {m.admin.adicionarMembro}
       </button>
     </div>
   );
@@ -80,6 +82,7 @@ function orgInitials(name: string) {
 }
 
 export default function AdminOrganizationsPage() {
+  const { m } = useTranslations();
   const adminUser = useAdminAuthStore((s) => s.adminUser);
   const isPlatformAdmin = adminUser?.role === "platform_admin";
   const qc = useQueryClient();
@@ -92,20 +95,20 @@ export default function AdminOrganizationsPage() {
   const createMut = useMutation({
     mutationFn: () => adminCreateOrganization({ name: name.trim(), slug: slug.trim() }),
     onSuccess: () => {
-      toast.success("Organização criada.");
+      toast.success(m.admin.organizacaoCriada);
       setName("");
       setSlug("");
       void qc.invalidateQueries({ queryKey: ["admin-organizations"] });
     },
-    onError: (e: Error) => toast.error(e.message || "Não foi possível criar."),
+    onError: (e: Error) => toast.error(e.message || m.admin.naoFoiPossivelCriar),
   });
 
   if (!isPlatformAdmin) {
     return (
       <p style={{ fontSize: 14, color: "var(--fg-2)" }}>
-        Esta página é restrita a administradores da plataforma.{" "}
+        {m.admin.estaPaginaERestritaA}{" "}
         <Link href="/admin" style={{ color: "var(--brand-magenta)" }}>
-          Voltar ao dashboard
+          {m.admin.voltarAoDashboard}
         </Link>
         .
       </p>
@@ -119,16 +122,16 @@ export default function AdminOrganizationsPage() {
       <div className="admin-page-header">
         <div>
           <p className="t-eyebrow">Multi-tenant</p>
-          <h1 className="admin-page-header__title">Organizações</h1>
+          <h1 className="admin-page-header__title">{m.admin.organizacoes}</h1>
           <p style={{ color: "var(--fg-2)", fontSize: 14, margin: 0 }}>
-            Empresas cadastradas, suas vitrines e equipes operacionais.
+            {m.admin.empresasCadastradasSuasVitrinesE}
           </p>
         </div>
       </div>
 
       <section className="card" style={{ padding: 22, marginBottom: 20 }}>
         <div className="t-eyebrow" style={{ marginBottom: 14 }}>
-          Nova organização
+          {m.admin.novaOrganizacao}
         </div>
         <div
           style={{
@@ -139,12 +142,12 @@ export default function AdminOrganizationsPage() {
           }}
         >
           <div>
-            <label className="field-label">Nome</label>
+            <label className="field-label">{m.admin.nome}</label>
             <input
               className="input"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Ex: Flamengo Esporte Clube"
+              placeholder={m.admin.exFlamengoEsporteClube}
             />
           </div>
           <div>
@@ -178,13 +181,13 @@ export default function AdminOrganizationsPage() {
             disabled={!name.trim() || !slug.trim() || createMut.isPending}
             onClick={() => createMut.mutate()}
           >
-            {createMut.isPending ? "Criando…" : "Criar organização"}
+            {createMut.isPending ? m.admin.criando : m.admin.criarOrganizacao}
           </button>
         </div>
       </section>
 
-      {isLoading && <p style={{ color: "var(--fg-3)", fontSize: 13 }}>Carregando…</p>}
-      {isError && <p style={{ color: "var(--danger)", fontSize: 13 }}>Falha ao carregar lista.</p>}
+      {isLoading && <p style={{ color: "var(--fg-3)", fontSize: 13 }}>{m.admin.carregando}</p>}
+      {isError && <p style={{ color: "var(--danger)", fontSize: 13 }}>{m.admin.falhaAoCarregarLista}</p>}
 
       <div className="card" style={{ overflow: "hidden" }}>
         <div
@@ -202,10 +205,10 @@ export default function AdminOrganizationsPage() {
             background: "var(--bg-1)",
           }}
         >
-          <div>Nome</div>
+          <div>{m.admin.nome}</div>
           <div>Slug</div>
-          <div>Catálogo</div>
-          <div>Ações</div>
+          <div>{m.admin.catalogo}</div>
+          <div>{m.admin.acoes}</div>
         </div>
 
         {items.map((o, i) => {
@@ -258,7 +261,7 @@ export default function AdminOrganizationsPage() {
                     rel="noreferrer"
                     style={{ color: "var(--brand-magenta)", fontSize: 13, fontWeight: 600, textDecoration: "none" }}
                   >
-                    Abrir vitrine →
+                    {m.admin.abrirVitrine}
                   </Link>
                 </div>
                 <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", flexWrap: "wrap" }}>
@@ -269,7 +272,7 @@ export default function AdminOrganizationsPage() {
                     onClick={() => setOpenMembersFor(openMembersFor === o.id ? null : o.id)}
                     aria-expanded={openMembersFor === o.id}
                   >
-                    <Icon.user size={14} /> Membros
+                    <Icon.user size={14} /> {m.admin.membros}
                   </button>
                 </div>
               </div>
@@ -290,7 +293,7 @@ export default function AdminOrganizationsPage() {
               borderTop: "1px dashed var(--line)",
             }}
           >
-            Crie uma nova organização acima para liberar eventos em um novo tenant.
+            {m.admin.crieUmaNovaOrganizacaoAcima}
           </div>
         )}
       </div>

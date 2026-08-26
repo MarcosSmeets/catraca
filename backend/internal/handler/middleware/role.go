@@ -2,6 +2,8 @@ package middleware
 
 import (
 	"net/http"
+
+	"github.com/marcos-smeets/catraca/backend/internal/domain/errcode"
 )
 
 // RequireRole returns a middleware that checks the user's role from context.
@@ -15,11 +17,11 @@ func RequireRole(roles ...string) func(http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			claims := GetUserClaims(r.Context())
 			if claims == nil {
-				http.Error(w, `{"error":"unauthorized","message":"missing authentication"}`, http.StatusUnauthorized)
+				writeAuthError(w, http.StatusUnauthorized, errcode.CodeMissingAuthentication, "missing authentication")
 				return
 			}
 			if !allowed[claims.Role] {
-				http.Error(w, `{"error":"forbidden","message":"insufficient permissions"}`, http.StatusForbidden)
+				writeAuthError(w, http.StatusForbidden, errcode.CodeInsufficientPermissions, "insufficient permissions")
 				return
 			}
 			next.ServeHTTP(w, r)

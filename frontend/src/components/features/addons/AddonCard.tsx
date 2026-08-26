@@ -1,7 +1,9 @@
 "use client";
 
+import { formatCurrencyLocale, type Messages } from "@/lib/i18n";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { Icon } from "@/components/ui/Icon";
-import { formatCurrency } from "@/lib/mock-data";
+
 import type { Addon } from "@/lib/addons-api";
 
 const ICON: Record<Addon["kind"], React.ReactNode> = {
@@ -11,12 +13,14 @@ const ICON: Record<Addon["kind"], React.ReactNode> = {
   upgrade: <Icon.spark size={18} />,
 };
 
-const LABEL: Record<Addon["kind"], string> = {
-  parking: "Estacionamento",
-  food: "Alimentação",
-  merch: "Loja",
-  upgrade: "Upgrade",
-};
+function addonLabels(m: Messages): Record<Addon["kind"], string> {
+  return {
+    parking: m.event.addonParking,
+    food: m.event.addonFood,
+    merch: m.event.addonMerch,
+    upgrade: m.event.addonUpgrade,
+  };
+}
 
 export function AddonCard({
   addon,
@@ -27,6 +31,8 @@ export function AddonCard({
   selected?: boolean;
   onSelect?: () => void;
 }) {
+  const { locale, m } = useTranslations();
+  const LABEL = addonLabels(m);
   return (
     <button
       type="button"
@@ -69,7 +75,7 @@ export function AddonCard({
       </div>
       <div style={{ textAlign: "right" }}>
         <div style={{ fontFamily: "var(--font-mono)", fontSize: 14, fontWeight: 600 }}>
-          {formatCurrency(addon.priceCents)}
+          {formatCurrencyLocale(addon.priceCents, locale)}
         </div>
         {addon.inventory !== undefined && addon.inventory <= 10 && (
           <div style={{ fontSize: 10, color: "var(--warn)", marginTop: 2 }}>

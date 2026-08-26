@@ -1,5 +1,7 @@
 "use client";
 
+import { t, type Locale } from "@/lib/i18n";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import {
   useCallback,
   useEffect,
@@ -63,8 +65,8 @@ function focusTicketInput(el: HTMLInputElement | null) {
   });
 }
 
-function formatDateTime(iso: string) {
-  return new Date(iso).toLocaleString("pt-BR", {
+function formatDateTime(iso: string, locale: Locale) {
+  return new Date(iso).toLocaleString(locale, {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -73,13 +75,14 @@ function formatDateTime(iso: string) {
   });
 }
 
-function timeOf(iso: string) {
-  return new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+function timeOf(iso: string, locale: Locale) {
+  return new Date(iso).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
 }
 
 type View = "desktop" | "mobile" | "scanner";
 
 export default function ScanTicketPage() {
+  const { locale, m } = useTranslations();
   const [view, setView] = useState<View>("desktop");
   const [qrCode, setQrCode] = useState(TICKET_CODE_PREFIX);
   const [state, setState] = useState<ScanState>({ kind: "idle" });
@@ -121,24 +124,24 @@ export default function ScanTicketPage() {
           if (err.status === 404) {
             setState({ kind: "not_found" });
             playFeedback("invalid");
-            pushRecent({ code: normalized, at: new Date().toISOString(), ok: false, reason: "Não encontrado" });
+            pushRecent({ code: normalized, at: new Date().toISOString(), ok: false, reason: m.admin.naoEncontrado });
           } else if (err.status === 409) {
             const body = err.data as { error: string; ticket?: ScanTicketResult } | undefined;
             if (body?.ticket?.usedAt) {
               setState({ kind: "already_used", ticket: body.ticket, usedAt: body.ticket.usedAt });
               playFeedback("warn");
-              pushRecent({ code: normalized, at: new Date().toISOString(), ok: false, reason: "Já utilizado" });
+              pushRecent({ code: normalized, at: new Date().toISOString(), ok: false, reason: m.admin.jaUtilizado });
             } else {
               setState({ kind: "cancelled" });
               playFeedback("invalid");
-              pushRecent({ code: normalized, at: new Date().toISOString(), ok: false, reason: "Cancelado" });
+              pushRecent({ code: normalized, at: new Date().toISOString(), ok: false, reason: m.admin.cancelado });
             }
           } else {
             setState({ kind: "error", message: err.message });
             playFeedback("invalid");
           }
         } else {
-          setState({ kind: "error", message: "Erro inesperado. Tente novamente." });
+          setState({ kind: "error", message: m.admin.erroInesperadoTenteNovamente });
           playFeedback("invalid");
         }
       } finally {
@@ -199,10 +202,10 @@ export default function ScanTicketPage() {
     <div>
       <div className="admin-page-header" style={{ marginBottom: 16 }}>
         <div>
-          <p className="t-eyebrow">Operação de portaria</p>
-          <h1 className="admin-page-header__title">Validar Ingresso</h1>
+          <p className="t-eyebrow">{m.admin.operacaoDePortaria}</p>
+          <h1 className="admin-page-header__title">{m.admin.validarIngresso2}</h1>
           <p style={{ color: "var(--fg-2)", fontSize: 14, margin: 0 }}>
-            Digite ou cole o código do ingresso para validar na entrada.
+            {m.admin.digiteOuColeOCodigo}
           </p>
         </div>
         <div
@@ -285,15 +288,15 @@ export default function ScanTicketPage() {
                     letterSpacing: "0.02em",
                   }}
                 >
-                  Portaria ativa
+                  {m.admin.portariaAtiva}
                 </div>
                 <div style={{ fontSize: 12, color: "var(--fg-2)", marginTop: 2, fontFamily: "var(--font-mono)" }}>
-                  Pronto para validar ingressos.
+                  {m.admin.prontoParaValidarIngressos}
                 </div>
               </div>
               <div style={{ marginLeft: "auto", textAlign: "right" }}>
                 <div className="t-eyebrow" style={{ fontSize: 10 }}>
-                  Validados nesta sessão
+                  {m.admin.validadosNestaSessao}
                 </div>
                 <div
                   style={{
@@ -308,7 +311,7 @@ export default function ScanTicketPage() {
               </div>
             </div>
 
-            <label className="field-label" htmlFor="ticket-code">Código do ingresso</label>
+            <label className="field-label" htmlFor="ticket-code">{m.admin.codigoDoIngresso}</label>
             <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 10 }}>
               <div style={{ position: "relative" }}>
                 <Icon.ticket
@@ -371,7 +374,7 @@ export default function ScanTicketPage() {
               >
                 Enter
               </kbd>{" "}
-              ou clique em <strong style={{ color: "var(--fg-1)" }}>Validar</strong> para confirmar o ingresso.
+              ou clique em <strong style={{ color: "var(--fg-1)" }}>Validar</strong> {m.admin.paraConfirmarOIngresso}
             </div>
 
             <div
@@ -393,7 +396,7 @@ export default function ScanTicketPage() {
                   onClick={() => setScannerOpen(true)}
                 >
                   <Icon.qr size={16} />
-                  <span style={{ flex: 1 }}>Escanear câmera</span>
+                  <span style={{ flex: 1 }}>{m.admin.escanearCamera}</span>
                   <kbd className="scan-shortcut__kbd">F2</kbd>
                 </button>
                 <button type="button" className="scan-shortcut" onClick={() => focusTicketInput(inputRef.current)}>
@@ -403,7 +406,7 @@ export default function ScanTicketPage() {
                 </button>
                 <button type="button" className="scan-shortcut" onClick={handleReset}>
                   <Icon.shield size={16} />
-                  <span style={{ flex: 1 }}>Limpar feedback</span>
+                  <span style={{ flex: 1 }}>{m.admin.limparFeedback}</span>
                   <kbd className="scan-shortcut__kbd">F4</kbd>
                 </button>
               </div>
@@ -412,7 +415,7 @@ export default function ScanTicketPage() {
             {state.kind === "ok" && state.ticket && (
               <FeedbackBox
                 tone="success"
-                title="Ingresso válido"
+                title={m.admin.ingressoValido}
                 line1={
                   <>
                     {state.ticket.event ? (
@@ -425,7 +428,7 @@ export default function ScanTicketPage() {
                       : ""}
                   </>
                 }
-                line2={`${state.ticket.qrCode} · validado às ${timeOf(new Date().toISOString())}`}
+                line2={t(m.admin.validatedAt, { code: state.ticket.qrCode, time: timeOf(new Date().toISOString(), locale) })}
                 onNext={handleReset}
               />
             )}
@@ -433,9 +436,9 @@ export default function ScanTicketPage() {
             {state.kind === "already_used" && (
               <FeedbackBox
                 tone="danger"
-                title="Já utilizado"
-                line1="Este ingresso já foi validado anteriormente."
-                line2={`Utilizado em ${formatDateTime(state.usedAt)}`}
+                title={m.admin.jaUtilizado}
+                line1={m.admin.esteIngressoJaFoiValidado}
+                line2={t(m.admin.usedAt, { when: formatDateTime(state.usedAt, locale) })}
                 onNext={handleReset}
               />
             )}
@@ -443,8 +446,8 @@ export default function ScanTicketPage() {
             {state.kind === "cancelled" && (
               <FeedbackBox
                 tone="danger"
-                title="Ingresso cancelado"
-                line1="Este ingresso foi cancelado e não pode ser utilizado."
+                title={m.admin.ingressoCancelado}
+                line1={m.admin.esteIngressoFoiCanceladoE}
                 onNext={handleReset}
               />
             )}
@@ -452,8 +455,8 @@ export default function ScanTicketPage() {
             {state.kind === "not_found" && (
               <FeedbackBox
                 tone="warn"
-                title="Ingresso não encontrado"
-                line1="Confira o código e tente novamente."
+                title={m.admin.ingressoNaoEncontrado}
+                line1={m.admin.confiraOCodigoETente}
                 onNext={handleReset}
               />
             )}
@@ -461,10 +464,10 @@ export default function ScanTicketPage() {
             {state.kind === "error" && (
               <FeedbackBox
                 tone="danger"
-                title="Falha de conexão"
+                title={m.admin.falhaDeConexao}
                 line1={state.message}
                 onNext={() => void handleScan(qrCode)}
-                actionLabel="Tentar novamente"
+                actionLabel={m.admin.tentarNovamente}
               />
             )}
           </div>
@@ -472,11 +475,11 @@ export default function ScanTicketPage() {
           <aside style={{ display: "grid", gap: 14, alignContent: "start" }}>
             <div className="card" style={{ padding: 20 }}>
               <div className="t-eyebrow" style={{ marginBottom: 14 }}>
-                Últimas validações
+                {m.admin.ultimasValidacoes}
               </div>
               {recents.length === 0 ? (
                 <p style={{ color: "var(--fg-3)", fontSize: 12, fontFamily: "var(--font-mono)" }}>
-                  Sem validações nesta sessão.
+                  {m.admin.semValidacoesNestaSessao}
                 </p>
               ) : (
                 <div style={{ display: "grid", gap: 8 }}>
@@ -540,7 +543,7 @@ export default function ScanTicketPage() {
                           flexShrink: 0,
                         }}
                       >
-                        {timeOf(r.at)}
+                        {timeOf(r.at, locale)}
                       </div>
                     </div>
                   ))}
@@ -550,7 +553,7 @@ export default function ScanTicketPage() {
 
             <div className="card" style={{ padding: 20 }}>
               <div className="t-eyebrow" style={{ marginBottom: 8 }}>
-                Taxa de aprovação (sessão)
+                {m.admin.taxaDeAprovacaoSessao}
               </div>
               <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
                 <div
@@ -565,7 +568,7 @@ export default function ScanTicketPage() {
                 </div>
               </div>
               <div style={{ fontSize: 11, color: "var(--fg-2)", marginTop: 8, lineHeight: 1.5 }}>
-                {recents.length} tentativas · {recents.length - validatedToday} rejeições.
+                {recents.length} tentativas · {recents.length - validatedToday} {m.admin.rejeicoes}
               </div>
             </div>
           </aside>
@@ -586,7 +589,7 @@ function FeedbackBox({
   line1,
   line2,
   onNext,
-  actionLabel = "Próximo →",
+  actionLabel,
 }: {
   tone: "success" | "danger" | "warn";
   title: string;
@@ -595,6 +598,7 @@ function FeedbackBox({
   onNext?: () => void;
   actionLabel?: string;
 }) {
+  const { locale, m } = useTranslations();
   const palette = {
     success: { bg: "var(--success-soft)", border: "oklch(0.72 0.17 150 / 0.3)", color: "var(--success)" },
     danger: { bg: "var(--danger-soft)", border: "oklch(0.66 0.21 25 / 0.3)", color: "var(--danger)" },
@@ -651,7 +655,7 @@ function FeedbackBox({
       </div>
       {onNext && (
         <button type="button" className="btn btn-secondary btn-sm" onClick={onNext}>
-          {actionLabel}
+          {actionLabel ?? m.admin.proximo}
         </button>
       )}
     </div>
@@ -703,6 +707,7 @@ function PhoneFrame({ children }: { children: React.ReactNode }) {
 }
 
 function MobilePreview({ onScan }: { onScan: () => void }) {
+  const { locale, m } = useTranslations();
   return (
     <div
       style={{
@@ -726,10 +731,10 @@ function MobilePreview({ onScan }: { onScan: () => void }) {
               fontWeight: 500,
             }}
           >
-            Validar Ingresso
+            {m.admin.validarIngresso2}
           </h2>
           <p style={{ fontSize: 12, color: "var(--fg-2)", margin: "0 0 22px", lineHeight: 1.5 }}>
-            Digite ou cole o código do ingresso para validar na entrada.
+            {m.admin.digiteOuColeOCodigo}
           </p>
           <button
             type="button"
@@ -756,12 +761,11 @@ function MobilePreview({ onScan }: { onScan: () => void }) {
             fontWeight: 500,
           }}
         >
-          Scanner por câmera no topo
+          {m.admin.scannerPorCameraNoTopo}
         </h2>
         <p style={{ color: "var(--fg-1)", fontSize: 14, lineHeight: 1.6, maxWidth: 480 }}>
-          No mobile, o CTA primário é{" "}
-          <strong style={{ color: "var(--brand-magenta)" }}>Escanear QR Code</strong>. A entrada manual continua disponível
-          como fallback.
+          {m.admin.noMobileOCtaPrimario}{" "}
+          <strong style={{ color: "var(--brand-magenta)" }}>Escanear QR Code</strong>{m.admin.aEntradaManualContinuaDisponivel}
         </p>
       </div>
     </div>
@@ -769,6 +773,7 @@ function MobilePreview({ onScan }: { onScan: () => void }) {
 }
 
 function ScannerPreview({ onScan }: { onScan: () => void }) {
+  const { locale, m } = useTranslations();
   return (
     <div
       style={{
@@ -830,7 +835,7 @@ function ScannerPreview({ onScan }: { onScan: () => void }) {
           style={{ margin: 16, height: 44 }}
           onClick={onScan}
         >
-          Abrir scanner real
+          {m.admin.abrirScannerReal}
         </button>
       </PhoneFrame>
       <div style={{ paddingTop: 12 }}>
@@ -848,13 +853,13 @@ function ScannerPreview({ onScan }: { onScan: () => void }) {
             fontWeight: 500,
           }}
         >
-          Câmera ocupa toda a tela,
+          {m.admin.cameraOcupaTodaATela}
           <br />
-          com retículo magenta
+          {m.admin.comReticuloMagenta}
         </h2>
         <p style={{ color: "var(--fg-1)", fontSize: 14, lineHeight: 1.6, maxWidth: 480 }}>
-          O scanner real abre em modal. Clique no botão dentro do telefone (ou no atalho{" "}
-          <em>Escanear câmera</em> da view Desktop) para experimentar.
+          {m.admin.oScannerRealAbreEm}{" "}
+          <em>{m.admin.escanearCamera}</em> da view Desktop) para experimentar.
         </p>
       </div>
     </div>

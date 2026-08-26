@@ -1,12 +1,14 @@
+import { getTranslations } from "@/lib/i18n-server";
 import Link from "next/link";
 import MainLayout from "@/components/features/MainLayout";
 
-export default function SobrePage() {
+export default async function SobrePage() {
+  const { m } = await getTranslations();
   return (
     <MainLayout>
       <div style={{ maxWidth: 840, margin: "0 auto", padding: "64px 24px 96px" }}>
         <div className="t-eyebrow" style={{ color: "var(--brand-magenta)" }}>
-          Quem somos
+          {m.content.aboutEyebrow}
         </div>
         <h1
           style={{
@@ -20,15 +22,13 @@ export default function SobrePage() {
           }}
         >
           O marketplace do<br />
-          <span style={{ color: "var(--brand-magenta)" }}>torcedor brasileiro.</span>
+          <span style={{ color: "var(--brand-magenta)" }}>{m.content.aboutTitleLine2}</span>
         </h1>
         <p style={{ fontSize: 17, color: "var(--fg-1)", lineHeight: 1.6, marginBottom: 20 }}>
-          Acreditamos que ir no jogo não pode ser complicado. A Catraca existe pra tornar
-          descoberta, compra e acesso ao estádio rápidos, seguros e transparentes — do Brasileirão
-          da Série A ao campeonato local de vôlei.
+          {m.content.aboutBody}
         </p>
         <p style={{ fontSize: 15, color: "var(--fg-2)", lineHeight: 1.6, marginBottom: 40 }}>
-          Fundada em 2025 por um time de engenheiros e torcedores.
+          {m.content.aboutFounded}
         </p>
 
         <div
@@ -40,10 +40,10 @@ export default function SobrePage() {
           }}
         >
           {[
-            ["4 esportes", "Futebol, Basquete, Vôlei, Futsal"],
-            ["100% online", "Compra, acesso e revenda"],
-            ["Meia-entrada", "Validação automática por CPF"],
-            ["Suporte humano", "24h / 7 dias"],
+            ["4 esportes", m.content.aboutSports],
+            ["100% online", m.content.aboutFlow],
+            [m.ui.meiaEntrada, m.content.aboutValidation],
+            [m.ui.suporteHumano, m.ui.k24h7Dias],
           ].map(([title, sub]) => (
             <div
               key={title}
@@ -62,10 +62,10 @@ export default function SobrePage() {
 
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
           <Link href="/para-organizadores" className="btn btn-primary">
-            Vender ingressos pela Catraca →
+            {m.content.aboutSellCta}
           </Link>
           <Link href="/ajuda" className="btn btn-secondary">
-            Falar com suporte
+            {m.ui.falarComSuporte}
           </Link>
         </div>
       </div>

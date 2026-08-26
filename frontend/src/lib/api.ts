@@ -7,7 +7,13 @@ export class ApiError extends Error {
   constructor(
     public readonly status: number,
     message: string,
-    public readonly data?: unknown
+    public readonly data?: unknown,
+    /**
+     * Stable error code from the API envelope. Prefer this over `message` when
+     * showing anything to a person: `message` is English-only server text,
+     * while the code resolves to a translated sentence via `resolveApiError`.
+     */
+    public readonly code?: string
   ) {
     super(message);
     this.name = "ApiError";
@@ -20,17 +26,19 @@ interface RequestOptions extends RequestInit {
   _retry?: boolean;
 }
 
-async function parseError(res: Response): Promise<{ message: string; data?: unknown }> {
+async function parseError(res: Response): Promise<{ message: string; data?: unknown; code?: string }> {
   let message = res.statusText;
   let data: unknown;
+  let code: string | undefined;
   try {
     const body = await res.json();
     message = body.message ?? body.error ?? message;
+    code = typeof body.code === "string" ? body.code : undefined;
     data = body;
   } catch {
     // use statusText fallback
   }
-  return { message, data };
+  return { message, data, code };
 }
 
 /** Bearer token for the request. Omit to use the latest token from the auth store (avoids stale closures after refresh). Pass null to skip Authorization. */
@@ -109,8 +117,8 @@ export async function apiFetch<T>(
   }
 
   if (!res.ok) {
-    const { message, data } = await parseError(res);
-    throw new ApiError(res.status, message, data);
+    const { message, data, code } = await parseError(res);
+    throw new ApiError(res.status, message, data, code);
   }
 
   if (res.status === 204) return undefined as T;

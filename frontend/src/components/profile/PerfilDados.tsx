@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { useProfile, useUpdateProfile } from "@/lib/profile-api";
@@ -8,6 +9,7 @@ import { useFavoriteSports } from "@/lib/favorite-sports-api";
 import { toast } from "sonner";
 
 export function PerfilDados({ paidOrders }: { paidOrders: number }) {
+  const { m } = useTranslations();
   const { data: user } = useProfile();
   const update = useUpdateProfile();
   const { data: favorites = [] } = useFavoriteSports();
@@ -32,17 +34,17 @@ export function PerfilDados({ paidOrders }: { paidOrders: number }) {
     e.preventDefault();
     try {
       await update.mutateAsync({ name: form.name, email: form.email, phone: form.phone });
-      toast.success("Perfil atualizado.");
+      toast.success(m.account.profileSaved);
     } catch {
-      toast.error("Não foi possível salvar. Tente novamente.");
+      toast.error(m.account.saveFailed);
     }
   }
 
   const items = [
     { label: "E-mail cadastrado", done: Boolean(user?.email) },
-    { label: "CPF validado", done: true },
-    { label: "Telefone", done: Boolean(form.phone) },
-    { label: "Esportes favoritos", done: favorites.length > 0 },
+    { label: m.ui.cpfValidado, done: true },
+    { label: m.common.phone, done: Boolean(form.phone) },
+    { label: m.account.favoriteSports, done: favorites.length > 0 },
   ];
 
   return (
@@ -51,8 +53,8 @@ export function PerfilDados({ paidOrders }: { paidOrders: number }) {
         <section className="card" style={{ padding: 28 }}>
           <div style={{ display: "flex", alignItems: "center", marginBottom: 22 }}>
             <div>
-              <div className="t-eyebrow">Seção</div>
-              <div className="perfil-dados__section-title">Informações pessoais</div>
+              <div className="t-eyebrow">{m.account.section}</div>
+              <div className="perfil-dados__section-title">{m.account.personalInfo}</div>
             </div>
             <div
               style={{
@@ -73,7 +75,7 @@ export function PerfilDados({ paidOrders }: { paidOrders: number }) {
           </div>
           <div style={{ display: "grid", gap: 16 }}>
             <div>
-              <label className="field-label">Nome completo</label>
+              <label className="field-label">{m.auth.nameLabel}</label>
               <input
                 className="input"
                 value={form.name}
@@ -91,7 +93,7 @@ export function PerfilDados({ paidOrders }: { paidOrders: number }) {
                 />
               </div>
               <div>
-                <label className="field-label">Telefone</label>
+                <label className="field-label">{m.common.phone}</label>
                 <input
                   className="input"
                   type="tel"
@@ -116,24 +118,24 @@ export function PerfilDados({ paidOrders }: { paidOrders: number }) {
                 />
               </div>
               <div style={{ fontSize: 11, color: "var(--fg-2)", marginTop: 6, lineHeight: 1.5 }}>
-                O CPF não pode ser alterado após o cadastro.
+                {m.account.cpfLocked}
               </div>
             </div>
           </div>
         </section>
 
         <section className="card" style={{ padding: 28 }}>
-          <div className="t-eyebrow">Seção</div>
+          <div className="t-eyebrow">{m.account.section}</div>
           <div className="perfil-dados__section-title" style={{ marginBottom: 22 }}>
-            Segurança
+            {m.account.security}
           </div>
           <div className="perfil-dados__row-2">
             <div>
-              <label className="field-label">Nova senha</label>
+              <label className="field-label">{m.account.newPassword}</label>
               <input className="input" type="password" placeholder="••••••••" />
             </div>
             <div>
-              <label className="field-label">Confirmar nova senha</label>
+              <label className="field-label">{m.account.confirmNewPassword}</label>
               <input className="input" type="password" placeholder="••••••••" />
             </div>
           </div>
@@ -142,10 +144,10 @@ export function PerfilDados({ paidOrders }: { paidOrders: number }) {
 
         <div style={{ display: "flex", gap: 12, justifyContent: "flex-end" }}>
           <button type="reset" className="btn btn-secondary">
-            Cancelar
+            {m.common.cancel}
           </button>
           <button type="submit" className="btn btn-primary" disabled={update.isPending}>
-            {update.isPending ? "Salvando…" : "Salvar alterações"}
+            {update.isPending ? m.ui.salvando : m.account.saveChanges}
           </button>
         </div>
       </form>

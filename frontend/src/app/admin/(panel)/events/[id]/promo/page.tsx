@@ -1,5 +1,8 @@
 "use client";
 
+import type { Messages } from "@/lib/i18n";
+import { formatDateOnlyLocale } from "@/lib/i18n";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import React, { useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -15,13 +18,17 @@ interface Props {
   params: Promise<{ id: string }>;
 }
 
-const KIND_LABEL: Record<PromoCode["kind"], string> = {
-  percent: "Desconto %",
-  fixed: "Desconto R$",
-  courtesy: "Cortesia",
+function kindLabel(m: Messages): Record<PromoCode["kind"], string> {
+    return {
+  percent: m.admin.desconto2,
+  fixed: m.admin.descontoR,
+  courtesy: m.admin.cortesia,
 };
+}
 
 export default function PromoPage({ params }: Props) {
+  const { locale, m } = useTranslations();
+  const KIND_LABEL = kindLabel(m);
   const { id } = React.use(params);
   const { data: codes = [], isLoading } = usePromoCodes(id);
   const create = useCreatePromoCode(id);
@@ -39,7 +46,7 @@ export default function PromoPage({ params }: Props) {
     e.preventDefault();
     const code = form.code.trim().toUpperCase();
     if (!code) {
-      toast.error("Informe um código.");
+      toast.error(m.admin.informeUmCodigo);
       return;
     }
     try {
@@ -50,17 +57,17 @@ export default function PromoPage({ params }: Props) {
         maxUses: form.maxUses || undefined,
         expiresAt: form.expiresAt || undefined,
       });
-      toast.success("Código criado.");
+      toast.success(m.admin.codigoCriado);
       setForm((f) => ({ ...f, code: "" }));
     } catch {
-      toast.error("Não foi possível criar o código.");
+      toast.error(m.admin.naoFoiPossivelCriarO2);
     }
   }
 
   return (
     <div style={{ padding: 32, maxWidth: 960 }}>
       <Link href={`/admin/events/${id}`} style={{ fontSize: 12, color: "var(--fg-2)" }}>
-        ← Voltar ao evento
+        {m.admin.voltarAoEvento}
       </Link>
       <h1
         style={{
@@ -72,10 +79,10 @@ export default function PromoPage({ params }: Props) {
           margin: "16px 0 8px",
         }}
       >
-        Códigos promocionais & cortesias
+        {m.admin.codigosPromocionaisCortesias}
       </h1>
       <p style={{ color: "var(--fg-2)", fontSize: 14, marginBottom: 24 }}>
-        Crie códigos de desconto, vouchers fixos ou cortesias com validade e limite de uso.
+        {m.admin.crieCodigosDeDescontoVouchers}
       </p>
 
       <form
@@ -92,7 +99,7 @@ export default function PromoPage({ params }: Props) {
       >
         <div style={{ display: "grid", gridTemplateColumns: "1fr 180px 1fr", gap: 12 }}>
           <div>
-            <label className="field-label">Código</label>
+            <label className="field-label">{m.admin.codigo}</label>
             <input
               className="input"
               value={form.code}
@@ -108,14 +115,14 @@ export default function PromoPage({ params }: Props) {
               value={form.kind}
               onChange={(e) => setForm((f) => ({ ...f, kind: e.target.value as PromoCode["kind"] }))}
             >
-              <option value="percent">Desconto %</option>
-              <option value="fixed">Desconto R$</option>
-              <option value="courtesy">Cortesia (100%)</option>
+              <option value="percent">{m.admin.desconto2}</option>
+              <option value="fixed">{m.admin.descontoR}</option>
+              <option value="courtesy">{m.admin.cortesia100}</option>
             </select>
           </div>
           <div>
             <label className="field-label">
-              Valor{form.kind === "percent" ? " (%)" : form.kind === "fixed" ? " (centavos)" : ""}
+              {m.admin.valor}{form.kind === "percent" ? " (%)" : form.kind === "fixed" ? " (centavos)" : ""}
             </label>
             <input
               type="number"
@@ -129,7 +136,7 @@ export default function PromoPage({ params }: Props) {
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
           <div>
-            <label className="field-label">Usos máximos (0 = ilimitado)</label>
+            <label className="field-label">{m.admin.usosMaximos0Ilimitado}</label>
             <input
               type="number"
               min={0}
@@ -149,14 +156,14 @@ export default function PromoPage({ params }: Props) {
           </div>
         </div>
         <button type="submit" className="btn btn-primary" disabled={create.isPending}>
-          <Icon.plus size={14} /> {create.isPending ? "Criando…" : "Adicionar código"}
+          <Icon.plus size={14} /> {create.isPending ? m.admin.criando : m.admin.adicionarCodigo}
         </button>
       </form>
 
       {isLoading ? (
-        <div style={{ color: "var(--fg-2)" }}>Carregando…</div>
+        <div style={{ color: "var(--fg-2)" }}>{m.admin.carregando}</div>
       ) : codes.length === 0 ? (
-        <div style={{ color: "var(--fg-2)", padding: 24 }}>Nenhum código criado.</div>
+        <div style={{ color: "var(--fg-2)", padding: 24 }}>{m.admin.nenhumCodigoCriado}</div>
       ) : (
         <div style={{ display: "grid", gap: 8 }}>
           {codes.map((c) => (
@@ -199,11 +206,11 @@ export default function PromoPage({ params }: Props) {
               <div style={{ fontSize: 12, color: "var(--fg-2)" }}>
                 {c.uses}
                 {c.maxUses ? `/${c.maxUses}` : ""} usos
-                {c.expiresAt && ` · expira ${new Date(c.expiresAt).toLocaleDateString("pt-BR")}`}
+                {c.expiresAt && ` · expira ${formatDateOnlyLocale(c.expiresAt, locale)}`}
               </div>
               <button
                 type="button"
-                aria-label="Remover"
+                aria-label={m.admin.remover}
                 className="btn btn-ghost"
                 onClick={() => remove.mutate(c.id)}
               >

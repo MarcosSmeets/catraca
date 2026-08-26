@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
+import type { Messages } from "@/lib/i18n";
 import Link from "next/link";
 import LogoMark from "@/components/brand/LogoMark";
 
@@ -17,93 +19,95 @@ type Milestone = {
   items: { status: Status; label: string; detail?: string }[];
 };
 
-const MILESTONES: Milestone[] = [
-  {
-    id: "agora",
-    range: "Agora",
-    tag: "Sprint 0 · Pré-lançamento",
-    title: "Beta pronto pra abrir.",
-    intent:
-      "Trabalhamos a base mínima pra liberar o beta público com tudo grátis. Posicionamento bem definido (ligas menores), pagamento blindado e operações reproduzíveis.",
-    items: [
-      { status: "shipped", label: "Catálogo enxuto pro beta", detail: "Futebol B/C/D, Basquete LBB+NBB, Vôlei Superliga B, Tênis ATP Challenger." },
-      { status: "shipped", label: "Eventos de teste a R$ 0", detail: "Usuário real consegue rodar o fluxo inteiro sem custo." },
-      { status: "shipped", label: "PIX com QR de 5 min e botão regenerar", detail: "Reserva do assento (10 min) sobrevive a um QR vencido." },
-      { status: "shipped", label: "Idempotência e rate limit nas rotas críticas", detail: "Asaas, login, /orders, webhook." },
-      { status: "shipped", label: "Endpoints /dev fechados em produção" },
-      { status: "in_progress", label: "Configurar expiração do QR PIX no painel Asaas (5 min)" },
-      { status: "in_progress", label: "Smoke test em staging com pagamento real de R$ 0,01" },
-    ],
-  },
-  {
-    id: "30",
-    range: "30 dias",
-    tag: "Estabilização",
-    title: "Aguentar tráfego real.",
-    intent:
-      "Beta na rua, instrumentado. A meta é enxergar onde o usuário trava antes do reclame chegar pelo WhatsApp.",
-    items: [
-      { status: "planned", label: "Sentry no backend e no frontend" },
-      { status: "planned", label: "Request ID propagado ponta a ponta nos logs" },
-      { status: "planned", label: "/ready separado de /health (DB + Redis ping)" },
-      { status: "planned", label: "Funil de conversão: view → seat → checkout → pago", detail: "Dashboard simples em /admin/metrics." },
-      { status: "planned", label: "Audit log de ações do admin" },
-      { status: "planned", label: "Testes E2E (Playwright) cobrindo o golden path" },
-      { status: "planned", label: "Hardening do worker de expiração de assento" },
-    ],
-  },
-  {
-    id: "60",
-    range: "60 dias",
-    tag: "Monetização",
-    title: "Sair do tudo-grátis.",
-    intent:
-      "Primeiros eventos pagos com organizadores reais. Catraca começa a faturar e o organizador começa a confiar — porque vê dinheiro caindo na conta dele, não na nossa.",
-    items: [
-      { status: "planned", label: "Onboarding self-service de organizador", detail: "KYC simples + subaccount Asaas." },
-      { status: "planned", label: "Split de pagamento real", detail: "Wallet do organizador recebe direto." },
-      { status: "planned", label: "Painel financeiro do organizador", detail: "Vendas, taxa, repasse, exportação CSV." },
-      { status: "planned", label: "Reembolso self-service no admin", detail: "Janela configurável e auditada." },
-      { status: "planned", label: "2FA (TOTP) pra admin e organizador" },
-      { status: "planned", label: "E-mails transacionais", detail: "Confirmação de compra, lembrete D-1, ingresso em PDF." },
-      { status: "planned", label: "Página pública 'seja organizador'" },
-    ],
-  },
-  {
-    id: "90",
-    range: "90 dias",
-    tag: "Crescimento",
-    title: "Revenda + canais de aquisição.",
-    intent:
-      "Ativar o diferencial competitivo (mercado secundário) e abrir as torneiras de aquisição que não dependem de paid media.",
-    items: [
-      { status: "planned", label: "Revenda em produção", detail: "Marketplace secundário com taxa configurável." },
-      { status: "planned", label: "Programa de afiliados / cupom de indicação" },
-      { status: "planned", label: "Web Push transacional", detail: "Lembrete D-1 e confirmação de ingresso." },
-      { status: "planned", label: "SEO técnico das páginas de evento", detail: "Sitemap, OG, schema.org Event." },
-      { status: "planned", label: "Métricas de cohort por modalidade" },
-      { status: "planned", label: "Lighthouse ≥ 90 nas páginas críticas" },
-      { status: "planned", label: "Decisão go/no-go do app mobile" },
-    ],
-  },
-  {
-    id: "ano",
-    range: "1 ano",
-    tag: "Escala",
-    title: "Catraca como infra do esporte brasileiro.",
-    intent:
-      "Tirar o foco da SP e virar a opção default pra clubes que hoje vendem ingresso por planilha de Excel ou Sympla. Crescer em modalidade, em geografia, e em quem confia na nossa API.",
-    items: [
-      { status: "planned", label: "App mobile nativo (iOS + Android)", detail: "Carteira de ingressos, validação offline, push." },
-      { status: "planned", label: "Expansão nacional pra todas as modalidades", detail: "Inclui modalidades menores que pediram beta." },
-      { status: "planned", label: "Programa de embaixadores em clubes" },
-      { status: "planned", label: "API pública pra clubes, imprensa e parceiros", detail: "Bilheteria, feed de eventos, validação de ingresso." },
-      { status: "planned", label: "Integração com calendários federativos", detail: "CBF, CBB, CBV — eventos sincronizados sem trabalho do clube." },
-      { status: "planned", label: "Programa de fidelidade do torcedor", detail: "Histórico, ranking, benefícios em jogos seguintes." },
-      { status: "planned", label: "Painel de pricing dinâmico opcional pro organizador" },
-    ],
-  },
-];
+function milestones(m: Messages): Milestone[] {
+  return [
+    {
+      id: "agora",
+      range: m.ui.agora,
+      tag: m.roadmap.sprint0Label,
+      title: m.roadmap.sprint0Title,
+      intent:
+        m.roadmap.sprint0Body,
+      items: [
+        { status: "shipped", label: m.roadmap.sprint0Item1, detail: m.roadmap.sprint0Item1Detail },
+        { status: "shipped", label: m.roadmap.sprint0Item2, detail: m.roadmap.sprint0Item2Detail },
+        { status: "shipped", label: m.roadmap.sprint0Item3, detail: m.roadmap.sprint0Item3Detail },
+        { status: "shipped", label: m.roadmap.sprint0Item4, detail: "Asaas, login, /orders, webhook." },
+        { status: "shipped", label: m.roadmap.sprint0Item5 },
+        { status: "in_progress", label: m.roadmap.sprint0Item6 },
+        { status: "in_progress", label: m.roadmap.sprint0Item7 },
+      ],
+    },
+    {
+      id: "30",
+      range: "30 dias",
+      tag: m.roadmap.phase30Label,
+      title: m.roadmap.phase30Title,
+      intent:
+        m.roadmap.phase30Body,
+      items: [
+        { status: "planned", label: "Sentry no backend e no frontend" },
+        { status: "planned", label: "Request ID propagado ponta a ponta nos logs" },
+        { status: "planned", label: "/ready separado de /health (DB + Redis ping)" },
+        { status: "planned", label: m.roadmap.phase30Item1, detail: "Dashboard simples em /admin/metrics." },
+        { status: "planned", label: m.roadmap.phase30Item2 },
+        { status: "planned", label: "Testes E2E (Playwright) cobrindo o golden path" },
+        { status: "planned", label: m.roadmap.phase30Item3 },
+      ],
+    },
+    {
+      id: "60",
+      range: "60 dias",
+      tag: m.roadmap.phase60Label,
+      title: m.roadmap.phase60Title,
+      intent:
+        m.roadmap.phase60Body,
+      items: [
+        { status: "planned", label: m.ui.onboardingSelfServiceDeOrganizador, detail: "KYC simples + subaccount Asaas." },
+        { status: "planned", label: m.roadmap.phase60Item1, detail: m.ui.walletDoOrganizadorRecebeDireto },
+        { status: "planned", label: m.ui.painelFinanceiroDoOrganizador, detail: m.roadmap.phase60Item1Detail },
+        { status: "planned", label: m.roadmap.phase60Item2, detail: m.roadmap.phase60Item2Detail },
+        { status: "planned", label: m.ui.k2faTotpPraAdminE },
+        { status: "planned", label: "E-mails transacionais", detail: m.roadmap.phase60Item3Detail },
+        { status: "planned", label: m.roadmap.phase60Item4 },
+      ],
+    },
+    {
+      id: "90",
+      range: "90 dias",
+      tag: m.ui.crescimento,
+      title: m.roadmap.phase90Title,
+      intent:
+        m.roadmap.phase90Body,
+      items: [
+        { status: "planned", label: m.roadmap.phase90Item1, detail: m.roadmap.phase90Item1Detail },
+        { status: "planned", label: m.roadmap.phase90Item2 },
+        { status: "planned", label: "Web Push transacional", detail: m.roadmap.phase90Item3 },
+        { status: "planned", label: m.roadmap.phase90Item4, detail: "Sitemap, OG, schema.org Event." },
+        { status: "planned", label: m.roadmap.phase90Item5 },
+        { status: "planned", label: m.roadmap.phase90Item6 },
+        { status: "planned", label: m.roadmap.phase90Item7 },
+      ],
+    },
+    {
+      id: "ano",
+      range: "1 ano",
+      tag: m.ui.escala,
+      title: m.roadmap.yearTitle,
+      intent:
+        m.roadmap.yearBody,
+      items: [
+        { status: "planned", label: "App mobile nativo (iOS + Android)", detail: m.roadmap.yearItem1Detail },
+        { status: "planned", label: m.roadmap.yearItem2, detail: m.ui.incluiModalidadesMenoresQuePediram },
+        { status: "planned", label: m.roadmap.yearItem3 },
+        { status: "planned", label: m.roadmap.yearItem4, detail: m.roadmap.yearItem4Detail },
+        { status: "planned", label: m.roadmap.yearItem5, detail: m.roadmap.yearItem5Detail },
+        { status: "planned", label: m.roadmap.yearItem6, detail: m.roadmap.yearItem6Detail },
+        { status: "planned", label: m.roadmap.yearItem7 },
+      ],
+    },
+  ];
+}
 
 export default function RoadmapPage() {
   return (
@@ -120,6 +124,8 @@ export default function RoadmapPage() {
 
 /* ---------- NAV ---------- */
 function Nav() {
+  const { m } = useTranslations();
+  const MILESTONES = milestones(m);
   return (
     <div
       style={{
@@ -172,9 +178,9 @@ function Nav() {
           className="nav-links"
           style={{ display: "flex", gap: 18, marginLeft: 20, fontSize: 13, color: "var(--fg-1)" }}
         >
-          {MILESTONES.map((m) => (
-            <a key={m.id} href={`#${m.id}`} style={{ color: "inherit" }}>
-              {m.range}
+          {MILESTONES.map((milestone) => (
+            <a key={milestone.id} href={`#${milestone.id}`} style={{ color: "inherit" }}>
+              {milestone.range}
             </a>
           ))}
         </nav>
@@ -195,7 +201,7 @@ function Nav() {
             letterSpacing: "0.1em",
           }}
         >
-          Institucional
+          {m.ui.institucional}
         </Link>
       </div>
       <style>{`
@@ -207,6 +213,7 @@ function Nav() {
 
 /* ---------- HERO ---------- */
 function Hero() {
+  const { m } = useTranslations();
   return (
     <section style={{ padding: "120px 24px 80px" }}>
       <div style={{ maxWidth: MAX, margin: "0 auto" }}>
@@ -238,9 +245,7 @@ function Hero() {
             maxWidth: 720,
           }}
         >
-          O Catraca é construído por uma pessoa só, então a gente prioriza no claro. Aqui está o que
-          está em produção, o que vai entrar nos próximos 30, 60 e 90 dias, e onde queremos chegar
-          em um ano. Datas são alvos, não promessas — atualizamos esta página quando algo muda.
+          {m.roadmap.intro}
         </p>
         <div
           style={{
@@ -255,9 +260,9 @@ function Hero() {
             textTransform: "uppercase",
           }}
         >
-          <LegendDot color="var(--brand-magenta)" label="✓ Entregue" />
-          <LegendDot color="var(--warn)" label="◐ Em andamento" />
-          <LegendDot color="var(--fg-2)" label="○ Planejado" />
+          <LegendDot color="var(--brand-magenta)" label={m.ui.entregue} />
+          <LegendDot color="var(--warn)" label={m.ui.emAndamento} />
+          <LegendDot color="var(--fg-2)" label={m.ui.planejado} />
         </div>
       </div>
     </section>
@@ -275,21 +280,23 @@ function LegendDot({ color, label }: { color: string; label: string }) {
 
 /* ---------- TIMELINE ---------- */
 function Timeline() {
+  const { m } = useTranslations();
+  const MILESTONES = milestones(m);
   return (
     <section style={{ padding: "40px 24px 120px" }}>
       <div style={{ maxWidth: MAX, margin: "0 auto", display: "flex", flexDirection: "column", gap: 28 }}>
-        {MILESTONES.map((m, i) => (
-          <MilestoneCard key={m.id} m={m} index={i} />
+        {MILESTONES.map((milestone, i) => (
+          <MilestoneCard key={milestone.id} milestone={milestone} index={i} />
         ))}
       </div>
     </section>
   );
 }
 
-function MilestoneCard({ m, index }: { m: Milestone; index: number }) {
+function MilestoneCard({ milestone, index }: { milestone: Milestone; index: number }) {
   return (
     <article
-      id={m.id}
+      id={milestone.id}
       style={{
         scrollMarginTop: 80,
         position: "relative",
@@ -330,7 +337,7 @@ function MilestoneCard({ m, index }: { m: Milestone; index: number }) {
               marginBottom: 14,
             }}
           >
-            {m.range} · {m.tag}
+            {milestone.range} · {milestone.tag}
           </div>
           <h2
             style={{
@@ -344,13 +351,13 @@ function MilestoneCard({ m, index }: { m: Milestone; index: number }) {
               marginBottom: 18,
             }}
           >
-            {m.title}
+            {milestone.title}
           </h2>
-          <p style={{ fontSize: 14.5, lineHeight: 1.6, color: "var(--fg-1)", margin: 0 }}>{m.intent}</p>
+          <p style={{ fontSize: 14.5, lineHeight: 1.6, color: "var(--fg-1)", margin: 0 }}>{milestone.intent}</p>
         </div>
 
         <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 12 }}>
-          {m.items.map((it, idx) => (
+          {milestone.items.map((it, idx) => (
             <li
               key={idx}
               style={{
@@ -424,6 +431,7 @@ function StatusGlyph({ status }: { status: Status }) {
 
 /* ---------- DISCLAIMER ---------- */
 function Disclaimer() {
+  const { m } = useTranslations();
   return (
     <section style={{ padding: "0 24px 80px" }}>
       <div
@@ -442,9 +450,7 @@ function Disclaimer() {
         <strong style={{ color: "var(--fg-0)", fontFamily: "var(--font-mono)", letterSpacing: "0.06em", textTransform: "uppercase", fontSize: 11 }}>
           Como este roadmap funciona ·
         </strong>{" "}
-        priorização é dirigida por feedback dos primeiros clubes e por bug que doer. Se um item de
-        90 dias virar urgente, ele sobe. Se um item de 30 dias deixar de fazer sentido, ele cai.
-        Esta página reflete o estado atual — sem release notes inflados.
+        {m.roadmap.prioritization}
       </div>
     </section>
   );
@@ -452,6 +458,7 @@ function Disclaimer() {
 
 /* ---------- CTA ---------- */
 function CTA() {
+  const { m } = useTranslations();
   return (
     <section style={{ padding: "80px 24px 120px" }}>
       <div
@@ -469,7 +476,7 @@ function CTA() {
           className="t-eyebrow"
           style={{ color: "var(--brand-magenta)", marginBottom: 18 }}
         >
-          Quer influenciar o roadmap?
+          {m.ui.querInfluenciarORoadmap}
         </div>
         <h2
           style={{
@@ -483,11 +490,10 @@ function CTA() {
             marginBottom: 18,
           }}
         >
-          Diz o que falta.
+          {m.ui.dizOQueFalta}
         </h2>
         <p style={{ fontSize: 16, lineHeight: 1.5, color: "var(--fg-1)", margin: "0 auto 32px", maxWidth: 560 }}>
-          Se você é clube, organizador, torcedor ou investidor e tem um caso real que muda nossa
-          ordem de prioridade — manda. Eu leio tudo.
+          {m.roadmap.contactInvite}
         </p>
         <a
           href={`mailto:${EMAIL}?subject=${encodeURIComponent("Catraca · feedback de roadmap")}`}
@@ -514,6 +520,7 @@ function CTA() {
 
 /* ---------- FOOTER ---------- */
 function Footer() {
+  const { m } = useTranslations();
   return (
     <footer
       style={{
@@ -537,13 +544,13 @@ function Footer() {
           gap: 12,
         }}
       >
-        <div>© 2026 Catraca · São Paulo, BR</div>
+        <div>{m.roadmap.footer}</div>
         <div style={{ display: "flex", gap: 18, flexWrap: "wrap" }}>
           <Link href="/" style={{ color: "inherit" }}>
             Home
           </Link>
           <Link href="/institucional" style={{ color: "inherit" }}>
-            Institucional
+            {m.ui.institucional}
           </Link>
           <span>roadmap · v0.1</span>
         </div>

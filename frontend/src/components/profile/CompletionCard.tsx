@@ -1,3 +1,7 @@
+"use client";
+
+import { t } from "@/lib/i18n";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { Icon } from "@/components/ui/Icon";
 
 interface Item {
@@ -6,11 +10,12 @@ interface Item {
 }
 
 export function CompletionCard({ items }: { items: Item[] }) {
+  const { m } = useTranslations();
   const doneCount = items.filter((i) => i.done).length;
   const pct = items.length === 0 ? 0 : Math.round((doneCount / items.length) * 100);
   return (
     <div className="card" style={{ padding: 22 }}>
-      <div className="t-eyebrow">Perfil</div>
+      <div className="t-eyebrow">{m.account.profileTab}</div>
       <div
         style={{
           fontFamily: "var(--font-display)",
@@ -20,7 +25,7 @@ export function CompletionCard({ items }: { items: Item[] }) {
           marginTop: 4,
         }}
       >
-        Complete seu cadastro
+        {m.account.completeProfile}
       </div>
       <div style={{ marginTop: 16 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 8 }}>
@@ -89,6 +94,7 @@ export function CompletionCard({ items }: { items: Item[] }) {
 }
 
 export function LoyaltyCard({ purchased, target = 3 }: { purchased: number; target?: number }) {
+  const { m } = useTranslations();
   const filled = Math.min(purchased, target);
   return (
     <div
@@ -108,10 +114,10 @@ export function LoyaltyCard({ purchased, target = 3 }: { purchased: number; targ
           letterSpacing: "0.02em",
         }}
       >
-        Torcedor Catraca
+        {m.account.supporterTitle}
       </div>
       <div style={{ fontSize: 12, color: "var(--fg-1)", marginTop: 6, lineHeight: 1.5 }}>
-        Compre {target} ingressos e ganhe 10% de desconto no próximo jogo.
+        {t(m.account.completionReward, { target })}
       </div>
       <div style={{ marginTop: 14, display: "flex", gap: 4 }}>
         {Array.from({ length: target }, (_, i) => (
@@ -127,7 +133,7 @@ export function LoyaltyCard({ purchased, target = 3 }: { purchased: number; targ
         ))}
       </div>
       <div style={{ fontSize: 11, color: "var(--fg-2)", marginTop: 8, fontFamily: "var(--font-mono)" }}>
-        {filled}/{target} · falta {Math.max(target - filled, 0)} {target - filled === 1 ? "ingresso" : "ingressos"}
+        {filled}/{target} {m.ui.falta} {Math.max(target - filled, 0)} {target - filled === 1 ? "ingresso" : "ingressos"}
       </div>
     </div>
   );

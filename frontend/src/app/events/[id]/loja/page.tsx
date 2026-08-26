@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import React from "react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -13,6 +14,7 @@ interface Props {
 }
 
 export default function LojaPage({ params }: Props) {
+  const { m } = useTranslations();
   const { id } = React.use(params);
   const { data: items = [], isLoading } = useAddons(id, "merch");
   const purchase = usePurchaseAddon();
@@ -20,9 +22,9 @@ export default function LojaPage({ params }: Props) {
   async function buy(addonId: string) {
     try {
       await purchase.mutateAsync({ addonId, quantity: 1 });
-      toast.success("Produto adicionado.");
+      toast.success(m.ui.produtoAdicionado);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Não foi possível comprar.");
+      toast.error(err instanceof ApiError ? err.message : m.discovery.storeFailed);
     }
   }
 
@@ -30,7 +32,7 @@ export default function LojaPage({ params }: Props) {
     <MainLayout>
       <div style={{ maxWidth: 840, margin: "0 auto", padding: "48px 24px 96px" }}>
         <Link href={`/events/${id}`} style={{ fontSize: 12, color: "var(--fg-2)" }}>
-          ← Voltar ao evento
+          {m.discovery.backToEvent}
         </Link>
         <h1
           style={{
@@ -43,14 +45,14 @@ export default function LojaPage({ params }: Props) {
             lineHeight: 0.95,
           }}
         >
-          Loja oficial
+          {m.ui.lojaOficial}
         </h1>
         <p style={{ color: "var(--fg-2)", fontSize: 14, marginBottom: 28 }}>
-          Produtos oficiais do clube e da arena. Retire no dia do evento.
+          {m.discovery.storeIntro}
         </p>
 
         {isLoading ? (
-          <div style={{ color: "var(--fg-2)" }}>Carregando…</div>
+          <div style={{ color: "var(--fg-2)" }}>{m.ui.carregando}</div>
         ) : items.length === 0 ? (
           <div
             style={{
@@ -62,7 +64,7 @@ export default function LojaPage({ params }: Props) {
               color: "var(--fg-2)",
             }}
           >
-            Nenhum produto disponível.
+            {m.discovery.storeEmpty}
           </div>
         ) : (
           <div style={{ display: "grid", gap: 10 }}>
