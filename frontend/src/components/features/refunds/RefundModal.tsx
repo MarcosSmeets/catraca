@@ -1,19 +1,23 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Icon } from "@/components/ui/Icon";
 import { useCreateRefund, type RefundReason } from "@/lib/refund-api";
 import { ApiError } from "@/lib/api";
+import type { Messages } from "@/lib/i18n";
 
-const REASONS: Array<{ value: RefundReason; label: string }> = [
-  { value: "event_cancelled", label: "Evento cancelado" },
-  { value: "event_postponed", label: "Evento adiado" },
-  { value: "wrong_ticket", label: "Comprei o ingresso errado" },
-  { value: "duplicate_purchase", label: "Comprei em duplicidade" },
-  { value: "cannot_attend", label: "Não vou conseguir ir" },
-  { value: "other", label: "Outro motivo" },
-];
+function refundReasons(m: Messages): Array<{ value: RefundReason; label: string }> {
+  return [
+    { value: "event_cancelled", label: m.tickets.refundReasonCancelled },
+    { value: "event_postponed", label: m.tickets.refundReasonPostponed },
+    { value: "wrong_ticket", label: m.tickets.refundReasonWrongTicket },
+    { value: "duplicate_purchase", label: m.tickets.refundReasonDuplicate },
+    { value: "cannot_attend", label: m.tickets.refundReasonCannotAttend },
+    { value: "other", label: m.tickets.refundReasonOther },
+  ];
+}
 
 export function RefundModal({
   orderId,
@@ -24,6 +28,8 @@ export function RefundModal({
   open: boolean;
   onClose: () => void;
 }) {
+  const { m } = useTranslations();
+  const REASONS = refundReasons(m);
   const createRefund = useCreateRefund();
   const [reason, setReason] = useState<RefundReason>("cannot_attend");
   const [notes, setNotes] = useState("");
@@ -38,12 +44,12 @@ export function RefundModal({
         reason,
         notes: notes.trim() || undefined,
       });
-      toast.success("Solicitação enviada. Você receberá atualizações por e-mail.");
+      toast.success(m.tickets.refundSubmitted);
       onClose();
       setReason("cannot_attend");
       setNotes("");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Falha ao enviar a solicitação.");
+      toast.error(err instanceof ApiError ? err.message : m.tickets.refundSubmitFailed);
     }
   }
 
@@ -79,7 +85,7 @@ export function RefundModal({
       >
         <div>
           <div className="t-eyebrow" style={{ color: "var(--brand-magenta)" }}>
-            Reembolso
+            {m.tickets.refundTitle}
           </div>
           <h3
             style={{
@@ -92,10 +98,10 @@ export function RefundModal({
               lineHeight: 1,
             }}
           >
-            Solicitar reembolso
+            {m.tickets.refund}
           </h3>
           <p style={{ color: "var(--fg-2)", fontSize: 13, margin: 0 }}>
-            Análise em até 72h úteis. Se aprovado, o estorno aparece no cartão em até 10 dias.
+            {m.tickets.refundHint}
           </p>
         </div>
 
@@ -115,7 +121,7 @@ export function RefundModal({
         </div>
 
         <div>
-          <label className="field-label">Comentário (opcional)</label>
+          <label className="field-label">{m.tickets.refundComment}</label>
           <textarea
             className="input"
             rows={4}
@@ -128,14 +134,14 @@ export function RefundModal({
 
         <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
           <button type="button" className="btn btn-ghost" onClick={onClose}>
-            Cancelar
+            {m.common.cancel}
           </button>
           <button
             type="submit"
             className="btn btn-primary"
             disabled={createRefund.isPending}
           >
-            {createRefund.isPending ? "Enviando…" : "Solicitar"}
+            {createRefund.isPending ? m.ui.enviando : "Solicitar"}
             {!createRefund.isPending && <Icon.arrow size={14} />}
           </button>
         </div>

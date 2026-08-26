@@ -1,5 +1,7 @@
 "use client";
 
+import { resolveApiError } from "@/lib/api-error";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -15,6 +17,7 @@ import { ApiError } from "@/lib/api";
 import type { SportKey } from "@/lib/sports";
 
 export default function EsportesPage() {
+  const { m } = useTranslations();
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const saveFavorites = useSaveFavoriteSports();
@@ -45,8 +48,8 @@ export default function EsportesPage() {
     } catch (err) {
       const message =
         err instanceof ApiError
-          ? `Não foi possível salvar (${err.message}). Você pode tentar de novo ou pular.`
-          : "Falha ao salvar esportes favoritos.";
+          ? `${resolveApiError(err, m)} ${m.auth.sportsRetryOrSkip}`
+          : m.auth.sportsSaveFailed;
       setError(message);
     } finally {
       setSaving(false);
@@ -76,10 +79,10 @@ export default function EsportesPage() {
               lineHeight: 0.95,
             }}
           >
-            Quais esportes você curte?
+            {m.auth.sportsStepTitle}
           </h2>
           <p style={{ color: "var(--fg-1)", fontSize: 14, margin: "0 0 28px", lineHeight: 1.5 }}>
-            Selecione um ou mais. A gente usa pra montar um feed personalizado de jogos e ingressos pra você.
+            {m.auth.sportsStepIntro}
           </p>
 
           <div style={{ display: "grid", gap: 24 }}>
@@ -109,7 +112,7 @@ export default function EsportesPage() {
               onClick={handleContinue}
               disabled={saving}
             >
-              {saving ? "Salvando…" : selected.length === 0 ? "Continuar" : "Continuar"}
+              {saving ? m.ui.salvando : selected.length === 0 ? "Continuar" : "Continuar"}
               {!saving && <Icon.arrow size={16} />}
             </button>
 

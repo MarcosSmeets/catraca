@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import React from "react";
 import Link from "next/link";
 import MainLayout from "@/components/features/MainLayout";
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export default function ArenaPage({ params }: Props) {
+  const { m } = useTranslations();
   const { slug } = React.use(params);
 
   // TODO: wire up to /venues/[slug] + /venues/[slug]/events.
@@ -18,7 +20,7 @@ export default function ArenaPage({ params }: Props) {
     <MainLayout>
       <div style={{ maxWidth: 1100, margin: "0 auto", padding: "48px 24px 96px" }}>
         <Link href="/" style={{ fontSize: 12, color: "var(--fg-2)" }}>
-          ← Voltar
+          {m.discovery.back}
         </Link>
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 24, marginTop: 20, alignItems: "end" }}>
@@ -39,7 +41,7 @@ export default function ArenaPage({ params }: Props) {
             >
               {slug.replace(/-/g, " ")}
             </h1>
-            <p style={{ color: "var(--fg-2)", fontSize: 14, margin: 0 }}>Próximos jogos e informações do estádio.</p>
+            <p style={{ color: "var(--fg-2)", fontSize: 14, margin: 0 }}>{m.discovery.arenaIntro}</p>
           </div>
           <FavoriteButton entityKind="venue" entityId={slug} />
         </div>
@@ -52,9 +54,9 @@ export default function ArenaPage({ params }: Props) {
             marginTop: 40,
           }}
         >
-          <InfoCard icon={<Icon.map size={18} />} title="Como chegar" body="Metrô, estacionamento, mapa da região" />
-          <InfoCard icon={<Icon.pin size={18} />} title="Setores" body="Mapa interativo, acessibilidade" />
-          <InfoCard icon={<Icon.spark size={18} />} title="Galeria 360°" body="Veja a vista de cada setor antes de comprar" />
+          <InfoCard icon={<Icon.map size={18} />} title="Como chegar" body={m.discovery.arenaAccess} />
+          <InfoCard icon={<Icon.pin size={18} />} title={m.ui.setores} body={m.ui.mapaInterativoAcessibilidade} />
+          <InfoCard icon={<Icon.spark size={18} />} title="Galeria 360°" body={m.discovery.arenaViews} />
         </div>
 
         <h2
@@ -67,7 +69,7 @@ export default function ArenaPage({ params }: Props) {
             margin: "48px 0 14px",
           }}
         >
-          Próximos jogos nesta arena
+          {m.discovery.arenaUpcoming}
         </h2>
         <div
           style={{
@@ -79,7 +81,7 @@ export default function ArenaPage({ params }: Props) {
             color: "var(--fg-2)",
           }}
         >
-          Lista de eventos conectada ao backend — integração em andamento.
+          {m.discovery.arenaEventsPending}
         </div>
       </div>
     </MainLayout>

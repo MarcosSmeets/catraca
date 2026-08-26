@@ -8,7 +8,7 @@ import StadiumMap from "@/components/features/StadiumMap";
 import Icon from "@/components/ui/Icon";
 import SportBadge from "@/components/features/SportBadge";
 import { SeatMapSkeleton } from "@/components/ui/Skeleton";
-import { Seat, formatCurrency, formatDate } from "@/lib/mock-data";
+import { Seat } from "@/lib/mock-data";
 import { useEvent, useEventSeats } from "@/lib/events-api";
 import { useResaleListingsByEvent } from "@/lib/resale-api";
 import { useSeatAvailability } from "@/hooks/useSeatAvailability";
@@ -16,6 +16,8 @@ import { useCartStore } from "@/store/cart";
 import { useAuthStore } from "@/store/auth";
 import { apiFetch } from "@/lib/api";
 import { SPORTS, getSportKey } from "@/lib/sports";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
+import { formatCurrencyLocale, formatDateLocale, formatNumberLocale, plural, sportLabelLocale, t } from "@/lib/i18n";
 import { toast } from "sonner";
 
 export default function EventPageClient({
@@ -72,6 +74,7 @@ function EventPageInner({
   const setReservation = useCartStore((s) => s.setReservation);
   const accessToken = useAuthStore((s) => s.accessToken);
 
+  const { locale, m } = useTranslations();
   const sportKey = getSportKey(event.sport) ?? "futebol";
   const meta = SPORTS[sportKey];
   const SportIcon = Icon[meta.icon];
@@ -107,11 +110,9 @@ function EventPageInner({
         res.expiresAt,
       );
     } catch {
-      toast.error("Não foi possível reservar no servidor. Tente novamente.");
+      toast.error(m.event.reserveFailed);
     }
-    toast.success(
-      `${selectedSeats.length} assento${selectedSeats.length > 1 ? "s" : ""} adicionado${selectedSeats.length > 1 ? "s" : ""} ao carrinho`,
-    );
+    toast.success(plural(m.event.seatsAddedToCart, selectedSeats.length));
     router.push("/cart");
   }
 
@@ -124,7 +125,7 @@ function EventPageInner({
       });
     } else if (typeof navigator !== "undefined") {
       navigator.clipboard.writeText(window.location.href);
-      toast.success("Link copiado para a área de transferência");
+      toast.success(m.event.linkCopied);
     }
   }
 
@@ -132,7 +133,7 @@ function EventPageInner({
     e.preventDefault();
     await new Promise((r) => setTimeout(r, 400));
     setWaitlistSubmitted(true);
-    toast.success("Você entrou na lista de espera!");
+    toast.success(m.event.waitlistToast);
   }
 
   return (
@@ -187,14 +188,14 @@ function EventPageInner({
             }}
           >
             <Link href="/" style={{ color: "inherit", textDecoration: "none" }}>
-              Início
+              {m.event.breadcrumbHome}
             </Link>
             <Icon.chevron size={12} />
             <Link
               href={`/search?org=${orgSlug}`}
               style={{ color: "inherit", textDecoration: "none" }}
             >
-              Explorar
+              {m.ui.explorar}
             </Link>
             <Icon.chevron size={12} />
             <span style={{ color: "var(--fg-1)" }}>{event.title}</span>
@@ -202,7 +203,7 @@ function EventPageInner({
 
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
             <SportBadge sport={event.sport} />
-            {isSoldOut && <span className="badge badge-danger">Esgotado</span>}
+            {isSoldOut && <span className="badge badge-danger">{m.event.soldOut}</span>}
             <span className="badge">{event.league}</span>
             {event.vibeChips?.map((chip) =>
               chip === "DEMO" ? (
@@ -244,9 +245,8 @@ function EventPageInner({
                 lineHeight: 1.4,
               }}
             >
-              <strong>Modo demo.</strong> Este evento faz parte da fase de testes do
-              Catraca: ingressos custam <strong>R$ 0,00</strong> e todas as cadeiras
-              estão disponíveis. Use à vontade para experimentar o fluxo de compra.
+              <strong>{m.event.demoModeStrong}</strong> {m.event.demoModeBefore}{" "}
+              <strong>{formatCurrencyLocale(0, locale)}</strong> {m.event.demoModeAfter}
             </div>
           )}
 
@@ -296,7 +296,7 @@ function EventPageInner({
                 fontSize: 15,
               }}
             >
-              <Icon.calendar size={16} stroke={1.6} /> {formatDate(event.startsAt)}
+              <Icon.calendar size={16} stroke={1.6} /> {formatDateLocale(event.startsAt, locale)}
             </div>
             <div
               style={{
@@ -315,7 +315,7 @@ function EventPageInner({
               style={{ color: "var(--fg-1)" }}
               onClick={handleShare}
             >
-              <Icon.share size={15} /> Compartilhar
+              <Icon.share size={15} /> {m.ui.compartilhar}
             </button>
           </div>
         </div>
@@ -391,7 +391,7 @@ function EventPageInner({
               }}
             >
               <div style={{ padding: "18px 24px", borderRight: "1px solid var(--line)" }}>
-                <div className="t-eyebrow">Capacidade</div>
+                <div className="t-eyebrow">{m.ui.capacidade}</div>
                 <div
                   style={{
                     fontFamily: "var(--font-display)",
@@ -399,11 +399,11 @@ function EventPageInner({
                     marginTop: 4,
                   }}
                 >
-                  {event.venue.capacity.toLocaleString("pt-BR")}
+                  {formatNumberLocale(event.venue.capacity, locale)}
                 </div>
               </div>
               <div style={{ padding: "18px 24px", borderRight: "1px solid var(--line)" }}>
-                <div className="t-eyebrow">Cidade</div>
+                <div className="t-eyebrow">{m.ui.cidade}</div>
                 <div
                   style={{
                     fontFamily: "var(--font-display)",
@@ -415,7 +415,7 @@ function EventPageInner({
                 </div>
               </div>
               <div style={{ padding: "18px 24px" }}>
-                <div className="t-eyebrow">Esporte</div>
+                <div className="t-eyebrow">{m.sports.sport}</div>
                 <div
                   style={{
                     fontFamily: "var(--font-display)",
@@ -423,7 +423,7 @@ function EventPageInner({
                     marginTop: 4,
                   }}
                 >
-                  {meta.label}
+                  {sportLabelLocale(sportKey, locale)}
                 </div>
               </div>
             </div>
@@ -443,7 +443,7 @@ function EventPageInner({
               aria-expanded={showDescription}
             >
               <div>
-                <div className="t-eyebrow">Detalhes</div>
+                <div className="t-eyebrow">{m.ui.detalhes}</div>
                 <div
                   style={{
                     fontFamily: "var(--font-display)",
@@ -453,7 +453,7 @@ function EventPageInner({
                     marginTop: 2,
                   }}
                 >
-                  Informações e regulamento
+                  {m.event.infoTitle}
                 </div>
               </div>
               <Icon.chevronDown
@@ -478,15 +478,13 @@ function EventPageInner({
                 }}
               >
                 <p style={{ margin: "0 0 10px" }}>
-                  Abertura dos portões: 2h antes do jogo. Apresente seu QR code na catraca —
-                  tela ou impresso.
+                  {m.event.ruleGates}
                 </p>
                 <p style={{ margin: "0 0 10px" }}>
-                  Menores de 12 anos não pagam se acompanhados. Entre 12 e 17 anos, meia
-                  entrada com documento.
+                  {m.event.ruleMinors}
                 </p>
                 <p style={{ margin: 0 }}>
-                  Em caso de cancelamento, reembolso automático em até 7 dias úteis.
+                  {m.event.ruleRefund}
                 </p>
               </div>
             )}
@@ -505,7 +503,7 @@ function EventPageInner({
               }}
             >
               <div>
-                <div className="t-eyebrow">Escolha seus assentos</div>
+                <div className="t-eyebrow">{m.event.chooseSeats}</div>
                 <div
                   style={{
                     fontFamily: "var(--font-display)",
@@ -515,7 +513,7 @@ function EventPageInner({
                     marginTop: 2,
                   }}
                 >
-                  Mapa da arena
+                  {m.ui.mapaDaArena}
                 </div>
               </div>
               <div
@@ -532,10 +530,10 @@ function EventPageInner({
                   flexWrap: "wrap",
                 }}
               >
-                <Legend color="var(--seat-available)" label="Disponível" />
+                <Legend color="var(--seat-available)" label={m.event.legendAvailable} />
                 <Legend color="var(--seat-premium)" label="Premium" />
-                <Legend color="var(--seat-selected)" label="Selecionado" />
-                <Legend color="var(--seat-unavailable)" label="Indisponível" />
+                <Legend color="var(--seat-selected)" label={m.ui.selecionado} />
+                <Legend color="var(--seat-unavailable)" label={m.event.legendUnavailable} />
               </div>
             </div>
 
@@ -551,7 +549,7 @@ function EventPageInner({
                       letterSpacing: "0.02em",
                     }}
                   >
-                    Esgotado
+                    {m.event.soldOut}
                   </div>
                   <p
                     style={{
@@ -561,7 +559,7 @@ function EventPageInner({
                       marginBottom: 24,
                     }}
                   >
-                    Todos os ingressos para este evento foram vendidos.
+                    {m.event.allSeatsSold}
                   </p>
                   {!waitlistSubmitted ? (
                     <form
@@ -577,17 +575,17 @@ function EventPageInner({
                         type="email"
                         required
                         className="input"
-                        placeholder="seu@email.com.br"
+                        placeholder={m.ui.seuEmailComBr}
                         value={waitlistEmail}
                         onChange={(e) => setWaitlistEmail(e.target.value)}
                       />
                       <button type="submit" className="btn btn-primary btn-sm">
-                        Entrar
+                        {m.event.joinWaitlist}
                       </button>
                     </form>
                   ) : (
                     <p style={{ color: "var(--fg-1)", fontSize: 13 }}>
-                      ✓ Você está na lista de espera.
+                      {m.event.waitlistJoined}
                     </p>
                   )}
                 </div>
@@ -608,7 +606,7 @@ function EventPageInner({
           {/* Resale */}
           <div className="card">
             <div style={{ padding: "18px 24px", borderBottom: "1px solid var(--line)" }}>
-              <div className="t-eyebrow">Torcedores</div>
+              <div className="t-eyebrow">{m.event.supporters}</div>
               <div
                 style={{
                   fontFamily: "var(--font-display)",
@@ -618,14 +616,14 @@ function EventPageInner({
                   marginTop: 2,
                 }}
               >
-                Revenda
+                {m.event.resale}
               </div>
               <div style={{ color: "var(--fg-2)", fontSize: 13, marginTop: 4 }}>
                 {resaleLoading
-                  ? "Carregando ofertas…"
+                  ? m.ui.carregandoOfertas
                   : resaleRows.length === 0
-                    ? "Nenhum ingresso anunciado na revenda por enquanto."
-                    : `${resaleRows.length} ingresso${resaleRows.length !== 1 ? "s" : ""} anunciado${resaleRows.length !== 1 ? "s" : ""} por torcedores.`}
+                    ? m.event.resaleEmpty
+                    : plural(m.event.resaleCount, resaleRows.length)}
               </div>
             </div>
             {resaleRows.length > 0 && (
@@ -651,7 +649,7 @@ function EventPageInner({
                           marginTop: 2,
                         }}
                       >
-                        Fileira {row.row} · Assento {row.number}
+                        {t(m.event.rowSeat, { row: row.row ?? "—", seat: row.number ?? "—" })}
                       </div>
                     </div>
                     <div
@@ -662,7 +660,7 @@ function EventPageInner({
                         letterSpacing: "0.02em",
                       }}
                     >
-                      {formatCurrency(row.priceCents)}
+                      {formatCurrencyLocale(row.priceCents, locale)}
                     </div>
                     <button
                       className="btn btn-secondary btn-sm"
@@ -675,7 +673,7 @@ function EventPageInner({
                         router.push(path);
                       }}
                     >
-                      Comprar
+                      {m.event.buy}
                     </button>
                   </div>
                 ))}
@@ -688,7 +686,7 @@ function EventPageInner({
         <aside style={{ position: "sticky", top: 96, alignSelf: "flex-start" }}>
           <div className="card" style={{ padding: 24 }}>
             <div className="t-eyebrow" style={{ marginBottom: 12 }}>
-              Resumo do pedido
+              {m.event.orderSummary}
             </div>
             {selectedSeats.length === 0 ? (
               <>
@@ -701,15 +699,15 @@ function EventPageInner({
                   }}
                 >
                   {isSoldOut
-                    ? "Este evento está esgotado. Confira a revenda abaixo."
-                    : "Selecione um ou mais assentos no mapa ao lado."}
+                    ? m.event.soldOutSeeResale
+                    : m.event.pickSeatsHint}
                 </div>
                 <button
                   className="btn btn-primary btn-lg"
                   style={{ width: "100%" }}
                   disabled
                 >
-                  {isSoldOut ? "Esgotado" : "Selecione um assento"}
+                  {isSoldOut ? m.event.soldOut : m.event.pickASeat}
                 </button>
               </>
             ) : (
@@ -741,7 +739,7 @@ function EventPageInner({
                         className="t-mono"
                         style={{ color: "var(--fg-0)" }}
                       >
-                        {formatCurrency(seat.priceCents)}
+                        {formatCurrencyLocale(seat.priceCents, locale)}
                       </span>
                     </div>
                   ))}
@@ -762,8 +760,8 @@ function EventPageInner({
                         color: "var(--fg-1)",
                       }}
                     >
-                      <span>Subtotal</span>
-                      <span className="t-mono">{formatCurrency(subtotalCents)}</span>
+                      <span>{m.ui.subtotal}</span>
+                      <span className="t-mono">{formatCurrencyLocale(subtotalCents, locale)}</span>
                     </div>
                     <div
                       style={{
@@ -772,8 +770,8 @@ function EventPageInner({
                         color: "var(--fg-1)",
                       }}
                     >
-                      <span>Taxa ({event.serviceFeePercent}%)</span>
-                      <span className="t-mono">{formatCurrency(feeCents)}</span>
+                      <span>{m.ui.taxa}{event.serviceFeePercent}%)</span>
+                      <span className="t-mono">{formatCurrencyLocale(feeCents, locale)}</span>
                     </div>
                     <div
                       style={{
@@ -783,14 +781,14 @@ function EventPageInner({
                         marginTop: 4,
                       }}
                     >
-                      <span className="t-eyebrow">Total</span>
+                      <span className="t-eyebrow">{m.ui.total}</span>
                       <span
                         style={{
                           fontFamily: "var(--font-display)",
                           fontSize: 26,
                         }}
                       >
-                        {formatCurrency(totalCents)}
+                        {formatCurrencyLocale(totalCents, locale)}
                       </span>
                     </div>
                   </div>
@@ -800,8 +798,7 @@ function EventPageInner({
                   style={{ width: "100%" }}
                   onClick={handleAddToCart}
                 >
-                  <Icon.ticket size={18} /> Adicionar ao carrinho (
-                  {selectedSeats.length})
+                  <Icon.ticket size={18} /> {t(m.event.addToCart, { count: selectedSeats.length })}
                 </button>
               </>
             )}
@@ -813,7 +810,7 @@ function EventPageInner({
                 lineHeight: 1.5,
               }}
             >
-              Seus assentos serão reservados por 10 minutos após adicionar ao carrinho.
+              {m.event.holdNotice}
             </div>
           </div>
           <div style={{ textAlign: "center", marginTop: 16 }}>
@@ -825,7 +822,7 @@ function EventPageInner({
                 textDecoration: "none",
               }}
             >
-              ← Ver outros eventos
+              {m.event.seeOtherEvents}
             </Link>
           </div>
         </aside>
@@ -860,11 +857,11 @@ function EventPageInner({
                 letterSpacing: "0.02em",
               }}
             >
-              {formatCurrency(totalCents)}
+              {formatCurrencyLocale(totalCents, locale)}
             </div>
           </div>
           <button onClick={handleAddToCart} className="btn btn-primary btn-sm">
-            Adicionar
+            {m.event.add}
           </button>
         </div>
       )}

@@ -1,5 +1,7 @@
 "use client";
 
+import { formatDateLocale } from "@/lib/i18n";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Icon } from "@/components/ui/Icon";
@@ -11,9 +13,9 @@ import {
 import { useAuthStore } from "@/store/auth";
 import { ApiError } from "@/lib/api";
 
-const CONFIRM_PHRASE = "EXCLUIR CONTA";
-
 export function PerfilPrivacidade() {
+  const { locale, m } = useTranslations();
+  const CONFIRM_PHRASE = m.account.deleteAccountPhrase;
   const { data: job, isLoading } = useDataExport();
   const requestExport = useRequestDataExport();
   const deleteAccount = useDeleteAccount();
@@ -25,39 +27,37 @@ export function PerfilPrivacidade() {
   async function handleExport() {
     try {
       await requestExport.mutateAsync();
-      toast.success("Solicitação registrada. Você receberá um e-mail quando o arquivo estiver pronto.");
+      toast.success(m.account.exportRequested);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Falha ao solicitar exportação.");
+      toast.error(err instanceof ApiError ? err.message : m.account.exportFailed);
     }
   }
 
   async function handleDelete() {
     if (typedConfirm !== CONFIRM_PHRASE) {
-      toast.error("Digite exatamente a frase de confirmação.");
+      toast.error(m.account.confirmPhraseExactly);
       return;
     }
     try {
       await deleteAccount.mutateAsync(typedConfirm);
-      toast.success("Conta excluída.");
+      toast.success(m.account.accountDeleted);
       clearAuth();
       window.location.href = "/";
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Falha ao excluir a conta.");
+      toast.error(err instanceof ApiError ? err.message : m.account.accountDeleteFailed);
     }
   }
 
   return (
     <div style={{ display: "grid", gap: 32 }}>
       <section>
-        <h3 style={sectionTitle}>Exportar meus dados</h3>
+        <h3 style={sectionTitle}>{m.account.exportMyData}</h3>
         <p style={{ color: "var(--fg-2)", fontSize: 13, margin: "0 0 14px", maxWidth: 600 }}>
-          Sob a LGPD, você tem direito a uma cópia de todos os dados que armazenamos sobre você.
-          Vamos preparar um arquivo .zip com histórico de compras, preferências e dados pessoais.
-          O link expira em 7 dias.
+          {m.account.lgpdExplain}
         </p>
 
         {isLoading ? (
-          <div style={{ color: "var(--fg-2)", fontSize: 13 }}>Carregando…</div>
+          <div style={{ color: "var(--fg-2)", fontSize: 13 }}>{m.ui.carregando}</div>
         ) : job && job.status !== "ready" && job.status !== "failed" ? (
           <div
             style={{
@@ -70,8 +70,8 @@ export function PerfilPrivacidade() {
               maxWidth: 600,
             }}
           >
-            <Icon.clock size={14} /> Preparando seu arquivo desde{" "}
-            {new Date(job.requestedAt).toLocaleString("pt-BR")}…
+            <Icon.clock size={14} /> {m.ui.preparandoSeuArquivoDesde}{" "}
+            {formatDateLocale(job.requestedAt, locale)}…
           </div>
         ) : job?.status === "ready" && job.downloadUrl ? (
           <a
@@ -80,7 +80,7 @@ export function PerfilPrivacidade() {
             className="btn btn-primary"
             style={{ width: "fit-content" }}
           >
-            <Icon.arrow size={16} /> Baixar arquivo
+            <Icon.arrow size={16} /> {m.ui.baixarArquivo}
           </a>
         ) : (
           <button
@@ -89,7 +89,7 @@ export function PerfilPrivacidade() {
             onClick={handleExport}
             disabled={requestExport.isPending}
           >
-            {requestExport.isPending ? "Solicitando…" : "Solicitar exportação"}
+            {requestExport.isPending ? "Solicitando…" : m.account.requestExport}
           </button>
         )}
       </section>
@@ -102,10 +102,9 @@ export function PerfilPrivacidade() {
           borderRadius: 12,
         }}
       >
-        <h3 style={{ ...sectionTitle, color: "var(--danger)" }}>Excluir conta</h3>
+        <h3 style={{ ...sectionTitle, color: "var(--danger)" }}>{m.account.deleteAccount}</h3>
         <p style={{ color: "var(--fg-1)", fontSize: 13, margin: "0 0 16px", maxWidth: 600 }}>
-          Ação permanente. Seus ingressos já comprados continuarão válidos, mas seu histórico
-          pessoal, preferências e métodos de pagamento serão apagados. Pedidos em andamento serão cancelados.
+          {m.account.deleteExplain}
         </p>
 
         {confirmStep === 0 && (
@@ -115,18 +114,18 @@ export function PerfilPrivacidade() {
             style={{ color: "var(--danger)", borderColor: "var(--danger)" }}
             onClick={() => setConfirmStep(1)}
           >
-            <Icon.trash size={16} /> Excluir minha conta
+            <Icon.trash size={16} /> {m.account.deleteMyAccount}
           </button>
         )}
 
         {confirmStep === 1 && (
           <div style={{ display: "grid", gap: 10 }}>
             <p style={{ fontSize: 13, color: "var(--fg-0)", margin: 0, fontWeight: 600 }}>
-              Tem certeza? Esta ação não pode ser desfeita.
+              {m.account.areYouSure}
             </p>
             <div style={{ display: "flex", gap: 8 }}>
               <button type="button" className="btn btn-ghost" onClick={() => setConfirmStep(0)}>
-                Voltar
+                {m.account.goBack}
               </button>
               <button
                 type="button"
@@ -144,7 +143,7 @@ export function PerfilPrivacidade() {
           <div style={{ display: "grid", gap: 10 }}>
             <div>
               <label className="field-label">
-                Digite <b style={{ color: "var(--danger)" }}>{CONFIRM_PHRASE}</b> para confirmar
+                Digite <b style={{ color: "var(--danger)" }}>{CONFIRM_PHRASE}</b> {m.account.toConfirm}
               </label>
               <input
                 className="input"
@@ -156,7 +155,7 @@ export function PerfilPrivacidade() {
             </div>
             <div style={{ display: "flex", gap: 8 }}>
               <button type="button" className="btn btn-ghost" onClick={() => { setConfirmStep(0); setTypedConfirm(""); }}>
-                Cancelar
+                {m.common.cancel}
               </button>
               <button
                 type="button"
@@ -165,7 +164,7 @@ export function PerfilPrivacidade() {
                 onClick={handleDelete}
                 disabled={deleteAccount.isPending || typedConfirm !== CONFIRM_PHRASE}
               >
-                {deleteAccount.isPending ? "Excluindo…" : "Excluir permanentemente"}
+                {deleteAccount.isPending ? "Excluindo…" : m.account.deletePermanently}
               </button>
             </div>
           </div>

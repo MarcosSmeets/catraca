@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
+import type { Messages } from "@/lib/i18n";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import type { TicketStatusCount } from "@/lib/admin-api";
 
@@ -7,11 +9,13 @@ interface TicketStatusDonutProps {
   data: TicketStatusCount[];
 }
 
-const STATUS_LABEL: Record<TicketStatusCount["status"], string> = {
-  VALID: "Válidos",
-  USED: "Usados",
-  CANCELLED: "Cancelados",
-};
+function statusLabel(m: Messages): Record<TicketStatusCount["status"], string> {
+  return {
+    VALID: m.admin.validos,
+    USED: m.admin.usados,
+    CANCELLED: m.admin.cancelados,
+  };
+}
 
 const STATUS_COLORS: Record<TicketStatusCount["status"], string> = {
   VALID: "var(--color-accent)",
@@ -33,6 +37,8 @@ function StatusTooltip({
   payload?: TooltipPayloadItem[];
   total: number;
 }) {
+  const { m } = useTranslations();
+  const STATUS_LABEL = statusLabel(m);
   if (!active || !payload || payload.length === 0) return null;
   const point = payload[0].payload;
   const pct = total > 0 ? ((point.count / total) * 100).toFixed(1) : "0.0";
@@ -49,6 +55,8 @@ function StatusTooltip({
 }
 
 export function TicketStatusDonut({ data }: TicketStatusDonutProps) {
+  const { m } = useTranslations();
+  const STATUS_LABEL = statusLabel(m);
   const total = data.reduce((acc, d) => acc + d.count, 0);
 
   return (

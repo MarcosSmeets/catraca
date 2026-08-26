@@ -1,5 +1,7 @@
 "use client";
 
+import { formatCurrencyLocale, formatDateLocale } from "@/lib/i18n";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import MainLayout from "@/components/features/MainLayout";
@@ -8,7 +10,7 @@ import Icon from "@/components/ui/Icon";
 import Modal from "@/components/ui/Modal";
 import Input from "@/components/ui/Input";
 import { TicketSkeleton } from "@/components/ui/Skeleton";
-import { formatCurrency, formatDate, type Ticket } from "@/lib/mock-data";
+import { type Ticket } from "@/lib/mock-data";
 import { useTicket } from "@/lib/tickets-api";
 import {
   useCancelResaleListingMutation,
@@ -38,6 +40,7 @@ function effectiveStatus(ticket: Ticket): string {
 }
 
 export default function TicketDetailPage({ params }: Props) {
+  const { locale, m } = useTranslations();
   const resolvedParams = React.use(params);
   const ticketId = resolvedParams.id;
   const { data: ticket, isLoading } = useTicket(ticketId);
@@ -74,11 +77,11 @@ export default function TicketDetailPage({ params }: Props) {
   async function handleCreateListing() {
     const cents = quotePriceCents;
     if (!cents) {
-      toast.error("Informe um preço válido em reais.");
+      toast.error(m.tickets.invalidPrice);
       return;
     }
     if (!resaleQuote?.eligible || resaleQuote.priceCents !== cents) {
-      toast.error("Aguarde a validação do preço antes de anunciar.");
+      toast.error(m.tickets.waitForQuote);
       return;
     }
     try {
@@ -86,10 +89,10 @@ export default function TicketDetailPage({ params }: Props) {
       await createListing.mutateAsync({ ticketId, priceCents: cents });
       setPriceReais("");
       setResaleOpen(false);
-      toast.success("Ingresso anunciado na revenda.");
+      toast.success(m.tickets.listed);
     } catch (e: unknown) {
       setListingActivationPending(false);
-      toast.error(e instanceof Error ? e.message : "Não foi possível anunciar.");
+      toast.error(e instanceof Error ? e.message : m.tickets.listFailed);
     }
   }
 
@@ -99,9 +102,9 @@ export default function TicketDetailPage({ params }: Props) {
       setListingActivationPending(false);
       await cancelListing.mutateAsync(activeListing.id);
       setResaleOpen(false);
-      toast.success("Anúncio cancelado.");
+      toast.success(m.tickets.listingCancelled);
     } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : "Não foi possível cancelar.");
+      toast.error(e instanceof Error ? e.message : m.tickets.cancelFailed);
     }
   }
 
@@ -109,15 +112,15 @@ export default function TicketDetailPage({ params }: Props) {
     if (!ticket) return;
     if (typeof navigator !== "undefined" && navigator.share) {
       navigator.share({
-        title: ev ? `Ingresso — ${ev.homeTeam} vs ${ev.awayTeam}` : "Meu Ingresso",
+        title: ev ? `${m.tickets.ticket} — ${ev.homeTeam} vs ${ev.awayTeam}` : m.tickets.shareTitle,
         text: ev
-          ? `Meu ingresso para ${ev.homeTeam} vs ${ev.awayTeam}`
-          : "Meu ingresso Catraca",
+          ? `${m.tickets.shareTextPrefix} ${ev.homeTeam} vs ${ev.awayTeam}`
+          : m.tickets.shareFallback,
         url: window.location.href,
       });
     } else if (typeof navigator !== "undefined") {
       navigator.clipboard.writeText(window.location.href);
-      toast.success("Link copiado!");
+      toast.success(m.checkout.shareLinkCopied);
     }
   }
 
@@ -151,7 +154,7 @@ export default function TicketDetailPage({ params }: Props) {
               letterSpacing: "0.02em",
             }}
           >
-            Ingresso não encontrado
+            {m.tickets.notFound}
           </h1>
           <Link
             href="/tickets"
@@ -163,7 +166,7 @@ export default function TicketDetailPage({ params }: Props) {
               textDecoration: "none",
             }}
           >
-            ← Voltar para meus ingressos
+            {m.tickets.backToTickets}
           </Link>
         </div>
       </MainLayout>
@@ -194,7 +197,7 @@ export default function TicketDetailPage({ params }: Props) {
             href="/tickets"
             style={{ color: "inherit", textDecoration: "none" }}
           >
-            Meus ingressos
+            {m.tickets.myTickets}
           </Link>
           <Icon.chevron size={12} />
           <span
@@ -222,16 +225,16 @@ export default function TicketDetailPage({ params }: Props) {
           {ev?.league && (
             <span className="badge badge-magenta-soft">{ev.league}</span>
           )}
-          {isListed && <span className="badge badge-magenta-soft"><Icon.refresh size={11} /> Anunciado</span>}
+          {isListed && <span className="badge badge-magenta-soft"><Icon.refresh size={11} /> {m.ui.anunciado}</span>}
           {isValid && !isListed && !resaleStateUnavailable && (
             <span className="badge badge-success">
-              <Icon.check size={11} /> Válido
+              <Icon.check size={11} /> {m.tickets.statusValid}
             </span>
           )}
-          {effStatus === "USED" && <span className="badge">Utilizado</span>}
-          {effStatus === "EXPIRED" && <span className="badge">Expirado</span>}
+          {effStatus === "USED" && <span className="badge">{m.ui.utilizado}</span>}
+          {effStatus === "EXPIRED" && <span className="badge">{m.ui.expirado}</span>}
           {effStatus === "CANCELLED" && (
-            <span className="badge badge-danger">Cancelado</span>
+            <span className="badge badge-danger">{m.ui.cancelado}</span>
           )}
         </div>
 
@@ -246,23 +249,23 @@ export default function TicketDetailPage({ params }: Props) {
               margin: "0 auto 20px",
             }}
           >
-            Este ingresso não foi utilizado — o evento já aconteceu.
+            {m.tickets.notUsedEventPassed}
           </p>
         )}
 
-        {isListed && <p role="status" style={{ textAlign: "center", color: "var(--fg-1)", fontSize: 13, margin: "0 auto 20px", maxWidth: 480 }}>QR e ações de titular ficam bloqueados enquanto este ingresso está anunciado.</p>}
+        {isListed && <p role="status" style={{ textAlign: "center", color: "var(--fg-1)", fontSize: 13, margin: "0 auto 20px", maxWidth: 480 }}>{m.tickets.lockedWhileListed}</p>}
 
         {resaleListingsLoading && (
           <p role="status" aria-live="polite" style={{ textAlign: "center", color: "var(--fg-2)", fontSize: 13, margin: "0 auto 20px", maxWidth: 480 }}>
-            Verificando a situação de revenda antes de liberar o QR…
+            {m.tickets.checkingListing}
           </p>
         )}
 
         {resaleListingsError && (
           <div role="alert" style={{ display: "grid", justifyItems: "center", gap: 10, textAlign: "center", color: "var(--fg-1)", fontSize: 13, margin: "0 auto 20px", maxWidth: 480 }}>
-            <span>Não foi possível confirmar se este ingresso está anunciado. O QR e as ações permanecem bloqueados por segurança.</span>
+            <span>{m.tickets.listingCheckFailed}</span>
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => void retryResaleListings()}>
-              Tentar novamente
+              {m.common.retry}
             </button>
           </div>
         )}
@@ -285,7 +288,7 @@ export default function TicketDetailPage({ params }: Props) {
           >
             {seat && (
               <div className="card" style={{ padding: 20 }}>
-                <div className="t-eyebrow">Valor pago</div>
+                <div className="t-eyebrow">{m.tickets.amountPaid}</div>
                 <div
                   style={{
                     fontFamily: "var(--font-display)",
@@ -294,12 +297,12 @@ export default function TicketDetailPage({ params }: Props) {
                     letterSpacing: "0.02em",
                   }}
                 >
-                  {formatCurrency(seat.priceCents)}
+                  {formatCurrencyLocale(seat.priceCents, locale)}
                 </div>
               </div>
             )}
             <div className="card" style={{ padding: 20 }}>
-              <div className="t-eyebrow">Comprado em</div>
+              <div className="t-eyebrow">{m.ui.compradoEm}</div>
               <div
                 style={{
                   fontFamily: "var(--font-display)",
@@ -308,7 +311,7 @@ export default function TicketDetailPage({ params }: Props) {
                   letterSpacing: "0.02em",
                 }}
               >
-                {formatDate(ticket.purchasedAt)}
+                {formatDateLocale(ticket.purchasedAt, locale)}
               </div>
             </div>
           </div>
@@ -325,7 +328,7 @@ export default function TicketDetailPage({ params }: Props) {
           }}
         >
           <button className="btn btn-secondary" onClick={handleShare}>
-            <Icon.share size={16} /> Compartilhar
+            <Icon.share size={16} /> {m.ui.compartilhar}
           </button>
           {isValid && (
             <button
@@ -334,7 +337,7 @@ export default function TicketDetailPage({ params }: Props) {
               disabled={listingTransitionPending || resaleStateUnavailable}
             >
               <Icon.refresh size={16} />
-              {activeListing ? "Gerenciar anúncio" : "Anunciar na revenda"}
+              {activeListing ? m.tickets.manageListing : m.tickets.listForResale}
             </button>
           )}
           {actionsAllowed && (
@@ -342,7 +345,7 @@ export default function TicketDetailPage({ params }: Props) {
               className="btn btn-secondary"
               onClick={() => setTransferOpen(true)}
             >
-              <Icon.arrow size={16} /> Transferir
+              <Icon.arrow size={16} /> {m.tickets.transfer}
             </button>
           )}
           {actionsAllowed && !existingRefund && (
@@ -352,7 +355,7 @@ export default function TicketDetailPage({ params }: Props) {
               style={{ color: "var(--danger)" }}
               onClick={() => setRefundOpen(true)}
             >
-              Solicitar reembolso
+              {m.tickets.refund}
             </button>
           )}
         </div>
@@ -371,7 +374,7 @@ export default function TicketDetailPage({ params }: Props) {
               color: "var(--fg-1)",
             }}
           >
-            Reembolso em andamento — {existingRefund.status.toLowerCase()}.{" "}
+            {m.tickets.refundInProgress} {existingRefund.status.toLowerCase()}.{" "}
             <Link href={`/orders/${ticket.orderId}`} style={{ color: "var(--brand-magenta)" }}>
               Ver status →
             </Link>
@@ -393,7 +396,7 @@ export default function TicketDetailPage({ params }: Props) {
               textDecoration: "none",
             }}
           >
-            ← Voltar para meus ingressos
+            {m.tickets.backToTickets}
           </Link>
         </div>
       </div>
@@ -401,55 +404,55 @@ export default function TicketDetailPage({ params }: Props) {
       <Modal
         open={resaleOpen && !resaleStateUnavailable}
         onClose={() => setResaleOpen(false)}
-        title={activeListing ? "Anúncio ativo" : "Anunciar na revenda"}
+        title={activeListing ? m.tickets.activeListing : m.tickets.listForResale}
       >
         {activeListing ? (
           <div style={{ display: "grid", gap: 16 }}>
             <p style={{ color: "var(--fg-1)", fontSize: 14, margin: 0 }}>
-              Este ingresso está anunciado por{" "}
+              {m.tickets.listedForBefore}{" "}
               <span
                 style={{
                   fontFamily: "var(--font-display)",
                   color: "var(--fg-0)",
                 }}
               >
-                {formatCurrency(activeListing.priceCents)}
+                {formatCurrencyLocale(activeListing.priceCents, locale)}
               </span>
-              . Cancele o anúncio para voltar a usar o QR.
+              {m.tickets.listedForAfter}
             </p>
             <button
               className="btn btn-secondary"
               onClick={handleCancelListing}
               disabled={cancelListing.isPending}
             >
-              {cancelListing.isPending ? "Cancelando…" : "Cancelar anúncio"}
+              {cancelListing.isPending ? m.ui.cancelando : m.tickets.cancelListing}
             </button>
           </div>
         ) : (
           <div style={{ display: "grid", gap: 16 }}>
-            <p style={{ color: "var(--fg-1)", fontSize: 14, margin: 0 }}>Escolha o preço. A cotação abaixo confirma o limite, a taxa e seu valor líquido.</p>
+            <p style={{ color: "var(--fg-1)", fontSize: 14, margin: 0 }}>{m.tickets.pricingHint}</p>
             <Input
-              label="Preço (R$)"
+              label={m.tickets.priceLabel}
               type="text"
               inputMode="decimal"
               placeholder="ex: 120,00"
               value={priceReais}
               onChange={(e) => setPriceReais(e.target.value)}
             />
-            {quoteError && <div role="alert" style={{ color: "var(--danger)", fontSize: 12 }}>Não foi possível validar este ingresso agora. Tente novamente.</div>}
+            {quoteError && <div role="alert" style={{ color: "var(--danger)", fontSize: 12 }}>{m.tickets.quoteFailed}</div>}
             {resaleQuote && <div aria-live="polite" style={{ display: "grid", gap: 8, padding: 14, border: "1px solid var(--line)", borderRadius: 12, background: "var(--bg-1)" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><span>Valor original</span><strong className="t-mono">{formatCurrency(resaleQuote.originalPriceCents)}</strong></div>
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><span>Teto permitido</span><strong className="t-mono">{formatCurrency(resaleQuote.maxPriceCents)}</strong></div>
-              {resaleQuote.feeCents != null && <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><span>Taxa Catraca (5%)</span><strong className="t-mono">− {formatCurrency(resaleQuote.feeCents)}</strong></div>}
-              {resaleQuote.sellerNetCents != null && <div style={{ display: "flex", justifyContent: "space-between", gap: 12, paddingTop: 10, borderTop: "1px solid var(--line)" }}><strong>Você recebe</strong><strong className="t-mono">{formatCurrency(resaleQuote.sellerNetCents)}</strong></div>}
-              {!resaleQuote.eligible && <p role="alert" style={{ margin: 0, color: "var(--danger)", fontSize: 12 }}>Este ingresso ou preço não está elegível para revenda.</p>}
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><span>{m.tickets.originalValue}</span><strong className="t-mono">{formatCurrencyLocale(resaleQuote.originalPriceCents, locale)}</strong></div>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><span>{m.ui.tetoPermitido}</span><strong className="t-mono">{formatCurrencyLocale(resaleQuote.maxPriceCents, locale)}</strong></div>
+              {resaleQuote.feeCents != null && <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><span>{m.ui.taxaCatraca5}</span><strong className="t-mono">− {formatCurrencyLocale(resaleQuote.feeCents, locale)}</strong></div>}
+              {resaleQuote.sellerNetCents != null && <div style={{ display: "flex", justifyContent: "space-between", gap: 12, paddingTop: 10, borderTop: "1px solid var(--line)" }}><strong>{m.tickets.youReceive}</strong><strong className="t-mono">{formatCurrencyLocale(resaleQuote.sellerNetCents, locale)}</strong></div>}
+              {!resaleQuote.eligible && <p role="alert" style={{ margin: 0, color: "var(--danger)", fontSize: 12 }}>{m.tickets.notEligible}</p>}
             </div>}
             <button
               className="btn btn-primary"
               onClick={handleCreateListing}
               disabled={createListing.isPending || quoteLoading || !resaleQuote?.eligible || resaleQuote.priceCents !== quotePriceCents}
             >
-              {createListing.isPending ? "Anunciando…" : quoteLoading ? "Validando preço…" : "Anunciar ingresso"}
+              {createListing.isPending ? m.ui.anunciando : quoteLoading ? m.tickets.validatingPrice : m.tickets.listTicket}
             </button>
           </div>
         )}

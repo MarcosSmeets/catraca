@@ -1,5 +1,8 @@
 "use client";
 
+import type { Messages } from "@/lib/i18n";
+import { formatNumberLocale } from "@/lib/i18n";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import React from "react";
 import Link from "next/link";
 import { useLiveOccupancy } from "@/lib/gate-ops-api";
@@ -15,21 +18,25 @@ const STATUS_COLOR: Record<string, string> = {
   idle: "var(--fg-3)",
 };
 
-const STATUS_LABEL: Record<string, string> = {
-  ok: "Fluindo",
-  slow: "Lento",
-  congested: "Congestionado",
-  idle: "Vazio",
+function statusLabel(m: Messages): Record<string, string> {
+    return {
+  ok: m.admin.fluindo,
+  slow: m.admin.lento,
+  congested: m.admin.congestionado,
+  idle: m.admin.vazio,
 };
+}
 
 export default function LiveEventPage({ params }: Props) {
+  const { locale, m } = useTranslations();
+  const STATUS_LABEL = statusLabel(m);
   const { id } = React.use(params);
   const { data, isLoading } = useLiveOccupancy(id);
 
   return (
     <div style={{ padding: 32, maxWidth: 1200 }}>
       <Link href={`/admin/events/${id}`} style={{ fontSize: 12, color: "var(--fg-2)" }}>
-        ← Voltar ao evento
+        {m.admin.voltarAoEvento}
       </Link>
       <h1
         style={{
@@ -41,16 +48,16 @@ export default function LiveEventPage({ params }: Props) {
           margin: "16px 0 8px",
         }}
       >
-        Portaria ao vivo
+        {m.admin.portariaAoVivo}
       </h1>
       <p style={{ color: "var(--fg-2)", fontSize: 14, marginBottom: 24 }}>
-        Atualização a cada 5 segundos. Identifique gargalos e abra portões extras quando necessário.
+        {m.admin.atualizacaoACada5Segundos}
       </p>
 
       {isLoading ? (
-        <div style={{ color: "var(--fg-2)" }}>Conectando…</div>
+        <div style={{ color: "var(--fg-2)" }}>{m.admin.conectando}</div>
       ) : !data ? (
-        <div style={{ color: "var(--fg-2)" }}>Sem dados para este evento.</div>
+        <div style={{ color: "var(--fg-2)" }}>{m.admin.semDadosParaEsteEvento}</div>
       ) : (
         <>
           {/* Top stats */}
@@ -63,17 +70,17 @@ export default function LiveEventPage({ params }: Props) {
             }}
           >
             <SummaryTile
-              label="Ocupação total"
+              label={m.admin.ocupacaoTotal}
               value={`${Math.round((data.totalCheckedIn / data.totalCapacity) * 100)}%`}
-              sub={`${data.totalCheckedIn.toLocaleString("pt-BR")} / ${data.totalCapacity.toLocaleString("pt-BR")}`}
+              sub={`${formatNumberLocale(data.totalCheckedIn, locale)} / ${formatNumberLocale(data.totalCapacity, locale)}`}
             />
             <SummaryTile
-              label="Tempo médio"
+              label={m.admin.tempoMedio}
               value={`${data.avgEntryTimeSeconds}s`}
-              sub="Por scan no evento"
+              sub={m.admin.porScanNoEvento}
             />
             <SummaryTile
-              label="Portões"
+              label={m.admin.portoes}
               value={data.gates.length}
               sub={`${data.gates.filter((g) => g.status === "congested").length} congestionados`}
               alert={data.gates.some((g) => g.status === "congested")}
@@ -91,7 +98,7 @@ export default function LiveEventPage({ params }: Props) {
               margin: "0 0 14px",
             }}
           >
-            Por portão
+            {m.admin.porPortao}
           </h2>
           <div
             style={{
@@ -169,9 +176,9 @@ export default function LiveEventPage({ params }: Props) {
                   >
                     <span>
                       <b style={{ color: "var(--fg-0)" }}>
-                        {g.checkedIn.toLocaleString("pt-BR")}
+                        {formatNumberLocale(g.checkedIn, locale)}
                       </b>
-                      /{g.capacity.toLocaleString("pt-BR")}
+                      /{formatNumberLocale(g.capacity, locale)}
                     </span>
                     <span style={{ textAlign: "right" }}>
                       ⏱ {g.avgScanSeconds}s

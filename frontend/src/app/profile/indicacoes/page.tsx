@@ -1,14 +1,16 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import Link from "next/link";
 import { toast } from "sonner";
 import MainLayout from "@/components/features/MainLayout";
 import { Icon } from "@/components/ui/Icon";
 import { useReferralSummary } from "@/lib/referral-api";
 import { share } from "@/lib/share";
-import { formatCurrency } from "@/lib/mock-data";
+import { formatCurrencyLocale, formatDateOnlyLocale, t } from "@/lib/i18n";
 
 export default function IndicacoesPage() {
+  const { locale, m } = useTranslations();
   const { data, isLoading } = useReferralSummary();
 
   const origin = typeof window !== "undefined" ? window.location.origin : "";
@@ -16,19 +18,19 @@ export default function IndicacoesPage() {
 
   async function handleShare() {
     const result = await share({
-      title: "Compre ingressos com desconto na Catraca",
-      text: `Use meu código e ganhe ${formatCurrency(data?.rewardCents ?? 0)} no primeiro ingresso.`,
+      title: m.account.referralShareTitle,
+      text: t(m.account.referralShareText, { amount: formatCurrencyLocale(data?.rewardCents ?? 0, locale) }),
       url: link,
     });
-    if (result === "copied") toast.success("Link copiado.");
-    else if (result === "shared") toast.success("Compartilhado.");
+    if (result === "copied") toast.success(m.checkout.shareLinkCopied);
+    else if (result === "shared") toast.success(m.checkout.shareDone);
   }
 
   return (
     <MainLayout>
       <div style={{ maxWidth: 760, margin: "0 auto", padding: "48px 24px 96px" }}>
         <Link href="/profile" style={{ fontSize: 12, color: "var(--fg-2)" }}>
-          ← Voltar ao perfil
+          {m.account.backToProfile}
         </Link>
         <h1
           style={{
@@ -41,18 +43,18 @@ export default function IndicacoesPage() {
             lineHeight: 0.95,
           }}
         >
-          Indique & ganhe
+          {m.account.referralTitle}
         </h1>
         <p style={{ color: "var(--fg-2)", fontSize: 14, marginBottom: 32, maxWidth: 560 }}>
           {data
-            ? `Ganhe ${formatCurrency(data.rewardCents)} de crédito para cada amigo que comprar o primeiro ingresso pela Catraca usando seu link. Eles também ganham.`
-            : "Ganhe crédito para cada amigo que comprar o primeiro ingresso."}
+            ? t(m.account.referralExplain, { amount: formatCurrencyLocale(data.rewardCents, locale) })
+            : m.account.referralIntro}
         </p>
 
         {isLoading ? (
-          <div style={{ color: "var(--fg-2)" }}>Carregando…</div>
+          <div style={{ color: "var(--fg-2)" }}>{m.ui.carregando}</div>
         ) : !data ? (
-          <div style={{ color: "var(--fg-2)" }}>Erro ao carregar dados.</div>
+          <div style={{ color: "var(--fg-2)" }}>{m.account.referralLoadFailed}</div>
         ) : (
           <>
             <div
@@ -65,7 +67,7 @@ export default function IndicacoesPage() {
               }}
             >
               <div className="t-eyebrow" style={{ color: "var(--brand-magenta)" }}>
-                Seu código
+                {m.account.referralYourCode}
               </div>
               <code
                 style={{
@@ -101,10 +103,10 @@ export default function IndicacoesPage() {
                     navigator.clipboard.writeText(link).then(() => toast.success("Link copiado."));
                   }}
                 >
-                  Copiar link
+                  {m.ui.copiarLink}
                 </button>
                 <button type="button" className="btn btn-primary" onClick={handleShare}>
-                  <Icon.share size={14} /> Compartilhar
+                  <Icon.share size={14} /> {m.ui.compartilhar}
                 </button>
               </div>
             </div>
@@ -117,9 +119,9 @@ export default function IndicacoesPage() {
                 marginBottom: 32,
               }}
             >
-              <Stat label="Convidados" value={data.invitedCount} />
-              <Stat label="Converteram" value={data.convertedCount} />
-              <Stat label="Ganho" value={formatCurrency(data.earnedCents)} accent />
+              <Stat label={m.ui.convidados} value={data.invitedCount} />
+              <Stat label={m.ui.converteram} value={data.convertedCount} />
+              <Stat label={m.ui.ganho} value={formatCurrencyLocale(data.earnedCents, locale)} accent />
             </div>
 
             <h2
@@ -132,7 +134,7 @@ export default function IndicacoesPage() {
                 margin: "0 0 14px",
               }}
             >
-              Últimas indicações
+              {m.account.referralRecent}
             </h2>
             {data.referrals.length === 0 ? (
               <div
@@ -146,7 +148,7 @@ export default function IndicacoesPage() {
                   fontSize: 13,
                 }}
               >
-                Nenhum amigo convidado ainda. Compartilhe seu link!
+                {m.account.referralEmpty}
               </div>
             ) : (
               <div style={{ display: "grid", gap: 8 }}>
@@ -164,9 +166,9 @@ export default function IndicacoesPage() {
                     }}
                   >
                     <div>
-                      <div style={{ fontWeight: 600 }}>{r.name ?? r.email ?? "Convidado"}</div>
+                      <div style={{ fontWeight: 600 }}>{r.name ?? r.email ?? m.ui.convidado}</div>
                       <div style={{ fontSize: 11, color: "var(--fg-2)", marginTop: 3 }}>
-                        {new Date(r.at).toLocaleDateString("pt-BR")}
+                        {formatDateOnlyLocale(r.at, locale)}
                       </div>
                     </div>
                     <span
@@ -190,8 +192,8 @@ export default function IndicacoesPage() {
                       {r.status === "purchased"
                         ? "Convertido"
                         : r.status === "signed_up"
-                          ? "Cadastrou"
-                          : "Convidado"}
+                          ? m.ui.cadastrou
+                          : m.ui.convidado}
                     </span>
                   </div>
                 ))}

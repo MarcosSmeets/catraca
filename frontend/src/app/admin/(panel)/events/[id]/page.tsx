@@ -1,5 +1,7 @@
 "use client";
 
+import { t, type Messages } from "@/lib/i18n";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import Link from "next/link";
 import { useState } from "react";
 import { useParams } from "next/navigation";
@@ -15,13 +17,15 @@ import { Button } from "@/components/ui";
 import type { EventStatus } from "@/lib/mock-data";
 import type { Seat } from "@/lib/mock-data";
 
-const STATUS_LABELS: Record<EventStatus, string> = {
-  DRAFT: "Rascunho",
-  ON_SALE: "À Venda",
-  SOLD_OUT: "Esgotado",
-  CANCELLED: "Cancelado",
-  EXPIRED: "Expirado",
+function statusLabels(m: Messages): Record<EventStatus, string> {
+    return {
+  DRAFT: m.admin.rascunho,
+  ON_SALE: m.admin.aVenda,
+  SOLD_OUT: m.admin.esgotado,
+  CANCELLED: m.admin.cancelado,
+  EXPIRED: m.admin.expirado,
 };
+}
 
 const STATUS_COLORS: Record<EventStatus, string> = {
   DRAFT: "bg-surface-high text-on-surface/60",
@@ -43,6 +47,8 @@ function InfoRow({ label, value }: { label: string; value: string }) {
 }
 
 export default function AdminEventDetailPage() {
+  const { locale, m } = useTranslations();
+  const STATUS_LABELS = statusLabels(m);
   const { id } = useParams<{ id: string }>();
   const qc = useQueryClient();
 
@@ -85,9 +91,7 @@ export default function AdminEventDetailPage() {
       qc.invalidateQueries({ queryKey: ["admin-event", id] });
       setCancelOpen(false);
       setCancelConfirm("");
-      alert(
-        `Evento cancelado. ${data.ticketsAffected} ingresso(s) marcados como cancelados e ${data.refundsEnqueued} reembolso(s) na fila.`
-      );
+      alert(t(m.admin.eventCancelledSummary, { tickets: data.ticketsAffected, refunds: data.refundsEnqueued }));
     },
   });
 
@@ -104,7 +108,7 @@ export default function AdminEventDetailPage() {
   if (isError || !event) {
     return (
       <p className="text-sm font-body text-error bg-error/5 px-4 py-3 rounded-sm">
-        Evento não encontrado.
+        {m.admin.eventoNaoEncontrado}
       </p>
     );
   }
@@ -112,7 +116,7 @@ export default function AdminEventDetailPage() {
   const status = event.status as EventStatus;
 
   function formatDate(iso: string) {
-    return new Date(iso).toLocaleDateString("pt-BR", {
+    return new Date(iso).toLocaleDateString(locale, {
       day: "2-digit",
       month: "long",
       year: "numeric",
@@ -131,7 +135,7 @@ export default function AdminEventDetailPage() {
               href="/admin/events"
               className="text-xs font-body text-on-surface/40 hover:text-on-surface transition-colors"
             >
-              ← Eventos
+              {m.admin.eventos}
             </Link>
           </div>
           <h1 className="font-display font-black text-3xl text-on-surface tracking-tight">
@@ -155,7 +159,7 @@ export default function AdminEventDetailPage() {
               onClick={() => publishMutation.mutate(id)}
               disabled={publishMutation.isPending}
             >
-              {publishMutation.isPending ? "Publicando..." : "Publicar Evento"}
+              {publishMutation.isPending ? m.admin.publicando : m.admin.publicarEvento}
             </Button>
           )}
           {(status === "ON_SALE" || status === "SOLD_OUT") && (
@@ -164,7 +168,7 @@ export default function AdminEventDetailPage() {
               size="sm"
               onClick={() => setCancelOpen(true)}
             >
-              Cancelar Evento
+              {m.admin.cancelarEvento}
             </Button>
           )}
         </div>
@@ -174,14 +178,13 @@ export default function AdminEventDetailPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/50 p-4">
           <div className="w-full max-w-md bg-surface-lowest rounded-sm p-6 flex flex-col gap-4">
             <h2 className="font-display font-black text-lg text-on-surface tracking-tight">
-              Cancelar evento?
+              {m.admin.cancelarEvento2}
             </h2>
             <p className="text-sm font-body text-on-surface/70">
-              Esta ação marca o evento como <strong>CANCELADO</strong>, cancela todos os ingressos
-              vendidos e enfileira reembolso integral para cada compra. Não pode ser desfeita.
+              {m.admin.estaAcaoMarcaOEvento} <strong>{m.admin.cancelado2}</strong>{m.admin.cancelaTodosOsIngressosVendidos}
             </p>
             <p className="text-xs font-body text-on-surface/50">
-              Para confirmar, digite o nome do evento:{" "}
+              {m.admin.paraConfirmarDigiteONome}{" "}
               <span className="font-display font-semibold text-on-surface">{event.title}</span>
             </p>
             <input
@@ -194,7 +197,7 @@ export default function AdminEventDetailPage() {
             />
             {cancelMutation.isError && (
               <p className="text-xs font-body text-error">
-                {(cancelMutation.error as Error)?.message ?? "Falha ao cancelar evento"}
+                {(cancelMutation.error as Error)?.message ?? m.admin.falhaAoCancelarEvento}
               </p>
             )}
             <div className="flex justify-end gap-2 pt-2">
@@ -207,7 +210,7 @@ export default function AdminEventDetailPage() {
                 }}
                 disabled={cancelMutation.isPending}
               >
-                Voltar
+                {m.admin.voltar}
               </Button>
               <Button
                 variant="primary"
@@ -215,7 +218,7 @@ export default function AdminEventDetailPage() {
                 onClick={() => cancelMutation.mutate(id)}
                 disabled={cancelConfirm !== event.title || cancelMutation.isPending}
               >
-                {cancelMutation.isPending ? "Cancelando..." : "Cancelar evento"}
+                {cancelMutation.isPending ? m.admin.cancelando : m.admin.cancelarEvento3}
               </Button>
             </div>
           </div>
@@ -224,12 +227,12 @@ export default function AdminEventDetailPage() {
 
       {/* Info grid */}
       <div className="bg-surface-low border border-outline-variant rounded-sm p-6 grid grid-cols-2 md:grid-cols-4 gap-6">
-        <InfoRow label="Esporte" value={event.sport} />
-        <InfoRow label="Liga" value={event.league} />
-        <InfoRow label="Data" value={formatDate(event.startsAt)} />
-        <InfoRow label="Estádio" value={event.venue?.name ?? "—"} />
+        <InfoRow label={m.admin.esporte} value={event.sport} />
+        <InfoRow label={m.admin.liga} value={event.league} />
+        <InfoRow label={m.admin.data} value={formatDate(event.startsAt)} />
+        <InfoRow label={m.admin.estadio} value={event.venue?.name ?? "—"} />
         <InfoRow
-          label="Preço mínimo"
+          label={m.admin.precoMinimo}
           value={
             event.minPriceCents
               ? `R$ ${(event.minPriceCents / 100).toFixed(2)}`
@@ -237,33 +240,33 @@ export default function AdminEventDetailPage() {
           }
         />
         <InfoRow
-          label="Preço máximo"
+          label={m.admin.precoMaximo}
           value={
             event.maxPriceCents
               ? `R$ ${(event.maxPriceCents / 100).toFixed(2)}`
               : "—"
           }
         />
-        <InfoRow label="Taxa de serviço" value={`${event.serviceFeePercent}%`} />
-        <InfoRow label="Assentos" value={String(seats?.length ?? "—")} />
+        <InfoRow label={m.admin.taxaDeServico} value={`${event.serviceFeePercent}%`} />
+        <InfoRow label={m.admin.assentos} value={String(seats?.length ?? "—")} />
       </div>
 
       {/* Sections */}
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <h2 className="font-display font-black text-xl text-on-surface tracking-tight">
-            Seções
+            {m.admin.secoes}
           </h2>
           <Link href={`/admin/events/${id}/sections/new`}>
             <Button variant="secondary" size="sm">
-              + Nova Seção
+              {m.admin.novaSecao}
             </Button>
           </Link>
         </div>
 
         {!sections || sections.length === 0 ? (
           <p className="text-sm font-body text-on-surface/40 py-4 text-center">
-            Nenhuma seção cadastrada.
+            {m.admin.nenhumaSecaoCadastrada}
           </p>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
@@ -279,7 +282,7 @@ export default function AdminEventDetailPage() {
                   />
                 ) : (
                   <div className="h-24 bg-surface-high flex items-center justify-center">
-                    <span className="text-on-surface/20 text-xs font-body">Sem foto</span>
+                    <span className="text-on-surface/20 text-xs font-body">{m.admin.semFoto}</span>
                   </div>
                 )}
                 <div className="px-3 py-2">
@@ -297,21 +300,21 @@ export default function AdminEventDetailPage() {
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <h2 className="font-display font-black text-xl text-on-surface tracking-tight">
-            Assentos{" "}
+            {m.admin.assentos}{" "}
             <span className="font-body font-normal text-on-surface/40 text-base">
               ({seats?.length ?? 0})
             </span>
           </h2>
           <Link href={`/admin/events/${id}/seats/new`}>
             <Button variant="secondary" size="sm">
-              + Adicionar Assentos
+              {m.admin.adicionarAssentos}
             </Button>
           </Link>
         </div>
 
         {!seats || seats.length === 0 ? (
           <p className="text-sm font-body text-on-surface/40 py-4 text-center">
-            Nenhum assento cadastrado.
+            {m.admin.nenhumAssentoCadastrado}
           </p>
         ) : (
           <div className="border border-outline-variant rounded-sm overflow-hidden">
@@ -319,16 +322,16 @@ export default function AdminEventDetailPage() {
               <thead className="bg-surface-low border-b border-outline-variant">
                 <tr>
                   <th className="text-left px-4 py-2.5 font-display font-semibold text-xs uppercase tracking-tight text-on-surface/50">
-                    Seção
+                    {m.admin.secao}
                   </th>
                   <th className="text-left px-4 py-2.5 font-display font-semibold text-xs uppercase tracking-tight text-on-surface/50">
-                    Fileira
+                    {m.admin.fileira}
                   </th>
                   <th className="text-left px-4 py-2.5 font-display font-semibold text-xs uppercase tracking-tight text-on-surface/50">
-                    Número
+                    {m.admin.numero}
                   </th>
                   <th className="text-right px-4 py-2.5 font-display font-semibold text-xs uppercase tracking-tight text-on-surface/50">
-                    Preço
+                    {m.admin.preco}
                   </th>
                   <th className="text-right px-4 py-2.5 font-display font-semibold text-xs uppercase tracking-tight text-on-surface/50">
                     Status
@@ -365,7 +368,7 @@ export default function AdminEventDetailPage() {
             </table>
             {seats.length > 50 && (
               <p className="text-xs text-center font-body text-on-surface/30 py-3 border-t border-outline-variant">
-                Exibindo 50 de {seats.length} assentos
+                {m.admin.exibindo50De} {seats.length} assentos
               </p>
             )}
           </div>

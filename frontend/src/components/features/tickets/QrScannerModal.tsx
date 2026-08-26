@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -13,6 +14,7 @@ const TICKET_CODE_RE = /^CATRACA-TK-[A-Za-z0-9]+$/;
 const READER_ELEMENT_ID = "admin-ticket-qr-reader";
 
 export default function QrScannerModal({ open, onClose, onDetected }: QrScannerModalProps) {
+  const { m } = useTranslations();
   const [error, setError] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
   const scannerRef = useRef<{ stop: () => Promise<void>; clear: () => void } | null>(null);
@@ -64,8 +66,8 @@ export default function QrScannerModal({ open, onClose, onDetected }: QrScannerM
         if (cancelled) return;
         const message =
           err instanceof Error && err.name === "NotAllowedError"
-            ? "Permissão de câmera negada. Digite o código manualmente."
-            : "Não foi possível acessar a câmera. Digite o código manualmente.";
+            ? m.tickets.cameraDenied
+            : m.tickets.cameraUnavailable;
         setError(message);
       }
     })();
@@ -108,16 +110,16 @@ export default function QrScannerModal({ open, onClose, onDetected }: QrScannerM
       className="fixed inset-0 z-50 flex flex-col bg-black"
       role="dialog"
       aria-modal="true"
-      aria-label="Escanear QR do ingresso"
+      aria-label={m.tickets.scanTicketQr}
     >
       <div className="flex items-center justify-between px-4 py-3 bg-black/80 text-white">
         <p className="font-display font-semibold text-sm uppercase tracking-tight">
-          Escanear QR do Ingresso
+          {m.tickets.scanTicketQrTitle}
         </p>
         <button
           onClick={onClose}
           className="w-10 h-10 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 transition-colors duration-150"
-          aria-label="Fechar scanner"
+          aria-label={m.tickets.closeScanner}
         >
           <svg
             width="18"
@@ -149,7 +151,7 @@ export default function QrScannerModal({ open, onClose, onDetected }: QrScannerM
               onClick={onClose}
               className="px-5 py-3 bg-gradient-to-br from-accent to-accent/85 text-on-accent font-display font-semibold text-sm rounded-sm"
             >
-              Fechar
+              {m.common.close}
             </button>
           </div>
         )}
@@ -157,7 +159,7 @@ export default function QrScannerModal({ open, onClose, onDetected }: QrScannerM
 
       {!error && (
         <div className="px-4 py-4 bg-black/80 text-white/70 text-xs font-body text-center">
-          Aponte a câmera para o QR do ingresso.
+          {m.tickets.pointCameraHint}
         </div>
       )}
     </div>,

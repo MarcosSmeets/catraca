@@ -1,11 +1,14 @@
 "use client";
 
+import type { Messages } from "@/lib/i18n";
+import { formatCurrencyLocale, formatDateOnlyLocale } from "@/lib/i18n";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import React, { useState } from "react";
 import Link from "next/link";
 import MainLayout from "@/components/features/MainLayout";
 import Button from "@/components/ui/Button";
 import Badge from "@/components/ui/Badge";
-import { formatCurrency } from "@/lib/mock-data";
+
 import { useOrder } from "@/lib/orders-api";
 import { useRefundForOrder } from "@/lib/refund-api";
 import { RefundModal } from "@/components/features/refunds/RefundModal";
@@ -15,12 +18,14 @@ interface Props {
   params: Promise<{ id: string }>;
 }
 
-const ORDER_STATUS_LABELS: Record<string, string> = {
-  PAID: "Pago",
-  PENDING: "Pendente",
-  FAILED: "Falhou",
-  REFUNDED: "Reembolsado",
-};
+function orderStatusLabels(m: Messages): Record<string, string> {
+  return {
+    PAID: m.ui.pago,
+    PENDING: m.ui.pendente,
+    FAILED: m.ui.falhou,
+    REFUNDED: m.ui.reembolsado,
+  };
+}
 
 const ORDER_STATUS_VARIANTS: Record<string, "vibe" | "status" | "outline"> = {
   PAID: "vibe",
@@ -30,6 +35,8 @@ const ORDER_STATUS_VARIANTS: Record<string, "vibe" | "status" | "outline"> = {
 };
 
 export default function OrderPage({ params }: Props) {
+  const { locale, m } = useTranslations();
+  const ORDER_STATUS_LABELS = orderStatusLabels(m);
   const { id } = React.use(params);
   const { data: order, isLoading } = useOrder(id);
   const { data: refund } = useRefundForOrder(order?.id);
@@ -56,9 +63,9 @@ export default function OrderPage({ params }: Props) {
     return (
       <MainLayout>
         <div className="max-w-3xl mx-auto px-6 py-10 text-center">
-          <p className="font-display font-bold text-xl text-on-surface/30 uppercase">Pedido não encontrado</p>
+          <p className="font-display font-bold text-xl text-on-surface/30 uppercase">{m.tickets.orderNotFound}</p>
           <Link href="/profile" className="text-sm text-on-surface/40 underline underline-offset-2 mt-4 block">
-            Ver meus pedidos
+            {m.tickets.seeMyOrders}
           </Link>
         </div>
       </MainLayout>
@@ -71,13 +78,13 @@ export default function OrderPage({ params }: Props) {
         {/* Header */}
         <div className="mb-8">
           <p className="text-xs font-body uppercase tracking-widest text-on-surface/40 mb-1">
-            Confirmação
+            {m.tickets.confirmation}
           </p>
           <h1 className="font-display font-black text-3xl md:text-4xl text-on-surface tracking-tight uppercase mb-2">
-            Pedido
+            {m.tickets.order}
           </h1>
           <p className="text-sm font-body text-on-surface/50">
-            Número do pedido:{" "}
+            {m.tickets.orderNumber}{" "}
             <span className="font-medium text-on-surface">#{id.slice(0, 8).toUpperCase()}</span>
           </p>
         </div>
@@ -90,10 +97,10 @@ export default function OrderPage({ params }: Props) {
             </div>
             <div>
               <p className="font-display font-bold text-sm tracking-tight text-on-surface">
-                Pagamento confirmado
+                {m.tickets.paymentConfirmedTitle}
               </p>
               <p className="text-xs font-body text-on-surface/50 mt-0.5">
-                Seus ingressos foram gerados e estão disponíveis em &ldquo;Meus Ingressos&rdquo;.
+                {m.tickets.ticketsGenerated}
               </p>
             </div>
           </div>
@@ -104,7 +111,7 @@ export default function OrderPage({ params }: Props) {
           <div className="bg-surface-lowest rounded-md p-5">
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-display font-bold text-xs uppercase tracking-widest text-on-surface/40">
-                Resumo do pedido
+                {m.event.orderSummary}
               </h2>
               <Badge
                 label={ORDER_STATUS_LABELS[order.status] ?? order.status}
@@ -119,17 +126,17 @@ export default function OrderPage({ params }: Props) {
                 <span className="font-body text-on-surface">—</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="font-body text-on-surface/50">Data</span>
+                <span className="font-body text-on-surface/50">{m.ui.data}</span>
                 <span className="font-body text-on-surface">
-                  {new Date(order.createdAt).toLocaleDateString("pt-BR")}
+                  {formatDateOnlyLocale(order.createdAt, locale)}
                 </span>
               </div>
               <div className="pt-3 border-t border-outline-variant flex justify-between">
                 <span className="font-display font-bold uppercase tracking-tight text-on-surface">
-                  Total pago (com taxas aplicáveis)
+                  {m.tickets.totalPaidWithFees}
                 </span>
                 <span className="font-display font-black text-xl tracking-tight text-on-surface">
-                  {formatCurrency(order.totalCents)}
+                  {formatCurrencyLocale(order.totalCents, locale)}
                 </span>
               </div>
             </div>
@@ -139,7 +146,7 @@ export default function OrderPage({ params }: Props) {
           {refund && (
             <div className="bg-surface-lowest rounded-md p-5">
               <h2 className="font-display font-bold text-xs uppercase tracking-widest text-on-surface/40 mb-4">
-                Status do reembolso
+                {m.tickets.refundStatus}
               </h2>
               <RefundTimeline status={refund.status} events={refund.events} />
               {refund.notes && (
@@ -153,10 +160,10 @@ export default function OrderPage({ params }: Props) {
           {/* Actions */}
           <div className="flex flex-col sm:flex-row gap-3">
             <Link href="/tickets" className="flex-1">
-              <Button fullWidth>Ver meus ingressos</Button>
+              <Button fullWidth>{m.checkout.seeMyTickets}</Button>
             </Link>
             <Link href="/search" className="flex-1">
-              <Button fullWidth variant="secondary">Explorar mais eventos</Button>
+              <Button fullWidth variant="secondary">{m.tickets.exploreMoreEvents}</Button>
             </Link>
           </div>
 
@@ -167,7 +174,7 @@ export default function OrderPage({ params }: Props) {
               className="btn btn-ghost"
               style={{ alignSelf: "flex-start", fontSize: 13, color: "var(--danger)" }}
             >
-              Solicitar reembolso →
+              {m.tickets.requestRefundArrow}
             </button>
           )}
         </div>

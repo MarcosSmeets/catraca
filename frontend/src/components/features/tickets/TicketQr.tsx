@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import QRCode from "react-qr-code";
 
 type Props = {
@@ -10,6 +11,7 @@ type Props = {
 
 /** Renders a QR code from the ticket payload (no external image API). */
 export function TicketQr({ value, size, className }: Props) {
+  const { m } = useTranslations();
   return (
     <div
       className={`bg-white flex items-center justify-center ${className ?? ""}`}
@@ -21,7 +23,7 @@ export function TicketQr({ value, size, className }: Props) {
         level="M"
         fgColor="#0a0a0a"
         bgColor="#ffffff"
-        title="Código do ingresso"
+        title={m.tickets.ticketCode}
       />
     </div>
   );

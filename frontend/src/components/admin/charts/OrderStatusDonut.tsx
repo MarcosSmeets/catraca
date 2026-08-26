@@ -1,8 +1,11 @@
 "use client";
 
+import type { Messages } from "@/lib/i18n";
+import { formatCurrencyLocale } from "@/lib/i18n";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useState } from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
-import { formatCurrency } from "@/lib/mock-data";
+
 import type { OrderStatusMetric } from "@/lib/admin-api";
 
 interface OrderStatusDonutProps {
@@ -11,12 +14,14 @@ interface OrderStatusDonutProps {
 
 type Scope = "all" | "30d";
 
-const STATUS_LABEL: Record<OrderStatusMetric["status"], string> = {
-  PENDING: "Pendentes",
-  PAID: "Pagos",
-  FAILED: "Falharam",
-  REFUNDED: "Estornados",
-};
+function statusLabel(m: Messages): Record<OrderStatusMetric["status"], string> {
+  return {
+    PENDING: m.admin.pendentes,
+    PAID: m.admin.pagos,
+    FAILED: m.admin.falharam,
+    REFUNDED: m.admin.estornados,
+  };
+}
 
 const STATUS_COLORS: Record<OrderStatusMetric["status"], string> = {
   PAID: "var(--color-accent)",
@@ -45,6 +50,8 @@ function OrderTooltip({
   payload?: TooltipPayloadItem[];
   total: number;
 }) {
+  const { locale, m } = useTranslations();
+  const STATUS_LABEL = statusLabel(m);
   if (!active || !payload || payload.length === 0) return null;
   const point = payload[0].payload;
   const pct = total > 0 ? ((point.count / total) * 100).toFixed(1) : "0.0";
@@ -58,13 +65,15 @@ function OrderTooltip({
         <span className="text-on-surface/50 font-body text-xs">({pct}%)</span>
       </p>
       <p className="text-xs text-on-surface/50 font-body">
-        {formatCurrency(point.amountCents)}
+        {formatCurrencyLocale(point.amountCents, locale)}
       </p>
     </div>
   );
 }
 
 export function OrderStatusDonut({ data }: OrderStatusDonutProps) {
+  const { locale, m } = useTranslations();
+  const STATUS_LABEL = statusLabel(m);
   const [scope, setScope] = useState<Scope>("all");
 
   const chartData: ChartDatum[] = data.map((d) => ({
@@ -99,14 +108,14 @@ export function OrderStatusDonut({ data }: OrderStatusDonutProps) {
               : "bg-surface-high text-on-surface/60 hover:text-on-surface"
           }`}
         >
-          Total
+          {m.admin.total}
         </button>
       </div>
 
       <div className="flex flex-col items-center gap-4">
         {total === 0 ? (
           <div className="flex items-center justify-center text-sm text-on-surface/40 font-body h-56">
-            Nenhum pedido no período.
+            {m.admin.nenhumPedidoNoPeriodo}
           </div>
         ) : (
           <ResponsiveContainer width="100%" height={220}>

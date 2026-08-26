@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useEffect, useMemo, useState } from "react";
 
 function diff(to: Date) {
@@ -16,6 +17,7 @@ function diff(to: Date) {
 }
 
 export function MatchCountdown({ to, compact }: { to: string | Date; compact?: boolean }) {
+  const { m } = useTranslations();
   const target = useMemo(() => (typeof to === "string" ? new Date(to) : to), [to]);
   const [value, setValue] = useState(() => diff(target));
 
@@ -25,7 +27,7 @@ export function MatchCountdown({ to, compact }: { to: string | Date; compact?: b
   }, [target]);
 
   if (value.done) {
-    return <span className={`countdown-done${compact ? " is-compact" : ""}`}>COMEÇOU</span>;
+    return <span className={`countdown-done${compact ? " is-compact" : ""}`}>{m.event.countdownStarted}</span>;
   }
 
   const cells: Array<[number, string]> = [

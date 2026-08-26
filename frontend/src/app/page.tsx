@@ -4,65 +4,90 @@ import MainLayout from "@/components/features/MainLayout";
 import Icon from "@/components/ui/Icon";
 import styles from "./marketing.module.css";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
+import { formatCurrencyLocale, type Messages } from "@/lib/i18n";
 
-const relay = [
-  { title: "Escolha seu ingresso", body: "Na sua carteira, você seleciona um ingresso emitido pela Catraca.", kind: "ticket" },
-  { title: "Defina o preço", body: "Você vê o valor original, o limite permitido e quanto vai receber.", kind: "price" },
-  { title: "Anúncio verificado", body: "A oferta entra no marketplace já vinculada ao ingresso verdadeiro.", kind: "listing" },
-  { title: "Novo ingresso. Novo QR.", body: "Depois da venda, o comprador recebe outro ingresso e o QR anterior perde a validade.", kind: "qr" },
-] as const;
+type RelayKind = "ticket" | "price" | "listing" | "qr";
+
+function relaySteps(m: Messages): ReadonlyArray<{ title: string; body: string; kind: RelayKind }> {
+  return [
+    { title: m.home.stepTicketTitle, body: m.home.stepTicketBody, kind: "ticket" },
+    { title: m.home.stepPriceTitle, body: m.home.stepPriceBody, kind: "price" },
+    { title: m.home.stepListingTitle, body: m.home.stepListingBody, kind: "listing" },
+    { title: m.home.stepQrTitle, body: m.home.stepQrBody, kind: "qr" },
+  ];
+}
 
 export default function HomePage() {
-  const { locale } = useTranslations(); const en = locale === "en";
+  const { locale, m } = useTranslations();
+  const relay = relaySteps(m);
   return (
     <MainLayout>
       <div className={styles.home}>
         <section className={styles.hero} aria-labelledby="home-title">
           <div className={styles.floodlights} aria-hidden="true" />
           <div className={styles.heroInner}>
-            <div className={styles.relayLabel}><Icon.refresh size={18} /> {en ? "The Catraca handoff" : "O revezamento da Catraca"}</div>
-            <h1 id="home-title" className={styles.heroTitle}><span className={styles.titleLine}>{en ? "Your ticket changes hands." : "Seu ingresso troca de mão."}</span><span className={styles.titleLine}>{en ? <>Its security <em>does not.</em></> : <>A segurança <em>não.</em></>}</span></h1>
-            <p className={styles.heroCopy}>{en ? "Safe resale for sports tickets issued by Catraca — from listing to a brand-new QR code." : "A revenda segura de ingressos esportivos emitidos pela Catraca — do anúncio ao novo QR."}</p>
+            <div className={styles.relayLabel}><Icon.refresh size={18} /> {m.home.eyebrow}</div>
+            <h1 id="home-title" className={styles.heroTitle}>
+              <span className={styles.titleLine}>{m.home.titleLine1}</span>
+              <span className={styles.titleLine}>{m.home.titleLine2Before}<em>{m.home.titleLine2Emphasis}</em></span>
+            </h1>
+            <p className={styles.heroCopy}>{m.home.heroCopy}</p>
             <div className={styles.heroActions}>
-              <Link href="/revenda" className="btn btn-primary btn-lg">{en ? "Find tickets" : "Encontrar ingressos"} <Icon.arrow size={17} /></Link>
-              <Link href="/tickets" className={`btn btn-outline ${styles.secondaryCta}`}>{en ? "Resell my ticket" : "Revender meu ingresso"}</Link>
+              <Link href="/revenda" className="btn btn-primary btn-lg">{m.home.findTickets} <Icon.arrow size={17} /></Link>
+              <Link href="/tickets" className={`btn btn-outline ${styles.secondaryCta}`}>{m.home.resellMyTicket}</Link>
             </div>
           </div>
         </section>
 
         <section className={styles.relay} aria-labelledby="relay-title">
-          <div className={styles.sectionIntro}><h2 id="relay-title">{en ? "From your wallet to another fan" : "Da sua carteira para outro torcedor"}</h2><p>{en ? "A visible path with transparent pricing and a verified ticket at every step." : "Um caminho visível, com preço transparente e ingresso verificado em cada etapa."}</p></div>
+          <div className={styles.sectionIntro}><h2 id="relay-title">{m.home.relayTitle}</h2><p>{m.home.relayIntro}</p></div>
           <ol className={styles.relayTrack}>
-            {relay.map((step, index) => <li className={styles.relayStep} key={step.title}>
+            {relay.map((step, index) => <li className={styles.relayStep} key={step.kind}>
               <div className={styles.stepHeading}><span>{index + 1}</span><h3>{step.title}</h3></div>
               <p>{step.body}</p><ProductDemo kind={step.kind} />
             </li>)}
           </ol>
         </section>
 
-        <section className={styles.destinations} aria-label="Escolha seu caminho">
-          <article className={styles.destination}><Icon.user size={28} /><h2>Para quem vive o jogo</h2><p>Compre de outros torcedores ou recupere parte do valor quando seus planos mudarem.</p><Link href="/revenda" className="btn btn-primary">Ver ingressos à venda <Icon.arrow size={16} /></Link></article>
-          <article className={`${styles.destination} ${styles.destinationOrg}`}><Icon.ticket size={28} /><h2>Para quem faz o jogo acontecer</h2><p>Venda ingressos online, gerencie sua operação e ofereça revenda segura sem mensalidade ou setup.</p><Link href="/para-organizadores" className="btn btn-outline">Vender com a Catraca <Icon.arrow size={16} /></Link></article>
+        <section className={styles.destinations} aria-label={m.home.destinationsLabel}>
+          <article className={styles.destination}><Icon.user size={28} /><h2>{m.home.fansTitle}</h2><p>{m.home.fansBody}</p><Link href="/revenda" className="btn btn-primary">{m.home.fansCta} <Icon.arrow size={16} /></Link></article>
+          <article className={`${styles.destination} ${styles.destinationOrg}`}><Icon.ticket size={28} /><h2>{m.home.organizersTitle}</h2><p>{m.home.organizersBody}</p><Link href="/para-organizadores" className="btn btn-outline">{m.home.organizersCta} <Icon.arrow size={16} /></Link></article>
         </section>
 
-        <section className={styles.trust} aria-label="Compromissos da Catraca">
-          <Trust icon="shield" title={en?"Verified ticket":"Ingresso verificado"} copy={en?"Only Catraca-issued tickets can be resold.":"Só ingressos emitidos pela Catraca entram na revenda."} />
-          <Trust icon="tag" title="Preço protegido" copy="O limite de revenda ajuda a proteger quem compra." />
-          <Trust icon="lock" title="Pagamento seguro" copy="A Catraca processa a compra e registra o repasse." />
-          <Trust icon="user" title={en?"24/7 human support":"Suporte humano 24/7"} copy={en?"Real people are ready to help whenever you need.":"Tem gente pronta para ajudar quando você precisar."} />
+        <section className={styles.trust} aria-label={m.home.trustLabel}>
+          <Trust icon="shield" title={m.home.trustVerifiedTitle} copy={m.home.trustVerifiedBody} />
+          <Trust icon="tag" title={m.home.trustPriceTitle} copy={m.home.trustPriceBody} />
+          <Trust icon="lock" title={m.home.trustPaymentTitle} copy={m.home.trustPaymentBody} />
+          <Trust icon="user" title={m.home.trustSupportTitle} copy={m.home.trustSupportBody} />
         </section>
       </div>
     </MainLayout>
   );
 }
 
-function Trust({ icon, title, copy }: { icon: "shield" | "tag" | "lock" | "user"; title: string; copy: string }) { const I = Icon[icon]; return <div className={styles.trustItem}><I size={25} /><div><strong>{title}</strong><p>{copy}</p></div></div>; }
-
-function ProductDemo({ kind }: { kind: (typeof relay)[number]["kind"] }) {
-  if (kind === "price") return <div className={`${styles.productCard} ${styles.priceCard}`} aria-label="Exemplo ilustrativo de preço transparente"><DemoLabel /><strong>Defina o preço</strong><dl className={styles.priceList}><div><dt>Valor original</dt><dd>R$ 120,00</dd></div><div><dt>Teto permitido</dt><dd>R$ 180,00</dd></div><div className={styles.resalePrice}><dt>Preço de revenda</dt><dd>R$ 150,00</dd></div><div><dt>Taxa Catraca (5%)</dt><dd>− R$ 7,50</dd></div><div className={styles.priceResult}><dt>Você recebe</dt><dd>R$ 142,50</dd></div></dl></div>;
-  if (kind === "listing") return <div className={`${styles.productCard} ${styles.listingCard}`} aria-label="Exemplo ilustrativo de anúncio verificado"><div className={styles.cardTop}><DemoLabel /><span className="badge badge-magenta-soft"><Icon.shield size={11} /> Verificado</span></div><div className={styles.ticketName}><Icon.ticket size={22}/><strong>Ingresso Catraca</strong></div><dl><div><dt>Lugar</dt><dd>Setor Leste · A12</dd></div><div><dt>Preço</dt><dd>R$ 150,00</dd></div></dl><div className={styles.mockAction}>Ver ingresso</div></div>;
-  if (kind === "qr") return <div className={`${styles.productCard} ${styles.qrCard}`} aria-label="Exemplo ilustrativo de novo ingresso com QR demonstrativo"><div className={styles.qrDetails}><DemoLabel /><span className="badge badge-success"><Icon.check size={11} /> Novo ingresso</span><strong>Novo titular</strong><dl><div><dt>Status</dt><dd>Válido</dd></div><div><dt>QR anterior</dt><dd>Cancelado</dd></div></dl></div><div className={styles.qrDemo}><Icon.qr size={58} stroke={1.25} /><span>QR demonstrativo</span></div></div>;
-  return <div className={`${styles.productCard} ${styles.ticketCard}`} aria-label="Exemplo ilustrativo de ingresso Catraca"><div className={styles.cardTop}><DemoLabel /><span className="badge badge-success"><Icon.check size={11} /> Disponível</span></div><div className={styles.ticketName}><Icon.ticket size={22}/><strong>Ingresso Catraca</strong></div><dl><div><dt>Setor</dt><dd>Leste</dd></div><div><dt>Assento</dt><dd>A12</dd></div><div><dt>Titular</dt><dd>Você</dd></div><div><dt>Pedido</dt><dd>#CAT-2408</dd></div></dl></div>;
+function Trust({ icon, title, copy }: { icon: "shield" | "tag" | "lock" | "user"; title: string; copy: string }) {
+  const I = Icon[icon];
+  return <div className={styles.trustItem}><I size={25} /><div><strong>{title}</strong><p>{copy}</p></div></div>;
 }
 
-function DemoLabel() { return <span className={styles.demoLabel}>Exemplo ilustrativo</span>; }
+// Sample figures for the illustrative cards, in cents so they format under the
+// reader's locale rather than shipping pt-BR punctuation to every language.
+const DEMO_ORIGINAL_CENTS = 12000;
+const DEMO_CAP_CENTS = 18000;
+const DEMO_RESALE_CENTS = 15000;
+const DEMO_FEE_CENTS = 750;
+const DEMO_PAYOUT_CENTS = 14250;
+
+function ProductDemo({ kind }: { kind: RelayKind }) {
+  const { locale, m } = useTranslations();
+  const money = (cents: number) => formatCurrencyLocale(cents, locale);
+  if (kind === "price") return <div className={`${styles.productCard} ${styles.priceCard}`} aria-label={m.home.demoPriceAria}><DemoLabel /><strong>{m.home.stepPriceTitle}</strong><dl className={styles.priceList}><div><dt>{m.home.demoOriginalValue}</dt><dd>{money(DEMO_ORIGINAL_CENTS)}</dd></div><div><dt>{m.home.demoCap}</dt><dd>{money(DEMO_CAP_CENTS)}</dd></div><div className={styles.resalePrice}><dt>{m.home.demoResalePrice}</dt><dd>{money(DEMO_RESALE_CENTS)}</dd></div><div><dt>{m.home.demoFee}</dt><dd>− {money(DEMO_FEE_CENTS)}</dd></div><div className={styles.priceResult}><dt>{m.home.demoYouGet}</dt><dd>{money(DEMO_PAYOUT_CENTS)}</dd></div></dl></div>;
+  if (kind === "listing") return <div className={`${styles.productCard} ${styles.listingCard}`} aria-label={m.home.demoListingAria}><div className={styles.cardTop}><DemoLabel /><span className="badge badge-magenta-soft"><Icon.shield size={11} /> {m.home.demoVerified}</span></div><div className={styles.ticketName}><Icon.ticket size={22} /><strong>{m.home.demoTicketName}</strong></div><dl><div><dt>{m.home.demoPlace}</dt><dd>{m.home.demoPlaceValue}</dd></div><div><dt>{m.common.price}</dt><dd>{money(DEMO_RESALE_CENTS)}</dd></div></dl><div className={styles.mockAction}>{m.home.demoSeeTicket}</div></div>;
+  if (kind === "qr") return <div className={`${styles.productCard} ${styles.qrCard}`} aria-label={m.home.demoQrAria}><div className={styles.qrDetails}><DemoLabel /><span className="badge badge-success"><Icon.check size={11} /> {m.home.demoNewTicket}</span><strong>{m.home.demoNewHolder}</strong><dl><div><dt>{m.common.status}</dt><dd>{m.home.demoStatusValid}</dd></div><div><dt>{m.home.demoPreviousQr}</dt><dd>{m.home.demoCancelled}</dd></div></dl></div><div className={styles.qrDemo}><Icon.qr size={58} stroke={1.25} /><span>{m.home.demoQrCaption}</span></div></div>;
+  return <div className={`${styles.productCard} ${styles.ticketCard}`} aria-label={m.home.demoTicketAria}><div className={styles.cardTop}><DemoLabel /><span className="badge badge-success"><Icon.check size={11} /> {m.home.demoAvailable}</span></div><div className={styles.ticketName}><Icon.ticket size={22} /><strong>{m.home.demoTicketName}</strong></div><dl><div><dt>{m.tickets.section}</dt><dd>{m.home.demoSectionValue}</dd></div><div><dt>{m.tickets.seat}</dt><dd>{m.home.demoSeatValue}</dd></div><div><dt>{m.tickets.holder}</dt><dd>{m.home.demoHolderValue}</dd></div><div><dt>{m.tickets.order}</dt><dd>#CAT-2408</dd></div></dl></div>;
+}
+
+function DemoLabel() {
+  const { locale, m } = useTranslations();
+  return <span className={styles.demoLabel}>{m.home.demoLabel}</span>;
+}

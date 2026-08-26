@@ -1,4 +1,7 @@
-export default function Loading() {
+import { getTranslations } from "@/lib/i18n-server";
+
+export default async function Loading() {
+  const { m } = await getTranslations();
   return (
     <div
       style={{
@@ -28,10 +31,12 @@ export default function Loading() {
             textTransform: "uppercase",
           }}
         >
-          Carregando…
+          {m.ui.carregando}
         </p>
       </div>
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>
   );
 }
+import { useTranslations } from "@/components/i18n/LocaleProvider";
+

@@ -1,5 +1,7 @@
 "use client";
 
+import { formatNumberLocale } from "@/lib/i18n";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { useAdminVenues, useAdminVenueStates } from "@/lib/admin-api";
@@ -9,6 +11,7 @@ import { Pagination } from "@/components/ui";
 const PAGE_SIZE = 10;
 
 export default function AdminVenuesPage() {
+  const { locale, m } = useTranslations();
   const [query, setQuery] = useState("");
   const [state, setState] = useState("");
   const [city, setCity] = useState("");
@@ -57,14 +60,14 @@ export default function AdminVenuesPage() {
       <div className="admin-page-header">
         <div>
           <p className="t-eyebrow">Infraestrutura</p>
-          <h1 className="admin-page-header__title">Estádios</h1>
+          <h1 className="admin-page-header__title">{m.admin.estadios}</h1>
           <p style={{ color: "var(--fg-2)", fontSize: 14, margin: 0 }}>
-            Gerenciar estádios cadastrados na plataforma.
+            {m.admin.gerenciarEstadiosCadastradosNaPlataforma}
           </p>
         </div>
         <div style={{ marginLeft: "auto" }}>
           <Link href="/admin/venues/new" className="btn btn-primary">
-            <Icon.plus size={14} /> Novo estádio
+            <Icon.plus size={14} /> {m.admin.novoEstadio2}
           </Link>
         </div>
       </div>
@@ -81,7 +84,7 @@ export default function AdminVenuesPage() {
         }}
       >
         <div>
-          <label className="field-label">Busca</label>
+          <label className="field-label">{m.admin.busca}</label>
           <div style={{ position: "relative" }}>
             <Icon.search
               size={15}
@@ -89,7 +92,7 @@ export default function AdminVenuesPage() {
             />
             <input
               className="input"
-              placeholder="Nome, cidade, UF…"
+              placeholder={m.admin.nomeCidadeUf}
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
@@ -117,10 +120,10 @@ export default function AdminVenuesPage() {
           </select>
         </div>
         <div>
-          <label className="field-label">Cidade</label>
+          <label className="field-label">{m.admin.cidade}</label>
           <input
             className="input"
-            placeholder="Ex: São Paulo"
+            placeholder={m.admin.exSaoPaulo}
             value={city}
             onChange={(e) => {
               setCity(e.target.value);
@@ -129,7 +132,7 @@ export default function AdminVenuesPage() {
           />
         </div>
         <button type="button" className="btn btn-secondary" onClick={clearFilters} disabled={!hasFilters}>
-          Limpar
+          {m.admin.limpar}
         </button>
       </div>
 
@@ -144,7 +147,7 @@ export default function AdminVenuesPage() {
             margin: "0 0 16px",
           }}
         >
-          Falha ao carregar estádios.
+          {m.admin.falhaAoCarregarEstadios}
         </p>
       )}
 
@@ -164,11 +167,11 @@ export default function AdminVenuesPage() {
             background: "var(--bg-1)",
           }}
         >
-          <div>Nome</div>
-          <div>Cidade · UF</div>
-          <div style={{ textAlign: "right" }}>Capacidade</div>
-          <div style={{ textAlign: "right" }}>Setores</div>
-          <div style={{ textAlign: "right" }}>Ações</div>
+          <div>{m.admin.nome}</div>
+          <div>{m.admin.cidadeUf}</div>
+          <div style={{ textAlign: "right" }}>{m.admin.capacidade}</div>
+          <div style={{ textAlign: "right" }}>{m.admin.setores}</div>
+          <div style={{ textAlign: "right" }}>{m.admin.acoes}</div>
         </div>
 
         {isLoading &&
@@ -186,7 +189,7 @@ export default function AdminVenuesPage() {
 
         {!isLoading && venues.length === 0 && (
           <div style={{ padding: 40, textAlign: "center", color: "var(--fg-3)", fontSize: 13 }}>
-            {hasFilters ? "Nenhum estádio encontrado com esses filtros." : "Nenhum estádio cadastrado."}
+            {hasFilters ? m.admin.nenhumEstadioEncontradoComEsses : m.admin.nenhumEstadioCadastrado}
           </div>
         )}
 
@@ -241,7 +244,7 @@ export default function AdminVenuesPage() {
                 </span>
               </div>
               <div style={{ fontFamily: "var(--font-mono)", fontSize: 14, textAlign: "right" }}>
-                {v.capacity.toLocaleString("pt-BR")}
+                {formatNumberLocale(v.capacity, locale)}
               </div>
               <div
                 style={{
@@ -258,9 +261,9 @@ export default function AdminVenuesPage() {
                   type="button"
                   className="btn btn-ghost btn-sm"
                   style={{ color: "var(--fg-2)" }}
-                  aria-label="Mapa do estádio"
+                  aria-label={m.admin.mapaDoEstadio}
                 >
-                  <Icon.map size={14} /> Mapa
+                  <Icon.map size={14} /> {m.admin.mapa}
                 </button>
                 <Link href={`/admin/venues`} className="btn btn-secondary btn-sm">
                   Editar
@@ -280,7 +283,7 @@ export default function AdminVenuesPage() {
           fontFamily: "var(--font-mono)",
         }}
       >
-        {total} estádio{total === 1 ? "" : "s"} · capacidade somada {totalCapacity.toLocaleString("pt-BR")} lugares
+        {total} {m.admin.estadio2}{total === 1 ? "" : "s"} {m.admin.capacidadeSomada} {formatNumberLocale(totalCapacity, locale)} lugares
       </div>
 
       {total > PAGE_SIZE && (

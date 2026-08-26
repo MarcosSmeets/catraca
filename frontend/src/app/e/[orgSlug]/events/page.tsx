@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import MainLayout from "@/components/features/MainLayout";
@@ -8,6 +9,7 @@ import { EventCardSkeleton } from "@/components/ui/Skeleton";
 import { useEvents } from "@/lib/events-api";
 
 export default function TenantEventsPage() {
+  const { m } = useTranslations();
   const { orgSlug } = useParams<{ orgSlug: string }>();
   const slug = typeof orgSlug === "string" ? orgSlug : "";
   const { data, isLoading } = useEvents(slug, {
@@ -21,14 +23,14 @@ export default function TenantEventsPage() {
       <div className="max-w-7xl mx-auto px-6 py-10">
         <div className="mb-8">
           <p className="text-xs font-body uppercase tracking-widest text-on-surface/40 mb-1">
-            Catálogo
+            {m.discovery.catalog}
           </p>
           <h1 className="font-display font-black text-2xl md:text-3xl text-on-surface tracking-tight uppercase">
-            Eventos
+            {m.discovery.events}
           </h1>
           <p className="text-sm text-on-surface/50 mt-2">
             <Link href="/" className="text-accent hover:underline">
-              Voltar ao início
+              {m.discovery.backHome}
             </Link>
           </p>
         </div>

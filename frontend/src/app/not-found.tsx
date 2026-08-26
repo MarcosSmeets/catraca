@@ -1,8 +1,12 @@
+"use client";
+
 import Link from "next/link";
 import MainLayout from "@/components/features/MainLayout";
 import Button from "@/components/ui/Button";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 
 export default function NotFound() {
+  const { m } = useTranslations();
   return (
     <MainLayout>
       <div
@@ -19,17 +23,17 @@ export default function NotFound() {
             404
           </p>
           <h1 className="t-display" style={{ fontSize: 28, margin: "0 0 12px" }}>
-            Página não encontrada
+            {m.common.notFoundPageTitle}
           </h1>
           <p style={{ color: "var(--fg-2)", marginBottom: 32 }}>
-            A página que você está procurando não existe ou foi movida.
+            {m.common.notFoundPageBody}
           </p>
           <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
             <Link href="/">
-              <Button>Ir para o início</Button>
+              <Button>{m.common.goHome}</Button>
             </Link>
             <Link href="/search">
-              <Button variant="secondary">Explorar eventos</Button>
+              <Button variant="secondary">{m.common.exploreEvents}</Button>
             </Link>
           </div>
         </div>

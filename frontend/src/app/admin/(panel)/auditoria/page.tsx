@@ -1,14 +1,18 @@
 "use client";
 
+import { formatDateLocale, type Messages } from "@/lib/i18n";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useSuspiciousActivity, type SuspiciousActivity } from "@/lib/gate-ops-api";
 
-const KIND_LABEL: Record<SuspiciousActivity["kind"], string> = {
-  velocity_anomaly: "Velocidade anômala",
-  multi_cpf_same_device: "Múltiplos CPFs · mesmo device",
-  resale_price_breach: "Revenda acima do teto",
-  bot_signup: "Cadastro automatizado",
-  captcha_failure: "Falha no CAPTCHA",
+function kindLabels(m: Messages): Record<SuspiciousActivity["kind"], string> {
+    return {
+  velocity_anomaly: m.admin.velocidadeAnomala,
+  multi_cpf_same_device: m.admin.multiplosCpfsMesmoDevice,
+  resale_price_breach: m.admin.revendaAcimaDoTeto,
+  bot_signup: m.admin.cadastroAutomatizado,
+  captcha_failure: m.admin.falhaNoCaptcha,
 };
+}
 
 const SEVERITY_COLOR: Record<SuspiciousActivity["severity"], string> = {
   low: "var(--info)",
@@ -17,6 +21,8 @@ const SEVERITY_COLOR: Record<SuspiciousActivity["severity"], string> = {
 };
 
 export default function AuditoriaPage() {
+  const { locale, m } = useTranslations();
+  const KIND_LABEL = kindLabels(m);
   const { data: events = [], isLoading } = useSuspiciousActivity();
 
   return (
@@ -34,11 +40,11 @@ export default function AuditoriaPage() {
         Auditoria & anti-fraude
       </h1>
       <p style={{ color: "var(--fg-2)", fontSize: 14, marginBottom: 24 }}>
-        Atividades suspeitas detectadas pelos controles automáticos. Atualiza a cada 10s.
+        {m.admin.atividadesSuspeitasDetectadasPelosControles}
       </p>
 
       {isLoading ? (
-        <div style={{ color: "var(--fg-2)" }}>Carregando…</div>
+        <div style={{ color: "var(--fg-2)" }}>{m.admin.carregando}</div>
       ) : events.length === 0 ? (
         <div
           style={{
@@ -50,7 +56,7 @@ export default function AuditoriaPage() {
             color: "var(--fg-2)",
           }}
         >
-          Nada suspeito nas últimas 24h.
+          {m.admin.nadaSuspeitoNasUltimas24h}
         </div>
       ) : (
         <div
@@ -101,7 +107,7 @@ export default function AuditoriaPage() {
                   textAlign: "right",
                 }}
               >
-                {new Date(e.at).toLocaleString("pt-BR")}
+                {formatDateLocale(e.at, locale)}
               </span>
             </div>
           ))}

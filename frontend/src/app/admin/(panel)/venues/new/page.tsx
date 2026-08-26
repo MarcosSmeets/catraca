@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -14,6 +15,7 @@ const STATES = [
 ];
 
 export default function NewVenuePage() {
+  const { m } = useTranslations();
   const router = useRouter();
   const qc = useQueryClient();
 
@@ -30,18 +32,18 @@ export default function NewVenuePage() {
       router.push("/admin/venues");
     },
     onError: (err) => {
-      const msg = err instanceof ApiError ? err.message : "Erro ao cadastrar estádio.";
+      const msg = err instanceof ApiError ? err.message : m.admin.erroAoCadastrarEstadio;
       setErrors({ api: msg });
     },
   });
 
   function validate() {
     const next: Record<string, string> = {};
-    if (!name.trim()) next.name = "Nome é obrigatório.";
-    if (!city.trim()) next.city = "Cidade é obrigatória.";
-    if (!state) next.state = "UF é obrigatório.";
+    if (!name.trim()) next.name = m.admin.nomeEObrigatorio;
+    if (!city.trim()) next.city = m.admin.cidadeEObrigatoria;
+    if (!state) next.state = m.admin.ufEObrigatorio;
     const cap = parseInt(capacity, 10);
-    if (!capacity || isNaN(cap) || cap <= 0) next.capacity = "Capacidade deve ser um número positivo.";
+    if (!capacity || isNaN(cap) || cap <= 0) next.capacity = m.admin.capacidadeDeveSerUmNumero;
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -56,24 +58,24 @@ export default function NewVenuePage() {
     <div className="flex flex-col gap-6 max-w-lg">
       <div>
         <h1 className="font-display font-black text-3xl text-on-surface tracking-tight">
-          Novo Estádio
+          {m.admin.novoEstadio}
         </h1>
         <p className="text-on-surface/50 font-body text-sm mt-1">
-          Preencha os dados do estádio.
+          {m.admin.preenchaOsDadosDoEstadio}
         </p>
       </div>
 
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
         <Input
-          label="Nome"
+          label={m.admin.nome}
           placeholder="Arena XYZ"
           value={name}
           onChange={(e) => setName(e.target.value)}
           error={errors.name}
         />
         <Input
-          label="Cidade"
-          placeholder="São Paulo"
+          label={m.admin.cidade}
+          placeholder={m.admin.saoPaulo}
           value={city}
           onChange={(e) => setCity(e.target.value)}
           error={errors.city}
@@ -94,7 +96,7 @@ export default function NewVenuePage() {
               .filter(Boolean)
               .join(" ")}
           >
-            <option value="">Selecione</option>
+            <option value="">{m.admin.selecione}</option>
             {STATES.map((uf) => (
               <option key={uf} value={uf}>
                 {uf}
@@ -106,7 +108,7 @@ export default function NewVenuePage() {
           )}
         </div>
         <Input
-          label="Capacidade"
+          label={m.admin.capacidade}
           type="number"
           placeholder="45000"
           value={capacity}
@@ -123,7 +125,7 @@ export default function NewVenuePage() {
 
         <div className="flex gap-3 pt-2">
           <Button type="submit" variant="primary" disabled={isPending}>
-            {isPending ? "Salvando..." : "Cadastrar Estádio"}
+            {isPending ? m.admin.saving : m.admin.cadastrarEstadio2}
           </Button>
           <Button
             type="button"
@@ -131,7 +133,7 @@ export default function NewVenuePage() {
             onClick={() => router.back()}
             disabled={isPending}
           >
-            Cancelar
+            {m.admin.cancelar}
           </Button>
         </div>
       </form>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import Icon from "./Icon";
 
 interface PaginationProps {
@@ -10,6 +11,7 @@ interface PaginationProps {
 }
 
 export default function Pagination({ page, total, limit, onPageChange }: PaginationProps) {
+  const { m } = useTranslations();
   const totalPages = Math.ceil(total / limit);
   if (totalPages <= 1) return null;
 
@@ -41,12 +43,12 @@ export default function Pagination({ page, total, limit, onPageChange }: Paginat
   };
 
   return (
-    <nav className="flex items-center justify-center gap-1" style={{ marginTop: 32 }} aria-label="Paginação">
+    <nav className="flex items-center justify-center gap-1" style={{ marginTop: 32 }} aria-label={m.common.pagination}>
       <button
         onClick={() => onPageChange(page - 1)}
         disabled={page === 1}
         style={{ ...cellStyle, cursor: page === 1 ? "not-allowed" : "pointer", opacity: page === 1 ? 0.35 : 1 }}
-        aria-label="Página anterior"
+        aria-label={m.common.previousPage}
       >
         <Icon.chevronLeft size={14} />
       </button>
@@ -89,7 +91,7 @@ export default function Pagination({ page, total, limit, onPageChange }: Paginat
           cursor: page === totalPages ? "not-allowed" : "pointer",
           opacity: page === totalPages ? 0.35 : 1,
         }}
-        aria-label="Próxima página"
+        aria-label={m.common.nextPage}
       >
         <Icon.chevron size={14} />
       </button>

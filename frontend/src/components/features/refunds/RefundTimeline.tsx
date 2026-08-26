@@ -1,5 +1,7 @@
 "use client";
 
+import { formatDateOnlyLocale } from "@/lib/i18n";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import type { RefundStatus } from "@/lib/refund-api";
 
 const STAGES: { key: RefundStatus; label: string }[] = [
@@ -16,6 +18,7 @@ export function RefundTimeline({
   status: RefundStatus;
   events: Array<{ status: RefundStatus; at: string }>;
 }) {
+  const { locale, m } = useTranslations();
   if (status === "REJECTED") {
     return (
       <div
@@ -28,7 +31,7 @@ export function RefundTimeline({
           color: "var(--danger)",
         }}
       >
-        Pedido de reembolso rejeitado.
+        {m.tickets.refundRejected}
       </div>
     );
   }
@@ -96,7 +99,7 @@ export function RefundTimeline({
                   fontFamily: "var(--font-mono)",
                 }}
               >
-                {new Date(event.at).toLocaleDateString("pt-BR")}
+                {formatDateOnlyLocale(event.at, locale)}
               </div>
             )}
           </li>

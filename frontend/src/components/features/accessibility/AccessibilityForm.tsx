@@ -1,5 +1,7 @@
 "use client";
 
+import type { Messages } from "@/lib/i18n";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useState } from "react";
 
 export type AccessibilityKind = "wheelchair" | "reduced_mobility" | "visual" | "autism" | "other";
@@ -10,13 +12,15 @@ export interface AccessibilityInfo {
   notes?: string;
 }
 
-const KIND_LABEL: Record<AccessibilityKind, string> = {
-  wheelchair: "Cadeira de rodas",
-  reduced_mobility: "Mobilidade reduzida",
-  visual: "Deficiência visual",
-  autism: "TEA / sensorial",
-  other: "Outra",
-};
+function kindLabels(m: Messages): Record<AccessibilityKind, string> {
+  return {
+    wheelchair: m.event.accessWheelchair,
+    reduced_mobility: m.event.accessReducedMobility,
+    visual: m.event.accessVisual,
+    autism: m.event.accessAutism,
+    other: m.event.accessOther,
+  };
+}
 
 export function AccessibilityForm({
   value,
@@ -25,6 +29,8 @@ export function AccessibilityForm({
   value?: AccessibilityInfo;
   onChange: (info: AccessibilityInfo | null) => void;
 }) {
+  const { m } = useTranslations();
+  const KIND_LABEL = kindLabels(m);
   const [enabled, setEnabled] = useState<boolean>(Boolean(value));
   const [kind, setKind] = useState<AccessibilityKind>(value?.kind ?? "wheelchair");
   const [companions, setCompanions] = useState<number>(value?.companions ?? 1);
@@ -60,7 +66,7 @@ export function AccessibilityForm({
           checked={enabled}
           onChange={(e) => update({ enabled: e.target.checked })}
         />
-        <span style={{ fontWeight: 600, fontSize: 14 }}>Preciso de assento acessível</span>
+        <span style={{ fontWeight: 600, fontSize: 14 }}>{m.event.accessSeat}</span>
       </label>
 
       {enabled && (
@@ -100,7 +106,7 @@ export function AccessibilityForm({
               />
             </div>
             <div>
-              <label className="field-label">Observações</label>
+              <label className="field-label">{m.event.accessNotes}</label>
               <input
                 className="input"
                 value={notes}
@@ -113,7 +119,7 @@ export function AccessibilityForm({
             </div>
           </div>
           <div style={{ fontSize: 11, color: "var(--fg-2)" }}>
-            Acompanhante é gratuito — ele será adicionado ao seu pedido automaticamente.
+            {m.event.accessCompanionFree}
           </div>
         </div>
       )}

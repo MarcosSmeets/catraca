@@ -57,7 +57,7 @@ export default function Navbar() {
             <LogoLockup height={22} />
           </Link>
 
-          <nav className="hidden flex-1 items-center gap-1 md:flex" aria-label="Principal">
+          <nav className="hidden flex-1 items-center gap-1 md:flex" aria-label={m.nav.mainNavigation}>
             {navLinks.map((link) => {
               const active = isLinkActive(pathname, link.href);
               return (

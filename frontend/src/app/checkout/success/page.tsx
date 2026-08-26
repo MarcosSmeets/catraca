@@ -14,12 +14,15 @@ import { PENDING_CHECKOUT_ORDER_ID_KEY } from "@/lib/checkout-storage";
 import { useTickets } from "@/lib/tickets-api";
 import { downloadIcs } from "@/lib/ics";
 import { share } from "@/lib/share";
-import { formatCurrency, formatDate, type Order } from "@/lib/mock-data";
+import { type Order } from "@/lib/mock-data";
 import { getSportKey } from "@/lib/sports";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
+import { formatCurrencyLocale, formatDateLocale, formatTimeLocale, plural, t } from "@/lib/i18n";
 
 type Phase = "loading" | "paid" | "timeout" | "missing";
 
 export default function CheckoutSuccessPage() {
+  const { locale, m } = useTranslations();
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>("loading");
   const [order, setOrder] = useState<Order | null>(null);
@@ -77,32 +80,32 @@ export default function CheckoutSuccessPage() {
     downloadIcs({
       uid: `catraca-${order.id}@catraca.app`,
       title: `${event.homeTeam} × ${event.awayTeam}`,
-      description: `Catraca · ${event.league}\nPedido ${order.id}`,
+      description: `Catraca · ${event.league}\n${m.checkout.orderRefPrefix} ${order.id}`,
       location: `${event.venueName}, ${event.venueCity}`,
       start: event.startsAt,
       url: `${window.location.origin}/tickets`,
-    });
-    toast.success("Arquivo .ics baixado.");
+    }, m.common.ticketFileName);
+    toast.success(m.checkout.icsDownloaded);
   }
 
   async function handleShare(channel?: string) {
     if (!event) return;
     const url = typeof window !== "undefined" ? window.location.origin : "";
-    const text = `Comprei ingresso pra ${event.homeTeam} × ${event.awayTeam} na Catraca.`;
+    const text = t(m.checkout.shareText, { match: `${event.homeTeam} × ${event.awayTeam}` });
 
     if (channel === "copy") {
       await navigator.clipboard.writeText(`${text} ${url}`);
-      toast.success("Link copiado.");
+      toast.success(m.checkout.shareLinkCopied);
       return;
     }
     if (channel === "whatsapp") {
       window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, "_blank");
       return;
     }
-    const result = await share({ title: "Eu vou!", text, url });
-    if (result === "copied") toast.success("Link copiado.");
-    else if (result === "shared") toast.success("Compartilhado.");
-    else toast.error("Não foi possível compartilhar.");
+    const result = await share({ title: m.checkout.shareSheetTitle, text, url });
+    if (result === "copied") toast.success(m.checkout.shareLinkCopied);
+    else if (result === "shared") toast.success(m.checkout.shareDone);
+    else toast.error(m.checkout.shareFailed);
   }
 
   if (phase === "missing") {
@@ -110,10 +113,10 @@ export default function CheckoutSuccessPage() {
       <MainLayout>
         <div className="max-w-lg mx-auto px-6 py-20 text-center">
           <h1 className="font-display font-black text-2xl uppercase tracking-tight text-on-surface mb-4">
-            Nenhum pedido em andamento
+            {m.checkout.noOrderTitle}
           </h1>
           <div className="flex flex-col gap-3">
-            <Button fullWidth onClick={() => router.push("/tickets")}>Meus ingressos</Button>
+            <Button fullWidth onClick={() => router.push("/tickets")}>{m.tickets.myTickets}</Button>
           </div>
         </div>
       </MainLayout>
@@ -124,12 +127,12 @@ export default function CheckoutSuccessPage() {
     return (
       <MainLayout>
         <div className="max-w-lg mx-auto px-6 py-24 text-center">
-          <p className="text-xs font-body uppercase tracking-widest text-on-surface/40 mb-3">Pagamento</p>
+          <p className="text-xs font-body uppercase tracking-widest text-on-surface/40 mb-3">{m.checkout.paymentEyebrow}</p>
           <h1 className="font-display font-black text-2xl uppercase tracking-tight text-on-surface mb-2">
-            Confirmando seu pedido…
+            {m.checkout.confirmingTitle}
           </h1>
           <p className="text-sm font-body text-on-surface/50">
-            Isso leva alguns segundos após o gateway confirmar o pagamento.
+            {m.checkout.confirmingBody}
           </p>
         </div>
       </MainLayout>
@@ -141,9 +144,9 @@ export default function CheckoutSuccessPage() {
       <MainLayout>
         <div className="max-w-lg mx-auto px-6 py-20 text-center">
           <h1 className="font-display font-black text-2xl uppercase tracking-tight text-on-surface mb-4">
-            Ainda processando
+            {m.checkout.stillProcessing}
           </h1>
-          <Button fullWidth onClick={() => router.push("/tickets")}>Meus ingressos</Button>
+          <Button fullWidth onClick={() => router.push("/tickets")}>{m.tickets.myTickets}</Button>
         </div>
       </MainLayout>
     );
@@ -209,8 +212,8 @@ export default function CheckoutSuccessPage() {
             </div>
             <div>
               <div className="t-eyebrow" style={{ color: "var(--success)" }}>
-                Pagamento confirmado ·{" "}
-                {new Date(order.createdAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+                {m.checkout.paymentConfirmedAt}{" "}
+                {formatTimeLocale(order.createdAt, locale)}
               </div>
               <h1
                 style={{
@@ -223,15 +226,15 @@ export default function CheckoutSuccessPage() {
                   lineHeight: 0.9,
                 }}
               >
-                Você vai pro{" "}
+                {m.checkout.goingToPrefix}{" "}
                 <span style={{ color: "var(--brand-magenta)" }}>
-                  {event?.venueName ?? "jogo"}
+                  {event?.venueName ?? m.checkout.goingToFallback}
                 </span>
                 .
               </h1>
               <p style={{ color: "var(--fg-1)", fontSize: 15, margin: 0 }}>
-                {orderTickets.length}{" "}
-                {orderTickets.length === 1 ? "ingresso emitido" : "ingressos emitidos"}. Pedido{" "}
+                {plural(m.checkout.ticketsIssued, orderTickets.length)}{" "}
+                {m.checkout.orderRefPrefix}{" "}
                 <b style={{ fontFamily: "var(--font-mono)", color: "var(--fg-0)" }}>{orderRef}</b>.
               </p>
             </div>
@@ -299,10 +302,7 @@ export default function CheckoutSuccessPage() {
                         lineHeight: 1,
                       }}
                     >
-                      {new Date(event.startsAt).toLocaleDateString("pt-BR", {
-                        day: "2-digit",
-                        month: "2-digit",
-                      })}
+                      {new Intl.DateTimeFormat(locale, { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" }).format(new Date(event.startsAt))}
                     </div>
                     <div
                       style={{
@@ -312,7 +312,7 @@ export default function CheckoutSuccessPage() {
                         marginTop: 4,
                       }}
                     >
-                      {formatDate(event.startsAt).split(",")[0]}
+                      {formatDateLocale(event.startsAt, locale).split(",")[0]}
                     </div>
                   </div>
                 </div>
@@ -326,32 +326,32 @@ export default function CheckoutSuccessPage() {
                   }}
                 >
                   <Field
-                    k="Arena"
+                    k={m.discovery.venue}
                     v={event.venueName}
                     s={`${event.venueCity}`}
                     accent
                   />
                   <Field
-                    k="Setor"
+                    k={m.tickets.section}
                     v={firstTicket?.seat?.section ?? "—"}
                     s={
                       firstTicket?.seat
-                        ? `Fila ${firstTicket.seat.row} · Assento ${firstTicket.seat.number}${orderTickets.length > 1 ? ` (+${orderTickets.length - 1})` : ""}`
+                        ? `${t(m.checkout.rowSeat, { row: firstTicket.seat.row, seat: firstTicket.seat.number })}${orderTickets.length > 1 ? t(m.checkout.plusMore, { count: orderTickets.length - 1 }) : ""}`
                         : ""
                     }
                   />
-                  <Field k="Portões" v="Abrem 2h antes" s="Chegue cedo" accent />
-                  <Field k="Pedido" v={orderRef} s={`${formatCurrency(order.totalCents)} · Cartão`} />
+                  <Field k={m.checkout.gatesLabel} v={m.checkout.gatesValue} s={m.checkout.gatesHint} accent />
+                  <Field k={m.checkout.orderRefPrefix} v={orderRef} s={`${formatCurrencyLocale(order.totalCents, locale)} · ${m.checkout.paidWithCard}`} />
                 </div>
               </div>
             )}
 
             {/* Add to wallet / calendar */}
-            <Section title="Adicione onde você preferir">
+            <Section title={m.checkout.addSomewhereTitle}>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12 }}>
                 <WalletTile
                   label="Apple Wallet"
-                  sub="Abre automático ao chegar na arena"
+                  sub={m.checkout.appleWalletSub}
                   bg="white"
                   fg="oklch(0.1 0 0)"
                   onClick={() =>
@@ -368,7 +368,7 @@ export default function CheckoutSuccessPage() {
                 />
                 <WalletTile
                   label="Google Wallet"
-                  sub="Sincroniza com seu telefone Android"
+                  sub={m.checkout.googleWalletSub}
                   bg="var(--info)"
                   fg="white"
                   onClick={() =>
@@ -381,8 +381,8 @@ export default function CheckoutSuccessPage() {
                   }
                 />
                 <WalletTile
-                  label="Adicionar à agenda"
-                  sub="Lembrete 24h e 1h antes"
+                  label={m.checkout.addToCalendar}
+                  sub={m.checkout.calendarSub}
                   bg="var(--bg-3)"
                   fg="var(--fg-0)"
                   onClick={handleAddToCalendar}
@@ -392,7 +392,7 @@ export default function CheckoutSuccessPage() {
             </Section>
 
             {/* Share */}
-            <Section title="Compartilhe que você vai">
+            <Section title={m.checkout.shareTitle}>
               <div
                 style={{
                   padding: 22,
@@ -428,10 +428,10 @@ export default function CheckoutSuccessPage() {
                       letterSpacing: "0.02em",
                     }}
                   >
-                    Chama os amigos
+                    {m.checkout.shareCallFriends}
                   </div>
                   <div style={{ fontSize: 12, color: "var(--fg-2)", marginTop: 4 }}>
-                    Veja quem mais da sua rede já comprou pra esse jogo.
+                    {m.checkout.shareNetworkHint}
                   </div>
                 </div>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -447,31 +447,31 @@ export default function CheckoutSuccessPage() {
                     className="btn btn-primary btn-sm"
                     onClick={() => handleShare("copy")}
                   >
-                    Copiar link
+                    {m.checkout.shareCopyLink}
                   </button>
                 </div>
               </div>
             </Section>
 
             {/* Next steps */}
-            <Section title="No dia do jogo">
+            <Section title={m.checkout.matchdayTitle}>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12 }}>
                 <NextStepCard
                   n="01"
-                  title="Ative o modo dia-do-jogo"
-                  sub="QR rápido, rota e portão recomendado."
+                  title={m.checkout.stepMatchdayTitle}
+                  sub={m.checkout.stepMatchdaySub}
                   href="/"
                 />
                 <NextStepCard
                   n="02"
-                  title="Quer transferir?"
-                  sub="Envia grátis pra quem vai com você."
+                  title={m.checkout.stepTransferTitle}
+                  sub={m.checkout.stepTransferSub}
                   href={firstTicket ? `/tickets/${firstTicket.id}` : undefined}
                 />
                 <NextStepCard
                   n="03"
-                  title="Torcedor Catraca"
-                  sub="Suas conquistas aparecem no passaporte."
+                  title={m.checkout.stepPassportTitle}
+                  sub={m.checkout.stepPassportSub}
                   href="/profile/passaporte"
                 />
               </div>
@@ -491,7 +491,7 @@ export default function CheckoutSuccessPage() {
                 top: 88,
               }}
             >
-              <div className="t-eyebrow">Apresente na catraca</div>
+              <div className="t-eyebrow">{m.checkout.showAtGate}</div>
               {currentTicket ? (
                 <div
                   style={{
@@ -532,14 +532,14 @@ export default function CheckoutSuccessPage() {
               )}
               {orderTickets.length > 1 && (
                 <div style={{ fontSize: 11, color: "var(--fg-3)", marginTop: 6 }}>
-                  {qrIndex + 1} de {orderTickets.length} ·{" "}
+                  {t(m.checkout.qrOfTotal, { index: qrIndex + 1, total: orderTickets.length })} ·{" "}
                   <button
                     type="button"
                     onClick={() => setQrIndex((i) => (i + 1) % orderTickets.length)}
                     className="btn btn-ghost btn-sm"
                     style={{ padding: "2px 6px", fontSize: 11, color: "var(--brand-magenta)" }}
                   >
-                    próximo →
+                    {m.checkout.nextQr}
                   </button>
                 </div>
               )}
@@ -549,14 +549,14 @@ export default function CheckoutSuccessPage() {
                 className="btn btn-primary"
                 style={{ width: "100%", marginTop: 18, justifyContent: "center" }}
               >
-                <Icon.ticket size={15} /> Ver meus ingressos
+                <Icon.ticket size={15} /> {m.checkout.seeMyTickets}
               </Link>
               <Link
                 href={`/orders/${order.id}`}
                 className="btn btn-secondary btn-sm"
                 style={{ width: "100%", marginTop: 8, justifyContent: "center" }}
               >
-                Baixar nota fiscal (PDF)
+                {m.checkout.downloadInvoice}
               </Link>
             </div>
           </aside>
@@ -676,6 +676,7 @@ function NextStepCard({
   sub: string;
   href?: string;
 }) {
+  const { locale, m } = useTranslations();
   const content = (
     <>
       <div
@@ -714,7 +715,7 @@ function NextStepCard({
             textTransform: "uppercase",
           }}
         >
-          Abrir →
+          {m.checkout.openLink}
         </div>
       )}
     </>

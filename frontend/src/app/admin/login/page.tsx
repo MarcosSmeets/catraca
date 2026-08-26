@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -15,6 +16,7 @@ import { ApiError } from "@/lib/api";
 import type { AdminUser } from "@/store/admin-auth";
 
 export default function AdminLoginPage() {
+  const { m } = useTranslations();
   const router = useRouter();
   const setAdminAuth = useAdminAuthStore((s) => s.setAdminAuth);
 
@@ -26,8 +28,8 @@ export default function AdminLoginPage() {
 
   function validate() {
     const next: typeof errors = {};
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) next.email = "Informe um e-mail válido.";
-    if (password.length < 6) next.password = "Senha deve ter pelo menos 6 caracteres.";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) next.email = m.admin.informeUmEMailValido;
+    if (password.length < 6) next.password = m.admin.senhaDeveTerPeloMenos;
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -46,7 +48,7 @@ export default function AdminLoginPage() {
       if (err instanceof ApiError && err.status === 403) {
         setForbidden(true);
       } else {
-        const message = err instanceof ApiError ? err.message : "Ocorreu um erro. Tente novamente.";
+        const message = err instanceof ApiError ? err.message : m.admin.ocorreuUmErroTenteNovamente;
         setErrors({ api: message });
       }
     } finally {
@@ -73,10 +75,10 @@ export default function AdminLoginPage() {
               lineHeight: 0.95,
             }}
           >
-            Entrar no Admin
+            {m.admin.entrarNoAdmin}
           </h2>
           <p style={{ color: "var(--fg-1)", fontSize: 14, margin: "0 0 32px" }}>
-            Use suas credenciais de administrador ou organizador.
+            {m.admin.useSuasCredenciaisDeAdministrador}
           </p>
 
           <form onSubmit={handleSubmit} noValidate style={{ display: "grid", gap: 16 }}>
@@ -94,7 +96,7 @@ export default function AdminLoginPage() {
             </div>
 
             <div>
-              <label className="field-label">Senha</label>
+              <label className="field-label">{m.admin.senha}</label>
               <input
                 className="input"
                 type="password"
@@ -136,8 +138,8 @@ export default function AdminLoginPage() {
                   <span style={{ fontSize: 11, fontWeight: 700 }}>!</span>
                 </div>
                 <div>
-                  <div style={{ fontWeight: 700, marginBottom: 2 }}>Sem permissão</div>
-                  Esta conta não tem permissão de acesso ao painel admin.
+                  <div style={{ fontWeight: 700, marginBottom: 2 }}>{m.admin.semPermissao}</div>
+                  {m.admin.estaContaNaoTemPermissao}
                 </div>
               </div>
             )}
@@ -164,13 +166,13 @@ export default function AdminLoginPage() {
               style={{ width: "100%" }}
               disabled={loading}
             >
-              {loading ? "Verificando…" : "Entrar no Painel"}
+              {loading ? "Verificando…" : m.admin.entrarNoPainel}
               {!loading && <Icon.arrow size={16} />}
             </button>
 
             <div style={{ textAlign: "center", fontSize: 12, color: "var(--fg-2)", marginTop: 8 }}>
               <Link href="/login" style={{ color: "var(--fg-1)", textDecoration: "none" }}>
-                ← Voltar ao site
+                {m.admin.voltarAoSite}
               </Link>
             </div>
 
@@ -188,7 +190,7 @@ export default function AdminLoginPage() {
             >
               <Icon.shield size={16} style={{ color: "var(--info)", flexShrink: 0 }} />
               <div style={{ fontSize: 11, color: "var(--fg-2)", lineHeight: 1.5 }}>
-                Acesso monitorado e auditado. 2FA obrigatório para administradores.
+                {m.admin.acessoMonitoradoEAuditado2fa}
               </div>
             </div>
           </form>

@@ -2,8 +2,10 @@
 
 import { useMemo, useState } from "react";
 import type { Seat, Venue } from "@/lib/mock-data";
-import { formatCurrency } from "@/lib/mock-data";
-import { getPitchKind, getPitchLabel, type PitchKind } from "@/lib/sports";
+
+import { getPitchKind, type PitchKind } from "@/lib/sports";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
+import { formatCurrencyLocale, pitchLabelLocale } from "@/lib/i18n";
 
 interface StadiumMapProps {
   seats: Seat[];
@@ -74,6 +76,7 @@ export default function StadiumMap({
   onSelectionChange,
   maxSelectable = 6,
 }: StadiumMapProps) {
+  const { locale, m } = useTranslations();
   const [selectedSector, setSelectedSector] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
@@ -127,7 +130,7 @@ export default function StadiumMap({
             }}
           >
             <div>
-              <div className="t-eyebrow">Setor selecionado</div>
+              <div className="t-eyebrow">{m.event.selectedSection}</div>
               <div
                 style={{
                   fontFamily: "var(--font-display)",
@@ -149,7 +152,7 @@ export default function StadiumMap({
                   marginTop: 2,
                 }}
               >
-                {formatCurrency(selectedSectorData.minPriceCents)}
+                {formatCurrencyLocale(selectedSectorData.minPriceCents, locale)}
               </div>
             </div>
           </div>
@@ -175,7 +178,7 @@ export default function StadiumMap({
             color: "var(--fg-2)",
           }}
         >
-          Mapa indisponível para este evento.
+          {m.event.mapUnavailable}
         </div>
       )}
     </div>
@@ -239,6 +242,7 @@ function RingOverview({
   selectedId: string | null;
   onSelect: (id: string) => void;
 }) {
+  const { locale } = useTranslations();
   const shown = orderedRingSectors(sectors);
   return (
     <div
@@ -324,7 +328,7 @@ function RingOverview({
                   fontFamily: "var(--font-mono)",
                 }}
               >
-                {formatCurrency(sec.minPriceCents)}
+                {formatCurrencyLocale(sec.minPriceCents, locale)}
               </div>
             </div>
           </button>
@@ -532,6 +536,7 @@ function SectorPreview({
   label: string;
   pitchKind: PitchKind;
 }) {
+  const { locale, m } = useTranslations();
   return (
     <div
       style={{
@@ -582,7 +587,7 @@ function SectorPreview({
               color: "var(--fg-2)",
             }}
           >
-            Vista do setor em breve
+            {m.event.sectionViewSoon}
           </div>
         </div>
       )}
@@ -601,7 +606,7 @@ function SectorPreview({
           textTransform: "uppercase",
         }}
       >
-        Vista do setor
+        {m.event.sectionView}
       </div>
     </div>
   );
@@ -645,8 +650,9 @@ function SeatGrid({
   onToggle: (seat: Seat) => void;
   pitchKind: PitchKind;
 }) {
+  const { locale, m } = useTranslations();
   const rows = useMemo(() => organizeSeats(sector), [sector]);
-  const fieldLabel = getPitchLabel(pitchKind);
+  const fieldLabel = pitchLabelLocale(pitchKind, locale);
   const maxCols = Math.max(...rows.map((r) => r.seats.length), 1);
 
   return (
@@ -752,7 +758,7 @@ function SeatGrid({
                 textAlign: "right",
               }}
             >
-              {formatCurrency(row.rowPrice)}
+              {formatCurrencyLocale(row.rowPrice, locale)}
             </div>
           </div>
         ))}
@@ -771,10 +777,10 @@ function SeatGrid({
           flexWrap: "wrap",
         }}
       >
-        <LegendDot color="var(--seat-available)" label="Disponível" />
-        <LegendDot color="var(--seat-premium)" label="Premium" />
-        <LegendDot color="var(--seat-selected)" label="Selecionado" />
-        <LegendDot color="var(--seat-unavailable)" label="Indisponível" />
+        <LegendDot color="var(--seat-available)" label={m.event.legendAvailable} />
+        <LegendDot color="var(--seat-premium)" label={m.event.legendPremium} />
+        <LegendDot color="var(--seat-selected)" label={m.event.legendSelected} />
+        <LegendDot color="var(--seat-unavailable)" label={m.event.legendUnavailable} />
       </div>
     </div>
   );

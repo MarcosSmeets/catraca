@@ -99,3 +99,29 @@ export function useEventSeats(orgSlug: string, eventId: string) {
     refetchInterval: 15_000,
   });
 }
+
+// ─── Public sport catalog ────────────────────────────────────────────────────
+
+export interface PublicSport {
+  slug: string;
+  label: string;
+  icon?: string;
+  active?: boolean;
+}
+
+/**
+ * Sports available to filter on, straight from the catalog. Discovery filters
+ * use this so a sport an organizer publishes shows up without a release; the
+ * static list in `public-discovery-filters` covers the first paint and the
+ * offline case.
+ */
+export function usePublicSports() {
+  return useQuery({
+    queryKey: ["public-sports"],
+    queryFn: async () => {
+      const res = await apiFetch<{ sports: PublicSport[] }>("/catalog/sports");
+      return res.sports.filter((sport) => sport.active !== false);
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+}

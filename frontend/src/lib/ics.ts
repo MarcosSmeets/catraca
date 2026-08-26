@@ -39,7 +39,8 @@ export function buildIcs(event: IcsEvent): string {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Catraca//Ingresso//PT-BR",
+    // PRODID is an iCalendar protocol identifier, not user-facing copy.
+    "PRODID:-//Catraca//Ticket//EN",
     "BEGIN:VEVENT",
     `UID:${event.uid}`,
     `DTSTAMP:${formatIcsDate(new Date())}`,
@@ -54,7 +55,12 @@ export function buildIcs(event: IcsEvent): string {
   return lines.join("\r\n");
 }
 
-export function downloadIcs(event: IcsEvent, filename = "ingresso.ics") {
+/**
+ * Saves the event as a calendar file. `filename` is user-visible, so callers
+ * pass the localized name from the message catalog rather than relying on a
+ * default in one language.
+ */
+export function downloadIcs(event: IcsEvent, filename: string) {
   const ics = buildIcs(event);
   const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
   const url = URL.createObjectURL(blob);

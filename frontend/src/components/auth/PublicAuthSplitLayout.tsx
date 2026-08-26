@@ -23,7 +23,7 @@ export function PublicAuthSplitLayout({
 
 /** Login marketing column — light gradient (aligned with RDLogin). */
 export function AuthBrandingLogin() {
-  const { locale } = useTranslations(); const en = locale === "en";
+  const { m } = useTranslations();
   return (
     <div className="auth-split-left auth-split-left--light">
       <div className="auth-split-left__stripes" aria-hidden />
@@ -37,12 +37,12 @@ export function AuthBrandingLogin() {
       </div>
       <div className="auth-split-left__relative">
         <h2 className="auth-split-headline">
-          {en ? "Your Catraca account." : "Conta Catraca."}
+          {m.auth.loginBrandLine1}
           <br />
-          {en ? "All in one place." : "Um lugar só."}
+          {m.auth.loginBrandLine2}
         </h2>
         <p className="auth-split-subhead">
-          {en ? "Manage personal data, preferences, and security. Buy tickets, access QR codes, and use resale with the same verified identity." : "Gerencie dados pessoais, preferências e segurança. Compre ingressos, acesse seus QR codes e use a revenda com a mesma identidade verificada."}
+          {m.auth.loginBrandBody}
         </p>
       </div>
       <div className="auth-split-left__footer">© {new Date().getFullYear()} Catraca</div>
@@ -52,7 +52,7 @@ export function AuthBrandingLogin() {
 
 /** Signup marketing column — dark panel (aligned with RDSignup). */
 export function AuthBrandingSignup() {
-  const { locale } = useTranslations(); const en = locale === "en";
+  const { m } = useTranslations();
   return (
     <div className="auth-split-left auth-split-left--dark">
       <div className="auth-split-left__relative" style={{ marginBottom: 28 }}>
@@ -61,17 +61,17 @@ export function AuthBrandingSignup() {
         </Link>
       </div>
       <div className="t-eyebrow" style={{ marginBottom: 12 }}>
-        {en ? "Why create an account" : "Por que criar conta"}
+        {m.auth.signupBrandEyebrow}
       </div>
       <h2 className="auth-split-headline auth-split-headline--dark">
-        {en ? "History," : "Histórico,"}
+        {m.auth.signupBrandLine1}
         <br />
-        {en ? "alerts," : "alertas,"}
+        {m.auth.signupBrandLine2}
         <br />
-        <span style={{ color: "var(--brand-magenta)" }}>{en ? "resale" : "revenda"}</span>.
+        <span style={{ color: "var(--brand-magenta)" }}>{m.auth.signupBrandLine3}</span>.
       </h2>
       <p className="auth-split-subhead auth-split-subhead--dark">
-        {en ? "One account brings purchases, digital tickets, and resale listings together under the same verified identity." : "Uma conta unifica compras, ingressos digitais e anúncios na revenda com a mesma identidade verificada."}
+        {m.auth.signupBrandBody}
       </p>
     </div>
   );
@@ -79,6 +79,7 @@ export function AuthBrandingSignup() {
 
 /** Admin login marketing column — light gradient, "PAINEL ADMINISTRATIVO". */
 export function AuthBrandingAdminLogin() {
+  const { m } = useTranslations();
   return (
     <div className="auth-split-left auth-split-left--light">
       <div className="auth-split-left__stripes" aria-hidden />
@@ -92,14 +93,14 @@ export function AuthBrandingAdminLogin() {
       </div>
       <div className="auth-split-left__relative">
         <h2 className="auth-split-headline">
-          Painel
+          {m.auth.adminBrandLine1}
           <br />
-          Admini
+          {m.auth.adminBrandLine2}
           <br />
-          strativo.
+          {m.auth.adminBrandLine3}
         </h2>
         <p className="auth-split-subhead">
-          Acesso restrito a administradores e organizadores de eventos. Use suas credenciais de administrador.
+          {m.auth.adminBrandBody}
         </p>
       </div>
       <div className="auth-split-left__footer">© {new Date().getFullYear()} Catraca · catraca.io/admin/login</div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useMemo } from "react";
 import { toast } from "sonner";
 import { Icon } from "@/components/ui/Icon";
@@ -20,6 +21,7 @@ export function FavoriteButton({
   entityId: string;
   size?: number;
 }) {
+  const { m } = useTranslations();
   const user = useAuthStore((s) => s.user);
   const { data: favorites = [] } = useFavorites();
   const add = useAddFavorite();
@@ -40,13 +42,13 @@ export function FavoriteButton({
     try {
       if (favorite) {
         await remove.mutateAsync(favorite.id);
-        toast.success("Removido dos favoritos.");
+        toast.success(m.common.favoriteRemovedToast);
       } else {
         await add.mutateAsync({ entityKind, entityId });
-        toast.success("Adicionado aos favoritos.");
+        toast.success(m.common.favoriteAdded);
       }
     } catch {
-      toast.error("Falha ao atualizar favoritos.");
+      toast.error(m.common.favoriteUpdateFailed);
     }
   }
 
@@ -54,7 +56,7 @@ export function FavoriteButton({
     <button
       type="button"
       onClick={toggle}
-      aria-label={favorite ? "Remover dos favoritos" : "Adicionar aos favoritos"}
+      aria-label={favorite ? m.discovery.removeFavorite : m.common.addFavorite}
       aria-pressed={Boolean(favorite)}
       style={{
         width: size + 16,

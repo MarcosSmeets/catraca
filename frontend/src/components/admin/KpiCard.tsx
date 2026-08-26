@@ -1,3 +1,7 @@
+"use client";
+
+import { useTranslations } from "@/components/i18n/LocaleProvider";
+import { formatNumberLocale } from "@/lib/i18n";
 import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
 
@@ -16,9 +20,10 @@ export function KpiCard({
   href?: string;
   cta?: string;
 }) {
+  const { locale } = useTranslations();
   const trendColor =
     trend && trend.startsWith("+") ? "var(--success)" : trend === "↗" ? "var(--success)" : "var(--fg-2)";
-  const display = value === undefined ? "—" : typeof value === "number" ? value.toLocaleString("pt-BR") : value;
+  const display = value === undefined ? "—" : typeof value === "number" ? formatNumberLocale(value, locale) : value;
   return (
     <div className={`card admin-kpi-card${accent === "magenta" ? " admin-kpi-card--accent" : ""}`}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>

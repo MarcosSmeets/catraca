@@ -11,7 +11,7 @@ import {
 import { Icon } from "@/components/ui/Icon";
 import { login, refreshToken } from "@/lib/auth-api";
 import { useAuthStore } from "@/store/auth";
-import { ApiError } from "@/lib/api";
+import { resolveApiError } from "@/lib/api-error";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 
 function validateEmail(email: string) {
@@ -25,7 +25,7 @@ function safeRedirectPath(raw: string | null): string | null {
 }
 
 export default function LoginPage() {
-  const { locale } = useTranslations(); const en = locale === "en";
+  const { m } = useTranslations();
   const searchParams = useSearchParams();
   const setAuth = useAuthStore((s) => s.setAuth);
   const clear = useAuthStore((s) => s.clear);
@@ -38,17 +38,17 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (searchParams?.get("reason") === "other_device") {
-      setNotice(en ? "Your account was signed in on another device. Sign in again to continue." : "Sua conta foi conectada em outro aparelho. Entre novamente para continuar.");
+      setNotice(m.auth.noticeOtherDevice);
     } else if (searchParams?.get("reason") === "session_missing") {
       clear();
-      setNotice(en ? "Your session ended. Sign in again to continue." : "Sua sessão terminou. Entre novamente para continuar.");
+      setNotice(m.auth.noticeSessionEnded);
     }
-  }, [clear, en, searchParams]);
+  }, [clear, m, searchParams]);
 
   function validate() {
     const next: typeof errors = {};
-    if (!validateEmail(email)) next.email = en ? "Enter a valid email address." : "Informe um e-mail válido.";
-    if (password.length < 6) next.password = en ? "Password must contain at least 6 characters." : "A senha deve ter pelo menos 6 caracteres.";
+    if (!validateEmail(email)) next.email = m.auth.invalidEmail;
+    if (password.length < 6) next.password = m.auth.passwordTooShort;
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -69,8 +69,7 @@ export default function LoginPage() {
       );
       window.location.assign(redirect ?? "/");
     } catch (err) {
-      const message = err instanceof ApiError ? err.message : en ? "Something went wrong. Try again." : "Ocorreu um erro. Tente novamente.";
-      setErrors({ api: message });
+      setErrors({ api: resolveApiError(err, m) });
     } finally {
       setLoading(false);
     }
@@ -82,7 +81,7 @@ export default function LoginPage() {
       right={
         <AuthFormInner>
           <div className="t-eyebrow" style={{ color: "var(--brand-magenta)" }}>
-            {en ? "Account access" : "Acesso"}
+            {m.auth.loginEyebrow}
           </div>
           <h2
             style={{
@@ -95,10 +94,10 @@ export default function LoginPage() {
               lineHeight: 0.95,
             }}
           >
-            {en ? "Sign in" : "Entrar"}
+            {m.auth.loginTitle}
           </h2>
           <p style={{ color: "var(--fg-1)", fontSize: 14, margin: "0 0 32px" }}>
-            {en ? "Welcome back. Access your account." : "Bem-vindo de volta. Acesse sua conta."}
+            {m.auth.loginSubtitle}
           </p>
 
           {notice && (
@@ -118,7 +117,7 @@ export default function LoginPage() {
           )}
           <form onSubmit={handleSubmit} noValidate style={{ display: "grid", gap: 18 }}>
             <div>
-              <label className="field-label">E-mail</label>
+              <label className="field-label">{m.auth.emailLabel}</label>
               <div style={{ position: "relative" }}>
                 <Icon.user
                   size={16}
@@ -127,7 +126,7 @@ export default function LoginPage() {
                 <input
                   className="input"
                   type="email"
-                  placeholder="voce@email.com"
+                  placeholder={m.auth.emailPlaceholder}
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -138,7 +137,7 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <label className="field-label">{en ? "Password" : "Senha"}</label>
+              <label className="field-label">{m.auth.passwordLabel}</label>
               <div style={{ position: "relative" }}>
                 <Icon.lock
                   size={16}
@@ -147,7 +146,7 @@ export default function LoginPage() {
                 <input
                   className="input"
                   type="password"
-                  placeholder="••••••••"
+                  placeholder={m.auth.passwordPlaceholder}
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -166,7 +165,7 @@ export default function LoginPage() {
                   textDecoration: "none",
                 }}
               >
-                {en ? "Forgot my password →" : "Esqueci minha senha →"}
+                {m.auth.forgotPassword}
               </Link>
               {errors.password && <p style={authErrorStyle}>{errors.password}</p>}
             </div>
@@ -193,7 +192,7 @@ export default function LoginPage() {
               style={{ width: "100%" }}
               disabled={loading}
             >
-              {loading ? (en ? "Signing in…" : "Entrando…") : (en ? "Sign in" : "Entrar")}
+              {loading ? m.auth.signingIn : m.auth.loginTitle}
               {!loading && <Icon.arrow size={16} />}
             </button>
 
@@ -207,22 +206,22 @@ export default function LoginPage() {
                 borderTop: "1px solid var(--line)",
               }}
             >
-              {en ? "Don't have an account? " : "Não tem uma conta? "}
+              {m.auth.noAccount}
               <Link
                 href="/cadastro"
                 style={{ color: "var(--brand-magenta)", fontWeight: 700, textDecoration: "none" }}
               >
-                {en ? "Create account →" : "Criar conta →"}
+                {m.auth.createAccountLink}
               </Link>
             </div>
 
             <div style={{ textAlign: "center", fontSize: 12, color: "var(--fg-2)" }}>
-              {en ? "Operator? " : "Operador? "}
+              {m.auth.operatorPrompt}
               <Link
                 href="/admin/login"
                 style={{ color: "var(--brand-magenta)", fontWeight: 600, textDecoration: "none" }}
               >
-                {en ? "Admin access" : "Acesso admin"}
+                {m.auth.adminAccess}
               </Link>
             </div>
           </form>

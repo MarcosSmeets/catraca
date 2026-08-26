@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -16,6 +17,7 @@ import type { SportKey } from "@/lib/sports";
 import { ApiError } from "@/lib/api";
 
 export function PerfilInteresses() {
+  const { m } = useTranslations();
   const { data: currentSports = [] } = useFavoriteSports();
   const saveSports = useSaveFavoriteSports();
 
@@ -47,10 +49,10 @@ export function PerfilInteresses() {
   async function handleSaveSports() {
     try {
       await saveSports.mutateAsync(sports);
-      toast.success("Esportes salvos.");
+      toast.success(m.account.sportsSaved);
       setDirty(false);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Falha ao salvar.");
+      toast.error(err instanceof ApiError ? err.message : m.account.saveFailedShort);
     }
   }
 
@@ -64,9 +66,9 @@ export function PerfilInteresses() {
       <section>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
           <div>
-            <h3 style={sectionTitle}>Esportes favoritos</h3>
+            <h3 style={sectionTitle}>{m.account.favoriteSports}</h3>
             <p style={{ color: "var(--fg-2)", fontSize: 13, margin: "4px 0 0" }}>
-              Priorizamos jogos dos esportes que você marca aqui no catálogo e nas notificações.
+              {m.account.sportsIntro}
             </p>
           </div>
           {dirty && (
@@ -76,7 +78,7 @@ export function PerfilInteresses() {
               onClick={handleSaveSports}
               disabled={saveSports.isPending}
             >
-              {saveSports.isPending ? "Salvando…" : "Salvar"}
+              {saveSports.isPending ? m.ui.salvando : m.common.save}
             </button>
           )}
         </div>
@@ -85,15 +87,15 @@ export function PerfilInteresses() {
 
       {/* Teams */}
       <section>
-        <h3 style={sectionTitle}>Times do coração</h3>
+        <h3 style={sectionTitle}>{m.account.favoriteTeams}</h3>
         <p style={{ color: "var(--fg-2)", fontSize: 13, margin: "4px 0 16px" }}>
-          Toque nos clubes que você acompanha. Avisamos quando os ingressos abrem.
+          {m.account.teamsIntro}
         </p>
 
         <FavoriteTeamsList
           teams={favoriteTeams}
           onRemove={(id) =>
-            removeTeam.mutateAsync(id).catch(() => toast.error("Falha ao remover."))
+            removeTeam.mutateAsync(id).catch(() => toast.error(m.account.removeFailedShort))
           }
         />
 
@@ -110,7 +112,7 @@ export function PerfilInteresses() {
                 fontSize: 13,
               }}
             >
-              Selecione um esporte favorito acima para ver os times disponíveis.
+              {m.account.pickSportFirst}
             </div>
           ) : (
             <TeamPicker
@@ -118,10 +120,10 @@ export function PerfilInteresses() {
               favoriteIds={new Set(favoriteTeams.map((t) => t.id))}
               sportLabels={Object.fromEntries(catalogSports.map((s) => [s.slug, s.label]))}
               onAdd={(id) =>
-                addTeam.mutateAsync(id).catch(() => toast.error("Falha ao adicionar."))
+                addTeam.mutateAsync(id).catch(() => toast.error(m.account.addFailedShort))
               }
               onRemove={(id) =>
-                removeTeam.mutateAsync(id).catch(() => toast.error("Falha ao remover."))
+                removeTeam.mutateAsync(id).catch(() => toast.error(m.account.removeFailedShort))
               }
             />
           )}
@@ -138,6 +140,7 @@ function FavoriteTeamsList({
   teams: { id: string; name: string; city?: string; logoUrl?: string; shortName?: string }[];
   onRemove: (id: string) => void;
 }) {
+  const { m } = useTranslations();
   if (teams.length === 0) {
     return (
       <div
@@ -151,7 +154,7 @@ function FavoriteTeamsList({
           fontSize: 13,
         }}
       >
-        Nenhum time favoritado ainda.
+        {m.account.noFavoriteTeams}
       </div>
     );
   }
@@ -180,7 +183,7 @@ function FavoriteTeamsList({
           </div>
           <button
             type="button"
-            aria-label="Remover time"
+            aria-label={m.account.removeTeam}
             className="btn btn-ghost"
             onClick={() => onRemove(t.id)}
           >
@@ -205,6 +208,7 @@ function TeamPicker({
   onAdd: (id: string) => void;
   onRemove: (id: string) => void;
 }) {
+  const { m } = useTranslations();
   const [query, setQuery] = useState("");
 
   const teamsQuery = useQuery({
@@ -243,14 +247,14 @@ function TeamPicker({
 
   if (teamsQuery.isLoading) {
     return (
-      <p style={{ color: "var(--fg-2)", fontSize: 13, margin: 0 }}>Carregando times…</p>
+      <p style={{ color: "var(--fg-2)", fontSize: 13, margin: 0 }}>{m.ui.carregandoTimes}</p>
     );
   }
 
   if (teams.length === 0) {
     return (
       <p style={{ color: "var(--fg-2)", fontSize: 13, margin: 0 }}>
-        Ainda não há times cadastrados para esses esportes.
+        {m.account.noTeamsForSports}
       </p>
     );
   }
@@ -259,13 +263,13 @@ function TeamPicker({
     <div style={{ display: "grid", gap: 16 }}>
       <input
         className="input"
-        placeholder="Buscar por nome ou cidade…"
+        placeholder={m.account.searchTeams}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
       {grouped.length === 0 && (
         <p style={{ color: "var(--fg-2)", fontSize: 13, margin: 0 }}>
-          Nenhum time encontrado.
+          {m.account.noTeamsFound}
         </p>
       )}
       {grouped.map(([sportSlug, items]) => (

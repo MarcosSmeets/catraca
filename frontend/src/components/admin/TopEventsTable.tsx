@@ -1,6 +1,8 @@
 "use client";
 
-import { formatCurrency } from "@/lib/mock-data";
+import { formatCurrencyLocale } from "@/lib/i18n";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
+
 import type { TopEventMetric } from "@/lib/admin-api";
 
 interface TopEventsTableProps {
@@ -8,10 +10,11 @@ interface TopEventsTableProps {
 }
 
 export function TopEventsTable({ data }: TopEventsTableProps) {
+  const { locale, m } = useTranslations();
   if (data.length === 0) {
     return (
       <div className="flex items-center justify-center h-40 text-sm text-on-surface/40 font-body">
-        Nenhum evento com ingressos vendidos.
+        {m.admin.nenhumEventoComIngressosVendidos}
       </div>
     );
   }
@@ -22,9 +25,9 @@ export function TopEventsTable({ data }: TopEventsTableProps) {
         <thead>
           <tr className="text-xs font-display font-semibold uppercase tracking-tight text-on-surface/40 border-b border-outline-variant">
             <th className="text-left py-3 pr-4 w-8">#</th>
-            <th className="text-left py-3 pr-4">Evento</th>
-            <th className="text-left py-3 px-2">Estádio</th>
-            <th className="text-right py-3 px-2">Ingressos</th>
+            <th className="text-left py-3 pr-4">{m.admin.evento}</th>
+            <th className="text-left py-3 px-2">{m.admin.estadio}</th>
+            <th className="text-right py-3 px-2">{m.admin.ingressos}</th>
             <th className="text-right py-3 pl-2">Receita</th>
           </tr>
         </thead>
@@ -45,7 +48,7 @@ export function TopEventsTable({ data }: TopEventsTableProps) {
                 {row.ticketsSold}
               </td>
               <td className="py-3 pl-2 text-right text-on-surface font-display font-semibold tabular-nums">
-                {formatCurrency(row.revenueCents)}
+                {formatCurrencyLocale(row.revenueCents, locale)}
               </td>
             </tr>
           ))}

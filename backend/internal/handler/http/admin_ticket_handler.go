@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/marcos-smeets/catraca/backend/internal/domain/errcode"
 	"github.com/marcos-smeets/catraca/backend/internal/domain/repository"
 	"github.com/marcos-smeets/catraca/backend/internal/handler/dto"
 	ticketuc "github.com/marcos-smeets/catraca/backend/internal/usecase/ticket"
@@ -49,6 +50,7 @@ func (h *AdminTicketHandler) ScanTicket(w http.ResponseWriter, r *http.Request) 
 			}
 			writeJSON(w, http.StatusConflict, map[string]any{
 				"error":  "ingresso já utilizado",
+				"code":   errcode.CodeTicketAlreadyUsed,
 				"ticket": resp,
 			})
 			return

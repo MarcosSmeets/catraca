@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/lib/i18n";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import {
@@ -13,6 +15,7 @@ import { toast } from "sonner";
 const BRANDS = ["Visa", "Mastercard", "Elo", "American Express", "Hipercard"];
 
 export function PerfilMetodos() {
+  const { m } = useTranslations();
   const { data: cards = [], isLoading } = usePaymentMethods();
   const add = useAddPaymentMethod();
   const del = useDeletePaymentMethod();
@@ -24,13 +27,13 @@ export function PerfilMetodos() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (form.last4.length !== 4) {
-      toast.error("Informe os últimos 4 dígitos.");
+      toast.error(m.account.last4Required);
       return;
     }
     const month = parseInt(form.expMonth, 10);
     const year = parseInt(form.expYear, 10);
     if (!month || month < 1 || month > 12 || !year || year < 2024 || year > 2099) {
-      toast.error("Validade inválida.");
+      toast.error(m.account.expiryInvalid);
       return;
     }
     try {
@@ -41,11 +44,11 @@ export function PerfilMetodos() {
         expYear: year,
         isPrimary: cards.length === 0,
       });
-      toast.success("Cartão adicionado.");
+      toast.success(m.account.cardAdded);
       setShowAdd(false);
       setForm({ brand: "Visa", last4: "", expMonth: "", expYear: "" });
     } catch {
-      toast.error("Não foi possível adicionar o cartão.");
+      toast.error(m.account.cardAddFailed);
     }
   }
 
@@ -54,7 +57,7 @@ export function PerfilMetodos() {
       <div className="card" style={{ padding: 28 }}>
         <div style={{ display: "flex", alignItems: "center", marginBottom: 22 }}>
           <div>
-            <div className="t-eyebrow">Seção</div>
+            <div className="t-eyebrow">{m.account.section}</div>
             <div
               style={{
                 fontFamily: "var(--font-display)",
@@ -64,7 +67,7 @@ export function PerfilMetodos() {
                 marginTop: 4,
               }}
             >
-              Formas de pagamento
+              {m.account.paymentMethods}
             </div>
           </div>
           <button
@@ -73,7 +76,7 @@ export function PerfilMetodos() {
             style={{ marginLeft: "auto" }}
             onClick={() => setShowAdd((v) => !v)}
           >
-            <Icon.plus size={14} /> {showAdd ? "Cancelar" : "Novo cartão"}
+            <Icon.plus size={14} /> {showAdd ? m.common.cancel : m.account.newCard}
           </button>
         </div>
 
@@ -116,7 +119,7 @@ export function PerfilMetodos() {
               />
             </div>
             <div>
-              <label className="field-label">Mês</label>
+              <label className="field-label">{m.account.month}</label>
               <input
                 className="input"
                 value={form.expMonth}
@@ -127,7 +130,7 @@ export function PerfilMetodos() {
               />
             </div>
             <div>
-              <label className="field-label">Ano</label>
+              <label className="field-label">{m.ui.ano}</label>
               <input
                 className="input"
                 value={form.expYear}
@@ -138,16 +141,16 @@ export function PerfilMetodos() {
               />
             </div>
             <button type="submit" className="btn btn-primary btn-sm" disabled={add.isPending}>
-              Salvar
+              {m.common.save}
             </button>
           </form>
         )}
 
-        {isLoading && <p style={{ color: "var(--fg-3)", fontSize: 13 }}>Carregando…</p>}
+        {isLoading && <p style={{ color: "var(--fg-3)", fontSize: 13 }}>{m.ui.carregando}</p>}
 
         {!isLoading && cards.length === 0 && !showAdd && (
           <p style={{ color: "var(--fg-2)", fontSize: 13 }}>
-            Nenhum cartão cadastrado. Adicione uma forma de pagamento para finalizar compras mais rápido.
+            {m.account.noCards}
           </p>
         )}
 
@@ -213,12 +216,12 @@ export function PerfilMetodos() {
                 type="button"
                 className="btn btn-ghost btn-sm"
                 onClick={() => {
-                  if (confirm(`Remover cartão ${c.brand} •••• ${c.last4}?`)) {
+                  if (confirm(t(m.account.removeCardConfirm, { brand: c.brand, last4: c.last4 }))) {
                     del.mutate(c.id);
                   }
                 }}
                 style={{ color: "var(--fg-2)" }}
-                aria-label="Remover cartão"
+                aria-label={m.account.removeCard}
               >
                 <Icon.trash size={15} />
               </button>

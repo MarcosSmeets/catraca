@@ -1,5 +1,9 @@
+"use client";
+
 import Icon from "@/components/ui/Icon";
-import { SPORTS, getSportKey, type SportKey } from "@/lib/sports";
+import { SPORTS, getSportKey, getSportMeta, type SportKey } from "@/lib/sports";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
+import { sportLabelLocale } from "@/lib/i18n";
 
 interface SportBadgeProps {
   sport: SportKey | string;
@@ -8,10 +12,14 @@ interface SportBadgeProps {
 }
 
 export default function SportBadge({ sport, variant = "soft", className }: SportBadgeProps) {
+  const { locale } = useTranslations();
   const key = getSportKey(sport);
   if (!key) return null;
-  const meta = SPORTS[key];
-  const SportIcon = Icon[meta.icon];
+  // A sport published in the catalog may have no curated visuals yet; fall back
+  // to the neutral treatment rather than crashing on an unknown key.
+  const meta = SPORTS[key] ?? getSportMeta(key);
+  const SportIcon = meta ? Icon[meta.icon] : null;
+  const label = sportLabelLocale(key, locale);
 
   if (variant === "dot") {
     return (
@@ -30,10 +38,10 @@ export default function SportBadge({ sport, variant = "soft", className }: Sport
             width: 8,
             height: 8,
             borderRadius: "50%",
-            background: meta.color,
+            background: meta?.color ?? "var(--fg-2)",
           }}
         />
-        {meta.label}
+        {label}
       </span>
     );
   }
@@ -43,7 +51,7 @@ export default function SportBadge({ sport, variant = "soft", className }: Sport
       className={["badge", `badge-${key}`, className].filter(Boolean).join(" ")}
     >
       {SportIcon ? <SportIcon size={12} /> : null}
-      {meta.label}
+      {label}
     </span>
   );
 }

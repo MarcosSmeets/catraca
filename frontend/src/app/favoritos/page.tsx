@@ -1,18 +1,24 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import Link from "next/link";
 import { toast } from "sonner";
 import MainLayout from "@/components/features/MainLayout";
 import { Icon } from "@/components/ui/Icon";
 import { useFavorites, useRemoveFavorite, type FavoriteEntityKind } from "@/lib/favorites-api";
+import type { Messages } from "@/lib/i18n";
 
-const KIND_LABEL: Record<FavoriteEntityKind, string> = {
-  event: "Evento",
-  team: "Time",
-  venue: "Arena",
-};
+function kindLabels(m: Messages): Record<FavoriteEntityKind, string> {
+  return {
+    event: m.discovery.kindEvent,
+    team: m.discovery.kindTeam,
+    venue: m.discovery.kindVenue,
+  };
+}
 
 export default function FavoritosPage() {
+  const { m } = useTranslations();
+  const KIND_LABEL = kindLabels(m);
   const { data: favorites = [], isLoading } = useFavorites();
   const remove = useRemoveFavorite();
 
@@ -38,14 +44,14 @@ export default function FavoritosPage() {
             lineHeight: 0.95,
           }}
         >
-          Favoritos
+          {m.discovery.favoritesTitle}
         </h1>
         <p style={{ color: "var(--fg-2)", fontSize: 14, marginBottom: 32 }}>
-          Siga times, arenas e eventos para receber alertas de abertura de vendas e baixa de preço.
+          {m.discovery.favoritesIntro}
         </p>
 
         {isLoading ? (
-          <div style={{ color: "var(--fg-2)" }}>Carregando…</div>
+          <div style={{ color: "var(--fg-2)" }}>{m.ui.carregando}</div>
         ) : favorites.length === 0 ? (
           <div
             style={{
@@ -57,7 +63,7 @@ export default function FavoritosPage() {
               color: "var(--fg-2)",
             }}
           >
-            Nenhum favorito ainda. Toque no coração em qualquer evento para favoritar.
+            {m.discovery.favoritesEmpty}
           </div>
         ) : (
           <div style={{ display: "grid", gap: 32 }}>
@@ -114,13 +120,13 @@ export default function FavoritosPage() {
                         <button
                           type="button"
                           className="btn btn-ghost"
-                          aria-label="Remover dos favoritos"
+                          aria-label={m.discovery.removeFavorite}
                           onClick={async () => {
                             try {
                               await remove.mutateAsync(f.id);
-                              toast.success("Removido.");
+                              toast.success(m.discovery.favoriteRemoved);
                             } catch {
-                              toast.error("Falha.");
+                              toast.error(m.discovery.favoriteRemoveFailed);
                             }
                           }}
                         >

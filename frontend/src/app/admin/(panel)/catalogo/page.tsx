@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Input } from "@/components/ui";
@@ -29,6 +30,7 @@ const ICON_OPTIONS = [
 ];
 
 export default function CatalogoPage() {
+  const { m } = useTranslations();
   const qc = useQueryClient();
   const [selectedSport, setSelectedSport] = useState<CatalogSport | null>(null);
   const [selectedLeague, setSelectedLeague] = useState<CatalogLeague | null>(null);
@@ -43,9 +45,9 @@ export default function CatalogoPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="font-display font-black text-3xl text-on-surface tracking-tight">Catálogo</h1>
+        <h1 className="font-display font-black text-3xl text-on-surface tracking-tight">{m.admin.catalogo}</h1>
         <p className="text-on-surface/50 font-body text-sm mt-1">
-          Esportes, ligas e times disponíveis para criação de eventos.
+          {m.admin.esportesLigasETimesDisponiveis}
         </p>
       </div>
 
@@ -94,6 +96,7 @@ function SportsPanel({
   onSelect: (s: CatalogSport) => void;
   onChanged: () => void;
 }) {
+  const { m } = useTranslations();
   const [slug, setSlug] = useState("");
   const [label, setLabel] = useState("");
   const [icon, setIcon] = useState("spark");
@@ -108,7 +111,7 @@ function SportsPanel({
       setError(null);
       onChanged();
     },
-    onError: (err) => setError(err instanceof ApiError ? err.message : "Erro ao criar esporte."),
+    onError: (err) => setError(err instanceof ApiError ? err.message : m.admin.erroAoCriarEsporte),
   });
 
   const toggle = useMutation({
@@ -119,11 +122,11 @@ function SportsPanel({
 
   return (
     <section className="bg-surface-low rounded-md p-5 flex flex-col gap-4">
-      <h2 className="font-display font-bold text-lg text-on-surface">Esportes</h2>
+      <h2 className="font-display font-bold text-lg text-on-surface">{m.admin.esportes}</h2>
 
       <div className="flex flex-col divide-y divide-outline-variant/40">
         {sports.length === 0 && (
-          <p className="text-sm text-on-surface/50 font-body py-2">Nenhum esporte cadastrado.</p>
+          <p className="text-sm text-on-surface/50 font-body py-2">{m.admin.nenhumEsporteCadastrado}</p>
         )}
         {sports.map((s) => (
           <button
@@ -157,17 +160,17 @@ function SportsPanel({
 
       <div className="border-t border-outline-variant/40 pt-4 flex flex-col gap-3">
         <h3 className="text-xs font-display font-semibold uppercase tracking-tight text-on-surface/60">
-          Novo esporte
+          {m.admin.novoEsporte}
         </h3>
         <Input
           label="Slug (ex: handebol)"
           value={slug}
           onChange={(e) => setSlug(e.target.value)}
         />
-        <Input label="Nome" value={label} onChange={(e) => setLabel(e.target.value)} />
+        <Input label={m.admin.nome} value={label} onChange={(e) => setLabel(e.target.value)} />
         <div className="flex flex-col gap-1.5">
           <label className="text-xs font-display font-semibold uppercase tracking-tight text-on-surface/60">
-            Ícone
+            {m.admin.icone}
           </label>
           <select
             value={icon}
@@ -190,7 +193,7 @@ function SportsPanel({
             create.mutate({ slug, label, icon, colorToken: `--sport-${slug}` })
           }
         >
-          {create.isPending ? "Salvando..." : "Adicionar esporte"}
+          {create.isPending ? m.admin.saving : m.admin.adicionarEsporte}
         </Button>
       </div>
     </section>
@@ -208,6 +211,7 @@ function LeaguesPanel({
   onSelect: (l: CatalogLeague | null) => void;
   onChanged: () => void;
 }) {
+  const { m } = useTranslations();
   const { data: leagues } = useQuery({
     queryKey: ["catalog-leagues", "admin", sport?.id],
     queryFn: () => adminListLeagues({ sportId: sport!.id }),
@@ -226,7 +230,7 @@ function LeaguesPanel({
       setError(null);
       onChanged();
     },
-    onError: (err) => setError(err instanceof ApiError ? err.message : "Erro ao criar liga."),
+    onError: (err) => setError(err instanceof ApiError ? err.message : m.admin.erroAoCriarLiga),
   });
 
   const toggle = useMutation({
@@ -239,7 +243,7 @@ function LeaguesPanel({
     return (
       <section className="bg-surface-low rounded-md p-5 flex items-center justify-center">
         <p className="text-sm text-on-surface/50 font-body">
-          Selecione um esporte para gerenciar as ligas.
+          {m.admin.selecioneUmEsporteParaGerenciar}
         </p>
       </section>
     );
@@ -248,15 +252,15 @@ function LeaguesPanel({
   return (
     <section className="bg-surface-low rounded-md p-5 flex flex-col gap-4">
       <div>
-        <h2 className="font-display font-bold text-lg text-on-surface">Ligas — {sport.label}</h2>
+        <h2 className="font-display font-bold text-lg text-on-surface">{m.admin.ligas} {sport.label}</h2>
         <p className="text-xs text-on-surface/50 font-body">
-          Defina as competições que aparecem para esse esporte.
+          {m.admin.definaAsCompeticoesQueAparecem}
         </p>
       </div>
 
       <div className="flex flex-col divide-y divide-outline-variant/40">
         {(leagues ?? []).length === 0 && (
-          <p className="text-sm text-on-surface/50 font-body py-2">Nenhuma liga cadastrada.</p>
+          <p className="text-sm text-on-surface/50 font-body py-2">{m.admin.nenhumaLigaCadastrada}</p>
         )}
         {(leagues ?? []).map((l) => (
           <button
@@ -291,7 +295,7 @@ function LeaguesPanel({
 
       <div className="border-t border-outline-variant/40 pt-4 flex flex-col gap-3">
         <h3 className="text-xs font-display font-semibold uppercase tracking-tight text-on-surface/60">
-          Nova liga
+          {m.admin.novaLiga}
         </h3>
         <Input
           label="Slug (ex: serie-b)"
@@ -299,7 +303,7 @@ function LeaguesPanel({
           onChange={(e) => setSlug(e.target.value)}
         />
         <Input
-          label="Nome"
+          label={m.admin.nome}
           value={label}
           onChange={(e) => setLabel(e.target.value)}
         />
@@ -312,7 +316,7 @@ function LeaguesPanel({
             create.mutate({ sportId: sport.id, slug, label })
           }
         >
-          {create.isPending ? "Salvando..." : "Adicionar liga"}
+          {create.isPending ? m.admin.saving : m.admin.adicionarLiga}
         </Button>
       </div>
     </section>
@@ -328,6 +332,7 @@ function TeamsPanel({
   league: CatalogLeague | null;
   onChanged: () => void;
 }) {
+  const { m } = useTranslations();
   const { data: teams } = useQuery({
     queryKey: ["catalog-teams", "admin", league?.id],
     queryFn: () => adminListTeams({ leagueId: league!.id }),
@@ -350,7 +355,7 @@ function TeamsPanel({
       setError(null);
       onChanged();
     },
-    onError: (err) => setError(err instanceof ApiError ? err.message : "Erro ao criar time."),
+    onError: (err) => setError(err instanceof ApiError ? err.message : m.admin.erroAoCriarTime),
   });
 
   const toggle = useMutation({
@@ -363,7 +368,7 @@ function TeamsPanel({
     return (
       <section className="bg-surface-low rounded-md p-5 flex items-center justify-center">
         <p className="text-sm text-on-surface/50 font-body text-center">
-          Selecione um esporte e uma liga para gerenciar os times.
+          {m.admin.selecioneUmEsporteEUma}
         </p>
       </section>
     );
@@ -374,13 +379,13 @@ function TeamsPanel({
       <div>
         <h2 className="font-display font-bold text-lg text-on-surface">Times — {league.label}</h2>
         <p className="text-xs text-on-surface/50 font-body">
-          Adicione clubes que torcedores poderão favoritar.
+          {m.admin.adicioneClubesQueTorcedoresPoderao}
         </p>
       </div>
 
       <div className="flex flex-col divide-y divide-outline-variant/40">
         {(teams ?? []).length === 0 && (
-          <p className="text-sm text-on-surface/50 font-body py-2">Nenhum time cadastrado.</p>
+          <p className="text-sm text-on-surface/50 font-body py-2">{m.admin.nenhumTimeCadastrado}</p>
         )}
         {(teams ?? []).map((t) => (
           <div key={t.id} className="flex items-center justify-between py-2.5">
@@ -422,17 +427,17 @@ function TeamsPanel({
 
       <div className="border-t border-outline-variant/40 pt-4 flex flex-col gap-3">
         <h3 className="text-xs font-display font-semibold uppercase tracking-tight text-on-surface/60">
-          Novo time
+          {m.admin.novoTime}
         </h3>
         <Input
           label="Slug (ex: cruzeiro)"
           value={slug}
           onChange={(e) => setSlug(e.target.value)}
         />
-        <Input label="Nome" value={name} onChange={(e) => setName(e.target.value)} />
-        <Input label="Cidade" value={city} onChange={(e) => setCity(e.target.value)} />
+        <Input label={m.admin.nome} value={name} onChange={(e) => setName(e.target.value)} />
+        <Input label={m.admin.cidade} value={city} onChange={(e) => setCity(e.target.value)} />
         <Input
-          label="URL do escudo (opcional)"
+          label={m.admin.urlDoEscudoOpcional}
           value={logoUrl}
           onChange={(e) => setLogoUrl(e.target.value)}
         />
@@ -452,7 +457,7 @@ function TeamsPanel({
             })
           }
         >
-          {create.isPending ? "Salvando..." : "Adicionar time"}
+          {create.isPending ? m.admin.saving : m.admin.adicionarTime}
         </Button>
       </div>
     </section>

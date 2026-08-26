@@ -1,5 +1,7 @@
 "use client";
 
+import { t, type Messages } from "@/lib/i18n";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useState, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -50,22 +52,23 @@ function generateRows(fromRow: string, count: number): string[] {
 
 function buildSectionSeats(
   section: string,
-  state: SectionFormState
+  state: SectionFormState,
+  m: Messages
 ): { seats: SeatInput[]; error: string | null } {
   if (!state.fromRow || !/^[A-Za-z]+$/.test(state.fromRow)) {
-    return { seats: [], error: "Informe uma fileira inicial válida (ex: A, B, AA)." };
+    return { seats: [], error: m.admin.informeUmaFileiraInicialValida };
   }
   const rc = parseInt(state.rowCount, 10);
   if (!state.rowCount || isNaN(rc) || rc <= 0) {
-    return { seats: [], error: "Nº de fileiras deve ser positivo." };
+    return { seats: [], error: m.admin.rowCountPositive };
   }
   const spr = parseInt(state.seatsPerRow, 10);
   if (!state.seatsPerRow || isNaN(spr) || spr <= 0) {
-    return { seats: [], error: "Assentos por fileira deve ser positivo." };
+    return { seats: [], error: m.admin.assentosPorFileiraDeveSer };
   }
   const price = parseFloat(state.priceReais);
   if (!state.priceReais || isNaN(price) || price <= 0) {
-    return { seats: [], error: "Preço deve ser positivo." };
+    return { seats: [], error: m.admin.precoDeveSerPositivo };
   }
   const priceCents = Math.round(price * 100);
   const rows = generateRows(state.fromRow, rc);
@@ -86,6 +89,7 @@ function buildSectionSeats(
 }
 
 export default function NewSeatsPage() {
+  const { m } = useTranslations();
   const { id: eventId } = useParams<{ id: string }>();
   const router = useRouter();
   const qc = useQueryClient();
@@ -106,7 +110,7 @@ export default function NewSeatsPage() {
       router.push(`/admin/events/${eventId}`);
     },
     onError: (err) => {
-      setApiError(err instanceof ApiError ? err.message : "Erro ao criar assentos.");
+      setApiError(err instanceof ApiError ? err.message : m.admin.erroAoCriarAssentos);
     },
   });
 
@@ -136,7 +140,7 @@ export default function NewSeatsPage() {
       const state = formsForSections[s.id] ?? DEFAULT_SECTION_FORM;
       if (!state.enabled) return;
       enabledCount++;
-      const { seats, error } = buildSectionSeats(s.name, state);
+      const { seats, error } = buildSectionSeats(s.name, state, m);
       if (error) errors[s.id] = error;
       else all.push(...seats);
     });
@@ -147,7 +151,7 @@ export default function NewSeatsPage() {
     e.preventDefault();
     setApiError(null);
     if (preview.enabledCount === 0) {
-      setApiError("Habilite ao menos uma seção.");
+      setApiError(m.admin.habiliteAoMenosUmaSecao);
       return;
     }
     if (Object.keys(preview.errors).length > 0) return;
@@ -174,22 +178,22 @@ export default function NewSeatsPage() {
             onClick={() => router.back()}
             className="text-xs font-body text-on-surface/40 hover:text-on-surface transition-colors mb-2"
           >
-            ← Voltar ao evento
+            {m.admin.voltarAoEvento}
           </button>
           <h1 className="font-display font-black text-3xl text-on-surface tracking-tight">
-            Adicionar Assentos
+            {m.admin.adicionarAssentos2}
           </h1>
         </div>
         <div className="px-4 py-6 bg-surface-low border border-outline-variant rounded-sm">
           <p className="text-sm font-body text-on-surface/60 mb-3">
-            Nenhuma seção cadastrada para este evento. Crie ao menos uma seção antes de adicionar assentos.
+            {m.admin.nenhumaSecaoCadastradaParaEste}
           </p>
           <Button
             variant="primary"
             size="sm"
             onClick={() => router.push(`/admin/events/${eventId}/sections/new`)}
           >
-            + Criar Seção
+            {m.admin.criarSecao}
           </Button>
         </div>
       </div>
@@ -204,19 +208,19 @@ export default function NewSeatsPage() {
           onClick={() => router.back()}
           className="text-xs font-body text-on-surface/40 hover:text-on-surface transition-colors mb-2"
         >
-          ← Voltar ao evento
+          {m.admin.voltarAoEvento}
         </button>
         <h1 className="font-display font-black text-3xl text-on-surface tracking-tight">
-          Adicionar Assentos
+          {m.admin.adicionarAssentos2}
         </h1>
         <p className="text-on-surface/50 font-body text-sm mt-1">
-          Configure todas as seções de uma vez. Desabilite as que não deseja cadastrar agora.
+          {m.admin.configureTodasAsSecoesDe}
         </p>
       </div>
 
       {/* Quick-apply bar */}
       <div className="bg-surface-low border border-outline-variant rounded-sm px-4 py-3 flex flex-wrap items-center gap-3 text-xs font-body text-on-surface/60">
-        <span className="font-semibold text-on-surface/70">Aplicar a todas:</span>
+        <span className="font-semibold text-on-surface/70">{m.admin.aplicarATodas}</span>
         <button
           type="button"
           onClick={() => {
@@ -244,7 +248,7 @@ export default function NewSeatsPage() {
           Desabilitar todas
         </button>
         <div className="ml-auto flex items-center gap-2">
-          <span>Copiar da primeira seção habilitada:</span>
+          <span>{m.admin.copiarDaPrimeiraSecaoHabilitada}</span>
           <button
             type="button"
             onClick={() => {
@@ -266,7 +270,7 @@ export default function NewSeatsPage() {
             }}
             className="px-2 py-1 rounded-sm bg-surface hover:bg-surface-lowest text-on-surface/70 hover:text-on-surface transition-colors"
           >
-            Copiar ↓
+            {m.admin.copiar}
           </button>
         </div>
       </div>
@@ -310,13 +314,13 @@ export default function NewSeatsPage() {
               {state.enabled && (
                 <div className="px-4 py-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <Input
-                    label="Fileira inicial"
+                    label={m.admin.fileiraInicial}
                     placeholder="A"
                     value={state.fromRow}
                     onChange={(e) => updateForm(section.id, { fromRow: e.target.value })}
                   />
                   <Input
-                    label="Nº de fileiras"
+                    label={m.admin.nDeFileiras}
                     type="number"
                     placeholder="5"
                     value={state.rowCount}
@@ -324,7 +328,7 @@ export default function NewSeatsPage() {
                     onChange={(e) => updateForm(section.id, { rowCount: e.target.value })}
                   />
                   <Input
-                    label="Assentos/fileira"
+                    label={m.admin.assentosFileira}
                     type="number"
                     placeholder="10"
                     value={state.seatsPerRow}
@@ -332,7 +336,7 @@ export default function NewSeatsPage() {
                     onChange={(e) => updateForm(section.id, { seatsPerRow: e.target.value })}
                   />
                   <Input
-                    label="Preço (R$)"
+                    label={m.admin.precoR}
                     type="number"
                     placeholder="100.00"
                     value={state.priceReais}
@@ -354,11 +358,11 @@ export default function NewSeatsPage() {
         <div className="bg-accent/5 border border-accent/20 rounded-sm px-4 py-3 flex items-center justify-between">
           <div>
             <p className="text-xs font-display font-semibold uppercase tracking-tight text-accent">
-              Resumo total
+              {m.admin.resumoTotal}
             </p>
             <p className="text-sm font-body text-on-surface mt-0.5">
               <strong>{preview.seats.length}</strong> assentos em{" "}
-              <strong>{preview.enabledCount}</strong> {preview.enabledCount === 1 ? "seção" : "seções"}
+              <strong>{preview.enabledCount}</strong> {preview.enabledCount === 1 ? m.admin.secao2 : m.admin.secoes2}
               {Object.keys(preview.errors).length > 0 && (
                 <span className="text-error ml-2">
                   · corrija {Object.keys(preview.errors).length}{" "}
@@ -386,13 +390,13 @@ export default function NewSeatsPage() {
             }
           >
             {isPending
-              ? "Salvando..."
+              ? m.admin.saving
               : preview.seats.length > 0
-              ? `Salvar ${preview.seats.length} assentos`
-              : "Salvar"}
+              ? t(m.admin.saveSeats, { count: preview.seats.length })
+              : m.admin.salvar}
           </Button>
           <Button type="button" variant="ghost" onClick={() => router.back()} disabled={isPending}>
-            Cancelar
+            {m.admin.cancelar}
           </Button>
         </div>
       </form>

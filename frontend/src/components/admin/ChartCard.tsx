@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { ReactNode } from "react";
 
 interface ChartCardProps {
@@ -18,11 +19,12 @@ export function ChartCard({
   subtitle,
   isLoading,
   isEmpty,
-  emptyLabel = "Sem dados ainda.",
+  emptyLabel,
   minHeight = 280,
   headerRight,
   children,
 }: ChartCardProps) {
+  const { m } = useTranslations();
   return (
     <div className="bg-surface-low border border-outline-variant rounded-sm p-6 flex flex-col gap-4">
       <div className="flex items-start justify-between gap-4">
@@ -48,7 +50,7 @@ export function ChartCard({
             className="flex items-center justify-center text-sm text-on-surface/40 font-body"
             style={{ minHeight }}
           >
-            {emptyLabel}
+            {emptyLabel ?? m.admin.semDadosAinda}
           </div>
         ) : (
           children

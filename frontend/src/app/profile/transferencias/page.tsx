@@ -1,5 +1,8 @@
 "use client";
 
+import type { Messages } from "@/lib/i18n";
+import { formatDateOnlyLocale } from "@/lib/i18n";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -7,13 +10,15 @@ import MainLayout from "@/components/features/MainLayout";
 import { Icon } from "@/components/ui/Icon";
 import { useMyTransfers, useCancelTransfer, type Transfer } from "@/lib/transfer-api";
 
-const STATUS_LABEL: Record<Transfer["status"], string> = {
-  pending: "Aguardando",
-  accepted: "Aceito",
-  rejected: "Rejeitado",
-  cancelled: "Cancelado",
-  expired: "Expirado",
-};
+function statusLabel(m: Messages): Record<Transfer["status"], string> {
+  return {
+    pending: m.ui.aguardando,
+    accepted: m.ui.aceito,
+    rejected: m.ui.rejeitado,
+    cancelled: m.ui.cancelado,
+    expired: m.ui.expirado,
+  };
+}
 
 const STATUS_COLOR: Record<Transfer["status"], string> = {
   pending: "var(--warn)",
@@ -24,6 +29,8 @@ const STATUS_COLOR: Record<Transfer["status"], string> = {
 };
 
 export default function TransferenciasPage() {
+  const { locale, m } = useTranslations();
+  const STATUS_LABEL = statusLabel(m);
   const { data, isLoading } = useMyTransfers();
   const cancel = useCancelTransfer();
   const [tab, setTab] = useState<"sent" | "received">("sent");
@@ -34,7 +41,7 @@ export default function TransferenciasPage() {
     <MainLayout>
       <div style={{ maxWidth: 900, margin: "0 auto", padding: "48px 24px 96px" }}>
         <Link href="/profile" style={{ fontSize: 12, color: "var(--fg-2)" }}>
-          ← Voltar ao perfil
+          {m.tickets.backToProfile}
         </Link>
         <h1
           style={{
@@ -47,7 +54,7 @@ export default function TransferenciasPage() {
             lineHeight: 0.95,
           }}
         >
-          Transferências
+          {m.tickets.transfersTitle}
         </h1>
 
         <div
@@ -81,13 +88,13 @@ export default function TransferenciasPage() {
                 letterSpacing: "0.04em",
               }}
             >
-              {t === "sent" ? "Enviados" : "Recebidos"}
+              {t === "sent" ? m.ui.enviados : m.ui.recebidos}
             </button>
           ))}
         </div>
 
         {isLoading ? (
-          <div style={{ color: "var(--fg-2)" }}>Carregando…</div>
+          <div style={{ color: "var(--fg-2)" }}>{m.ui.carregando}</div>
         ) : list.length === 0 ? (
           <div
             style={{
@@ -99,7 +106,7 @@ export default function TransferenciasPage() {
               color: "var(--fg-2)",
             }}
           >
-            Nenhuma transferência {tab === "sent" ? "enviada" : "recebida"}.
+            {m.tickets.noTransfers} {tab === "sent" ? "enviada" : "recebida"}.
           </div>
         ) : (
           <div style={{ display: "grid", gap: 10 }}>
@@ -126,7 +133,7 @@ export default function TransferenciasPage() {
                       ? `Para ${t.recipientName ?? t.recipientEmail ?? t.recipientPhone ?? "—"}`
                       : `De ${t.senderName}`}
                     {" · "}
-                    {new Date(t.createdAt).toLocaleDateString("pt-BR")}
+                    {formatDateOnlyLocale(t.createdAt, locale)}
                   </div>
                 </div>
                 <span
@@ -150,9 +157,9 @@ export default function TransferenciasPage() {
                     onClick={async () => {
                       try {
                         await cancel.mutateAsync(t.id);
-                        toast.success("Convite cancelado.");
+                        toast.success(m.ui.conviteCancelado);
                       } catch {
-                        toast.error("Não foi possível cancelar.");
+                        toast.error(m.tickets.transferCancelFailed);
                       }
                     }}
                   >

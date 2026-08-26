@@ -4,9 +4,10 @@ import LogoMark from "@/components/brand/LogoMark";
 import type { Ticket } from "@/lib/mock-data";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { SPORTS, getSportKey } from "@/lib/sports";
+import { sportLabelLocale, type Locale } from "@/lib/i18n";
 import { LiveTicketQr } from "./LiveTicketQr";
 
-function formatTicketWhen(iso: string, locale: "pt-BR" | "en"): string {
+function formatTicketWhen(iso: string, locale: Locale): string {
   const d = new Date(iso);
   const date = new Intl.DateTimeFormat(locale, {
     weekday: "short",
@@ -29,7 +30,8 @@ type TicketFaceProps = {
 };
 
 export function TicketFace({ ticket, showQr }: TicketFaceProps) {
-  const { locale } = useTranslations(); const en = locale === "en";
+  const { locale, m } = useTranslations();
+  const en = locale === "en";
   const ev = ticket.event;
   const seat = ticket.seat;
   const sportKey = getSportKey(ev?.sport) ?? "futebol";
@@ -82,7 +84,7 @@ export function TicketFace({ ticket, showQr }: TicketFaceProps) {
               fontWeight: 700,
             }}
           >
-            Ingresso · {meta.label}
+            {m.tickets.ticket} · {sportLabelLocale(sportKey, locale)}
           </span>
         </div>
 
@@ -216,7 +218,7 @@ export function TicketFace({ ticket, showQr }: TicketFaceProps) {
                 color: "oklch(0.45 0 0)",
               }}
             >
-              {en ? "QR unavailable for this status." : "QR indisponível para este status."}
+              {en ? "QR unavailable for this status." : m.tickets.qrUnavailableForStatus}
             </div>
           )}
 
@@ -243,9 +245,9 @@ export function TicketFace({ ticket, showQr }: TicketFaceProps) {
               borderTop: "1px dashed oklch(0.85 0 0)",
             }}
           >
-            <SeatField label={en ? "Section" : "Setor"} value={seat?.section ?? "—"} />
-            <SeatField label={en ? "Row" : "Fileira"} value={seat?.row ?? "—"} />
-            <SeatField label={en ? "Seat" : "Assento"} value={seat?.number ?? "—"} />
+            <SeatField label={en ? "Section" : m.tickets.section} value={seat?.section ?? "—"} />
+            <SeatField label={en ? "Row" : m.tickets.row} value={seat?.row ?? "—"} />
+            <SeatField label={en ? "Seat" : m.tickets.seat} value={seat?.number ?? "—"} />
           </div>
         </div>
       </div>

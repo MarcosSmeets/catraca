@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import React from "react";
 import Link from "next/link";
 import MainLayout from "@/components/features/MainLayout";
@@ -11,19 +12,20 @@ interface Props {
 }
 
 export default function ClubPage({ params }: Props) {
+  const { m } = useTranslations();
   const { slug } = React.use(params);
 
   return (
     <MainLayout>
       <div style={{ maxWidth: 1100, margin: "0 auto", padding: "48px 24px 96px" }}>
         <Link href="/" style={{ fontSize: 12, color: "var(--fg-2)" }}>
-          ← Voltar
+          {m.discovery.back}
         </Link>
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 24, marginTop: 20, alignItems: "end" }}>
           <div>
             <div className="t-eyebrow" style={{ color: "var(--brand-magenta)" }}>
-              Clube
+              {m.discovery.club}
             </div>
             <h1
               style={{
@@ -38,7 +40,7 @@ export default function ClubPage({ params }: Props) {
             >
               {slug.replace(/-/g, " ")}
             </h1>
-            <p style={{ color: "var(--fg-2)", fontSize: 14, margin: 0 }}>Calendário, pacotes e notícias do clube.</p>
+            <p style={{ color: "var(--fg-2)", fontSize: 14, margin: 0 }}>{m.discovery.clubIntro}</p>
           </div>
           <FavoriteButton entityKind="team" entityId={slug} />
         </div>
@@ -62,7 +64,7 @@ export default function ClubPage({ params }: Props) {
                 margin: "0 0 14px",
               }}
             >
-              Próximos jogos
+              {m.discovery.upcomingMatches}
             </h2>
             <div
               style={{
@@ -74,7 +76,7 @@ export default function ClubPage({ params }: Props) {
                 color: "var(--fg-2)",
               }}
             >
-              Integração com o calendário do clube em andamento.
+              {m.discovery.clubCalendarPending}
             </div>
           </div>
 
@@ -107,9 +109,9 @@ export default function ClubPage({ params }: Props) {
                 <Icon.ticket size={18} />
               </div>
               <div>
-                <div style={{ fontWeight: 600, fontSize: 14 }}>Pacotes & cadeira cativa</div>
+                <div style={{ fontWeight: 600, fontSize: 14 }}>{m.ui.pacotesCadeiraCativa}</div>
                 <div style={{ fontSize: 11, color: "var(--fg-2)", marginTop: 3 }}>
-                  Temporada, jogos clássicos
+                  {m.discovery.seasonClassics}
                 </div>
               </div>
               <Icon.arrow size={14} style={{ alignSelf: "center" }} />
@@ -124,7 +126,7 @@ export default function ClubPage({ params }: Props) {
                 color: "var(--fg-2)",
               }}
             >
-              Loja oficial integrada em breve.
+              {m.ui.lojaOficialIntegradaEmBreve}
             </div>
           </div>
         </div>

@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
+import { formatCurrencyLocale } from "@/lib/i18n";
 import {
   Bar,
   BarChart,
@@ -9,7 +11,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { formatCurrency } from "@/lib/mock-data";
+
 import type { OrgRevenueMetric } from "@/lib/admin-api";
 
 interface OrgRevenueByTenantBarProps {
@@ -32,6 +34,8 @@ function OrgTooltip({
   active?: boolean;
   payload?: TooltipPayloadItem[];
 }) {
+  const { m } = useTranslations();
+  const { locale } = useTranslations();
   if (!active || !payload || payload.length === 0) return null;
   const point = payload[0].payload;
   return (
@@ -40,14 +44,15 @@ function OrgTooltip({
         {point.name}
       </p>
       <p className="text-sm font-display font-black text-on-surface mt-0.5">
-        30 dias: {formatCurrency(point.revenue30dCents)}
+        {m.admin.k30Dias} {formatCurrencyLocale(point.revenue30dCents, locale)}
       </p>
-      <p className="text-xs text-on-surface/50 mt-1">Total: {formatCurrency(point.revenueAllCents)}</p>
+      <p className="text-xs text-on-surface/50 mt-1">{m.admin.total2} {formatCurrencyLocale(point.revenueAllCents, locale)}</p>
     </div>
   );
 }
 
 export function OrgRevenueByTenantBar({ data }: OrgRevenueByTenantBarProps) {
+  const { locale } = useTranslations();
   const rows: Row[] = data.map((d) => ({
     ...d,
     label: d.name.length > 22 ? `${d.name.slice(0, 20)}…` : d.name,
@@ -74,7 +79,7 @@ export function OrgRevenueByTenantBar({ data }: OrgRevenueByTenantBarProps) {
           tick={{ fill: "var(--color-on-surface)", fillOpacity: 0.5, fontSize: 11 }}
           tickLine={false}
           axisLine={false}
-          tickFormatter={(v) => formatCurrency(Number(v))}
+          tickFormatter={(v) => formatCurrencyLocale(Number(v), locale)}
         />
         <YAxis
           dataKey="label"

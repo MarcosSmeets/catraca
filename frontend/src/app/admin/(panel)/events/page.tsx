@@ -1,5 +1,7 @@
 "use client";
 
+import type { Messages } from "@/lib/i18n";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -9,18 +11,22 @@ import { Icon } from "@/components/ui/Icon";
 import { SPORTS, getSportKey } from "@/lib/sports";
 import type { EventStatus } from "@/lib/mock-data";
 
-const STATUS_OPTIONS: Array<{ value: EventStatus | ""; label: string }> = [
+function statusOptions(m: Messages): Array<{ value: EventStatus | ""; label: string }> {
+    return [
   { value: "", label: "Todos os status" },
-  { value: "DRAFT", label: "Rascunho" },
-  { value: "ON_SALE", label: "À venda" },
-  { value: "SOLD_OUT", label: "Esgotado" },
-  { value: "CANCELLED", label: "Cancelado" },
-  { value: "EXPIRED", label: "Expirado" },
+  { value: "DRAFT", label: m.admin.rascunho },
+  { value: "ON_SALE", label: m.admin.aVenda2 },
+  { value: "SOLD_OUT", label: m.admin.esgotado },
+  { value: "CANCELLED", label: m.admin.cancelado },
+  { value: "EXPIRED", label: m.admin.expirado },
 ];
+}
 
 const PAGE_SIZE = 10;
 
 export default function AdminEventsPage() {
+  const { locale, m } = useTranslations();
+  const STATUS_OPTIONS = statusOptions(m);
   const qc = useQueryClient();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<EventStatus | "">("");
@@ -72,16 +78,16 @@ export default function AdminEventsPage() {
 
   const counters = useMemo(
     () => [
-      { label: "Total", value: totalAll?.total ?? 0, color: "var(--fg-0)" },
-      { label: "À venda", value: totalOnSale?.total ?? 0, color: "var(--success)" },
-      { label: "Esgotados", value: totalSoldOut?.total ?? 0, color: "var(--danger)" },
-      { label: "Rascunho", value: totalDraft?.total ?? 0, color: "var(--fg-2)" },
+      { label: m.common.total, value: totalAll?.total ?? 0, color: "var(--fg-0)" },
+      { label: m.admin.aVenda2, value: totalOnSale?.total ?? 0, color: "var(--success)" },
+      { label: m.admin.esgotados, value: totalSoldOut?.total ?? 0, color: "var(--danger)" },
+      { label: m.admin.rascunho, value: totalDraft?.total ?? 0, color: "var(--fg-2)" },
     ],
-    [totalAll, totalOnSale, totalSoldOut, totalDraft],
+    [totalAll, totalOnSale, totalSoldOut, totalDraft, m],
   );
 
   function formatDate(iso: string) {
-    return new Date(iso).toLocaleDateString("pt-BR", {
+    return new Date(iso).toLocaleDateString(locale, {
       day: "2-digit",
       month: "short",
       year: "numeric",
@@ -94,15 +100,15 @@ export default function AdminEventsPage() {
     <div>
       <div className="admin-page-header">
         <div>
-          <p className="t-eyebrow">Catálogo</p>
-          <h1 className="admin-page-header__title">Eventos</h1>
+          <p className="t-eyebrow">{m.admin.catalogo}</p>
+          <h1 className="admin-page-header__title">{m.admin.eventos2}</h1>
           <p style={{ color: "var(--fg-2)", fontSize: 14, margin: 0 }}>
-            Gerenciar eventos, seções e assentos.
+            {m.admin.gerenciarEventosSecoesEAssentos}
           </p>
         </div>
         <div style={{ marginLeft: "auto" }}>
           <Link href="/admin/events/new" className="btn btn-primary">
-            <Icon.plus size={14} /> Novo evento
+            <Icon.plus size={14} /> {m.admin.novoEvento2}
           </Link>
         </div>
       </div>
@@ -167,7 +173,7 @@ export default function AdminEventsPage() {
         }}
       >
         <div>
-          <label className="field-label">Busca</label>
+          <label className="field-label">{m.admin.busca}</label>
           <div style={{ position: "relative" }}>
             <Icon.search
               size={15}
@@ -175,7 +181,7 @@ export default function AdminEventsPage() {
             />
             <input
               className="input"
-              placeholder="Time, título, liga…"
+              placeholder={m.admin.timeTituloLiga}
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
@@ -216,7 +222,7 @@ export default function AdminEventsPage() {
           />
         </div>
         <div>
-          <label className="field-label">Até</label>
+          <label className="field-label">{m.admin.ate}</label>
           <input
             className="input"
             type="date"
@@ -229,7 +235,7 @@ export default function AdminEventsPage() {
           />
         </div>
         <button type="button" className="btn btn-secondary" onClick={clearFilters} disabled={!hasFilters}>
-          Limpar
+          {m.admin.limpar}
         </button>
       </div>
 
@@ -244,7 +250,7 @@ export default function AdminEventsPage() {
             margin: "0 0 16px",
           }}
         >
-          Falha ao carregar eventos.
+          {m.admin.falhaAoCarregarEventos}
         </p>
       )}
 
@@ -264,10 +270,10 @@ export default function AdminEventsPage() {
             background: "var(--bg-1)",
           }}
         >
-          <div>Evento</div>
-          <div>Data</div>
+          <div>{m.admin.evento}</div>
+          <div>{m.admin.data}</div>
           <div>Status</div>
-          <div style={{ textAlign: "right" }}>Ações</div>
+          <div style={{ textAlign: "right" }}>{m.admin.acoes}</div>
         </div>
 
         {isLoading &&
@@ -285,7 +291,7 @@ export default function AdminEventsPage() {
 
         {!isLoading && events.length === 0 && (
           <div style={{ padding: 40, textAlign: "center", color: "var(--fg-3)", fontSize: 13 }}>
-            {hasFilters ? "Nenhum evento encontrado com esses filtros." : "Nenhum evento cadastrado."}
+            {hasFilters ? m.admin.nenhumEventoEncontradoComEsses : m.admin.nenhumEventoCadastrado}
           </div>
         )}
 
@@ -343,11 +349,11 @@ export default function AdminEventsPage() {
                   <Icon.calendar size={14} /> {formatDate(ev.startsAt)}
                 </div>
                 <div>
-                  {ev.status === "ON_SALE" && <span className="badge badge-magenta-soft">À venda</span>}
-                  {ev.status === "SOLD_OUT" && <span className="badge badge-danger">Esgotado</span>}
-                  {ev.status === "DRAFT" && <span className="badge">Rascunho</span>}
-                  {ev.status === "CANCELLED" && <span className="badge badge-warn">Cancelado</span>}
-                  {ev.status === "EXPIRED" && <span className="badge">Expirado</span>}
+                  {ev.status === "ON_SALE" && <span className="badge badge-magenta-soft">{m.admin.aVenda2}</span>}
+                  {ev.status === "SOLD_OUT" && <span className="badge badge-danger">{m.admin.esgotado}</span>}
+                  {ev.status === "DRAFT" && <span className="badge">{m.admin.rascunho}</span>}
+                  {ev.status === "CANCELLED" && <span className="badge badge-warn">{m.admin.cancelado}</span>}
+                  {ev.status === "EXPIRED" && <span className="badge">{m.admin.expirado}</span>}
                 </div>
                 <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
                   {ev.status === "DRAFT" && (
@@ -357,19 +363,19 @@ export default function AdminEventsPage() {
                       onClick={() => publishMutation.mutate(ev.id)}
                       disabled={publishMutation.isPending}
                     >
-                      Publicar
+                      {m.admin.publicar}
                     </button>
                   )}
                   <button
                     type="button"
                     className="btn btn-ghost btn-sm"
                     style={{ color: "var(--fg-2)" }}
-                    aria-label="Compartilhar"
+                    aria-label={m.admin.compartilhar}
                   >
                     <Icon.share size={14} />
                   </button>
                   <Link href={`/admin/events/${ev.id}`} className="btn btn-secondary btn-sm">
-                    Gerenciar
+                    {m.admin.gerenciar}
                   </Link>
                 </div>
               </div>

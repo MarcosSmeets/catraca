@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Icon } from "@/components/ui/Icon";
@@ -10,6 +11,7 @@ import { ApiError } from "@/lib/api";
 type Step = "intro" | "document" | "selfie" | "review" | "approved" | "rejected";
 
 export function KycFlow({ onComplete }: { onComplete?: () => void }) {
+  const { m } = useTranslations();
   const [step, setStep] = useState<Step>("intro");
   const [docFile, setDocFile] = useState<File | null>(null);
   const [selfieFile, setSelfieFile] = useState<File | null>(null);
@@ -33,10 +35,10 @@ export function KycFlow({ onComplete }: { onComplete?: () => void }) {
         headers: {},
       });
       setStep("review");
-      toast.success("Enviado para análise.");
+      toast.success(m.account.kycSubmitted);
       onComplete?.();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Falha no envio.");
+      toast.error(err instanceof ApiError ? err.message : m.account.kycSubmitFailed);
     } finally {
       setSubmitting(false);
     }
@@ -56,7 +58,7 @@ export function KycFlow({ onComplete }: { onComplete?: () => void }) {
     >
       <div>
         <div className="t-eyebrow" style={{ color: "var(--brand-magenta)" }}>
-          Verificação do vendedor
+          {m.account.kycTitle}
         </div>
         <h3
           style={{
@@ -71,14 +73,13 @@ export function KycFlow({ onComplete }: { onComplete?: () => void }) {
           Anti-fraude · KYC
         </h3>
         <p style={{ fontSize: 13, color: "var(--fg-2)", margin: 0, lineHeight: 1.5 }}>
-          Para anunciar na revenda você precisa enviar seu documento e uma selfie. A verificação é
-          analisada em até 48h.
+          {m.account.kycIntro}
         </p>
       </div>
 
       {step === "intro" && (
         <button type="button" className="btn btn-primary" onClick={() => setStep("document")}>
-          <Icon.shield size={14} /> Começar verificação
+          <Icon.shield size={14} /> {m.account.kycStart}
         </button>
       )}
 
@@ -97,7 +98,7 @@ export function KycFlow({ onComplete }: { onComplete?: () => void }) {
             disabled={!docFile}
             onClick={() => setStep("selfie")}
           >
-            Próximo
+            {m.account.kycNext}
           </button>
         </div>
       )}
@@ -114,7 +115,7 @@ export function KycFlow({ onComplete }: { onComplete?: () => void }) {
           />
           <div style={{ display: "flex", gap: 8 }}>
             <button type="button" className="btn btn-ghost" onClick={() => setStep("document")}>
-              Voltar
+              {m.account.goBack}
             </button>
             <button
               type="button"
@@ -122,7 +123,7 @@ export function KycFlow({ onComplete }: { onComplete?: () => void }) {
               disabled={!selfieFile || submitting}
               onClick={submit}
             >
-              {submitting ? "Enviando…" : "Enviar para análise"}
+              {submitting ? m.ui.enviando : m.account.kycSubmit}
             </button>
           </div>
         </div>
@@ -138,7 +139,7 @@ export function KycFlow({ onComplete }: { onComplete?: () => void }) {
             fontSize: 13,
           }}
         >
-          Documentos em análise. Você receberá um e-mail quando for aprovado.
+          {m.account.kycPending}
         </div>
       )}
     </div>

@@ -1,11 +1,13 @@
 "use client";
 
+import { formatCurrencyLocale, formatDateOnlyLocale, sportLabelLocale, type Locale } from "@/lib/i18n";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { useOrders } from "@/lib/orders-api";
 import { useTickets } from "@/lib/tickets-api";
-import { formatCurrency } from "@/lib/mock-data";
+
 import { SPORTS, getSportKey, type SportKey } from "@/lib/sports";
 import type { Ticket, Order } from "@/lib/mock-data";
 
@@ -22,7 +24,7 @@ interface Row {
   status: Order["status"];
 }
 
-function buildRows(orders: Order[], tickets: Ticket[]): Row[] {
+function buildRows(orders: Order[], tickets: Ticket[], locale: Locale): Row[] {
   const ticketsByOrder = new Map<string, Ticket[]>();
   for (const t of tickets) {
     const arr = ticketsByOrder.get(t.orderId) ?? [];
@@ -34,7 +36,7 @@ function buildRows(orders: Order[], tickets: Ticket[]): Row[] {
     const first = ts[0];
     return {
       id: o.id,
-      date: new Date(o.createdAt).toLocaleDateString("pt-BR"),
+      date: formatDateOnlyLocale(o.createdAt, locale),
       event: first?.event ? `${first.event.homeTeam} × ${first.event.awayTeam}` : "—",
       league: first?.event?.league ?? "—",
       sport: getSportKey(first?.event?.sport),
@@ -63,13 +65,14 @@ const SPORT_FILTERS: Record<string, SportKey[] | null> = {
 };
 
 export function PerfilPedidos() {
+  const { locale, m } = useTranslations();
   const { data: orders = [], isLoading: ordersLoading } = useOrders();
   const { data: tickets = [], isLoading: ticketsLoading } = useTickets();
   const [search, setSearch] = useState("");
   const [statusKey, setStatusKey] = useState<keyof typeof STATUS_FILTERS>("todos");
   const [sportKey, setSportKey] = useState<keyof typeof SPORT_FILTERS>("todos");
 
-  const rows = useMemo(() => buildRows(orders, tickets), [orders, tickets]);
+  const rows = useMemo(() => buildRows(orders, tickets, locale), [orders, tickets, locale]);
 
   const filtered = useMemo(() => {
     return rows.filter((r) => {
@@ -112,7 +115,7 @@ export function PerfilPedidos() {
           />
           <input
             className="input"
-            placeholder="Buscar por evento, código, estádio…"
+            placeholder={m.account.searchOrders}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             style={{ paddingLeft: 40 }}
@@ -125,7 +128,7 @@ export function PerfilPedidos() {
           style={{ width: "auto", minWidth: 160 }}
         >
           <option value="todos">Todos os status</option>
-          <option value="PAID">Pagos</option>
+          <option value="PAID">{m.ui.pagos}</option>
           <option value="USED">Usados</option>
           <option value="REFUNDED">Reembolsados</option>
         </select>
@@ -135,32 +138,33 @@ export function PerfilPedidos() {
           onChange={(e) => setSportKey(e.target.value as keyof typeof SPORT_FILTERS)}
           style={{ width: "auto", minWidth: 180 }}
         >
-          <option value="todos">Todos os esportes</option>
-          <option value="futebol">Futebol</option>
-          <option value="basquete">Basquete</option>
-          <option value="volei">Vôlei</option>
-          <option value="futsal">Futsal</option>
+          <option value="todos">{m.sports.allSports}</option>
+          {(["futebol", "basquete", "volei", "futsal"] as const).map((slug) => (
+            <option key={slug} value={slug}>
+              {sportLabelLocale(slug, locale)}
+            </option>
+          ))}
         </select>
       </div>
 
       <div className="card perfil-pedidos__table">
         <div className="perfil-pedidos__head">
-          <div>Pedido</div>
-          <div>Evento</div>
-          <div>Assento</div>
+          <div>{m.tickets.order}</div>
+          <div>{m.discovery.kindEvent}</div>
+          <div>{m.tickets.seat}</div>
           <div>Status</div>
-          <div>Valor</div>
-          <div>Data</div>
+          <div>{m.tickets.value}</div>
+          <div>{m.ui.data}</div>
           <div />
         </div>
 
         {loading && (
-          <div style={{ padding: 40, textAlign: "center", color: "var(--fg-3)", fontSize: 13 }}>Carregando…</div>
+          <div style={{ padding: 40, textAlign: "center", color: "var(--fg-3)", fontSize: 13 }}>{m.ui.carregando}</div>
         )}
 
         {!loading && filtered.length === 0 && (
           <div style={{ padding: 40, textAlign: "center", color: "var(--fg-3)", fontSize: 13 }}>
-            Nenhum pedido encontrado.
+            {m.account.noOrdersFound}
           </div>
         )}
 
@@ -233,15 +237,15 @@ export function PerfilPedidos() {
                 <div>
                   {r.status === "PAID" && (
                     <span className="badge badge-success">
-                      <Icon.check size={10} /> Pago
+                      <Icon.check size={10} /> {m.ui.pago}
                     </span>
                   )}
-                  {r.status === "PENDING" && <span className="badge">Pendente</span>}
+                  {r.status === "PENDING" && <span className="badge">{m.ui.pendente}</span>}
                   {r.status === "FAILED" && <span className="badge badge-danger">Falhou</span>}
-                  {r.status === "REFUNDED" && <span className="badge badge-warn">Reembolsado</span>}
+                  {r.status === "REFUNDED" && <span className="badge badge-warn">{m.ui.reembolsado}</span>}
                 </div>
                 <div style={{ fontFamily: "var(--font-display)", fontSize: 18, letterSpacing: "0.02em" }}>
-                  {formatCurrency(r.total)}
+                  {formatCurrencyLocale(r.total, locale)}
                 </div>
                 <div style={{ fontSize: 12, color: "var(--fg-1)", fontFamily: "var(--font-mono)" }}>{r.date}</div>
                 <div style={{ textAlign: "right" }}>
@@ -256,7 +260,7 @@ export function PerfilPedidos() {
 
       <div style={{ display: "flex", alignItems: "center", marginTop: 20 }}>
         <div style={{ fontSize: 12, color: "var(--fg-2)", fontFamily: "var(--font-mono)" }}>
-          {filtered.length} pedido{filtered.length === 1 ? "" : "s"} · {formatCurrency(total)} total
+          {filtered.length} pedido{filtered.length === 1 ? "" : "s"} · {formatCurrencyLocale(total, locale)} total
         </div>
       </div>
     </div>

@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/marcos-smeets/catraca/backend/internal/domain/errcode"
 	"github.com/marcos-smeets/catraca/backend/internal/domain/service"
 )
 
@@ -22,13 +23,13 @@ func Auth(tokenService service.TokenService) func(http.Handler) http.Handler {
 				token = r.URL.Query().Get("access_token")
 			}
 			if token == "" {
-				http.Error(w, `{"error":"unauthorized","message":"missing authorization header"}`, http.StatusUnauthorized)
+				writeAuthError(w, http.StatusUnauthorized, errcode.CodeMissingAuthentication, "missing authorization header")
 				return
 			}
 
 			claims, err := tokenService.ValidateAccessToken(token)
 			if err != nil {
-				http.Error(w, `{"error":"unauthorized","message":"invalid or expired token"}`, http.StatusUnauthorized)
+				writeAuthError(w, http.StatusUnauthorized, errcode.CodeInvalidOrExpiredToken, "invalid or expired token")
 				return
 			}
 

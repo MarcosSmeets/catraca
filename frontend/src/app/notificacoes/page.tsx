@@ -1,5 +1,7 @@
 "use client";
 
+import { formatDateLocale } from "@/lib/i18n";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import MainLayout from "@/components/features/MainLayout";
@@ -28,6 +30,7 @@ function markRead(id: string): Promise<void> {
 }
 
 export default function NotificacoesPage() {
+  const { locale, m } = useTranslations();
   const { data: items = [], isLoading } = useQuery({
     queryKey: ["inbox"],
     queryFn: listInbox,
@@ -52,14 +55,14 @@ export default function NotificacoesPage() {
             lineHeight: 0.95,
           }}
         >
-          Caixa de entrada
+          {m.ui.caixaDeEntrada}
         </h1>
         <p style={{ color: "var(--fg-2)", fontSize: 14, marginBottom: 32 }}>
-          Alertas de preço, abertura de vendas e lembretes dos seus jogos.
+          {m.account.notificationsIntro}
         </p>
 
         {isLoading ? (
-          <div style={{ color: "var(--fg-2)" }}>Carregando…</div>
+          <div style={{ color: "var(--fg-2)" }}>{m.ui.carregando}</div>
         ) : items.length === 0 ? (
           <div
             style={{
@@ -71,7 +74,7 @@ export default function NotificacoesPage() {
               color: "var(--fg-2)",
             }}
           >
-            Nenhuma notificação.
+            {m.account.notificationsEmpty}
           </div>
         ) : (
           <div style={{ display: "grid", gap: 8 }}>
@@ -108,12 +111,12 @@ export default function NotificacoesPage() {
                       <div style={{ fontSize: 13, color: "var(--fg-1)", marginTop: 3 }}>{n.body}</div>
                     )}
                     <div style={{ fontSize: 11, color: "var(--fg-2)", marginTop: 6 }}>
-                      {new Date(n.createdAt).toLocaleString("pt-BR")}
+                      {formatDateLocale(n.createdAt, locale)}
                       {n.link && (
                         <>
                           {" · "}
                           <span style={{ color: "var(--brand-magenta)" }}>
-                            Abrir <Icon.arrow size={10} />
+                            {m.account.open} <Icon.arrow size={10} />
                           </span>
                         </>
                       )}

@@ -1,5 +1,7 @@
 "use client";
 
+import type { Messages } from "@/lib/i18n";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Icon } from "@/components/ui/Icon";
@@ -10,12 +12,14 @@ import {
   type Dependent,
 } from "@/lib/dependents-api";
 
-const RELATIONSHIPS: Array<{ value: Dependent["relationship"]; label: string }> = [
-  { value: "child", label: "Filho(a)" },
-  { value: "elderly", label: "Idoso(a)" },
-  { value: "spouse", label: "Cônjuge" },
-  { value: "other", label: "Outro" },
-];
+function relationships(m: Messages): Array<{ value: Dependent["relationship"]; label: string }> {
+  return [
+    { value: "child", label: m.account.relationChild },
+    { value: "elderly", label: m.account.relationElderly },
+    { value: "spouse", label: m.account.relationSpouse },
+    { value: "other", label: m.account.relationOther },
+  ];
+}
 
 function formatCpf(raw: string) {
   const digits = raw.replace(/\D/g, "").slice(0, 11);
@@ -44,6 +48,8 @@ function birthDateToIso(display: string): string | null {
 }
 
 export function PerfilDependentes() {
+  const { m } = useTranslations();
+  const RELATIONSHIPS = relationships(m);
   const { data: dependents = [], isLoading } = useDependents();
   const create = useCreateDependent();
   const remove = useDeleteDependent();
@@ -60,12 +66,12 @@ export function PerfilDependentes() {
     e.preventDefault();
     const cpfDigits = form.cpf.replace(/\D/g, "");
     if (!form.name.trim() || cpfDigits.length !== 11) {
-      toast.error("Preencha nome e CPF corretamente.");
+      toast.error(m.account.dependentsInvalid);
       return;
     }
     const iso = birthDateToIso(form.birthDate);
     if (!iso) {
-      toast.error("Data de nascimento inválida. Use dd/mm/aaaa.");
+      toast.error(m.account.dependentsBadDate);
       return;
     }
     try {
@@ -79,16 +85,16 @@ export function PerfilDependentes() {
       setShowForm(false);
       setForm({ name: "", cpf: "", birthDate: "", relationship: "child" });
     } catch {
-      toast.error("Não foi possível cadastrar o dependente.");
+      toast.error(m.account.dependentsAddFailed);
     }
   }
 
   async function handleRemove(id: string) {
     try {
       await remove.mutateAsync(id);
-      toast.success("Dependente removido.");
+      toast.success(m.ui.dependenteRemovido);
     } catch {
-      toast.error("Não foi possível remover o dependente.");
+      toast.error(m.account.dependentsRemoveFailed);
     }
   }
 
@@ -100,7 +106,7 @@ export function PerfilDependentes() {
             Dependentes
           </h3>
           <p style={{ color: "var(--fg-2)", fontSize: 13, margin: "6px 0 0" }}>
-            Cadastre filhos, idosos ou cônjuge para compra de meia-entrada.
+            {m.account.dependentsIntro}
           </p>
         </div>
         <button
@@ -108,7 +114,7 @@ export function PerfilDependentes() {
           className="btn btn-primary"
           onClick={() => setShowForm((v) => !v)}
         >
-          <Icon.plus size={14} /> Adicionar
+          <Icon.plus size={14} /> {m.common.add}
         </button>
       </div>
 
@@ -126,7 +132,7 @@ export function PerfilDependentes() {
         >
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
             <div>
-              <label className="field-label">Nome completo</label>
+              <label className="field-label">{m.auth.nameLabel}</label>
               <input
                 className="input"
                 value={form.name}
@@ -146,7 +152,7 @@ export function PerfilDependentes() {
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
             <div>
-              <label className="field-label">Data de nascimento</label>
+              <label className="field-label">{m.ui.dataDeNascimento}</label>
               <input
                 className="input"
                 value={form.birthDate}
@@ -158,7 +164,7 @@ export function PerfilDependentes() {
               />
             </div>
             <div>
-              <label className="field-label">Relação</label>
+              <label className="field-label">{m.account.relation}</label>
               <select
                 className="input"
                 value={form.relationship}
@@ -176,17 +182,17 @@ export function PerfilDependentes() {
           </div>
           <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
             <button type="button" className="btn btn-ghost" onClick={() => setShowForm(false)}>
-              Cancelar
+              {m.common.cancel}
             </button>
             <button type="submit" className="btn btn-primary" disabled={create.isPending}>
-              {create.isPending ? "Salvando…" : "Cadastrar"}
+              {create.isPending ? m.ui.salvando : m.account.register}
             </button>
           </div>
         </form>
       )}
 
       {isLoading ? (
-        <div style={{ color: "var(--fg-2)", fontSize: 13 }}>Carregando…</div>
+        <div style={{ color: "var(--fg-2)", fontSize: 13 }}>{m.ui.carregando}</div>
       ) : dependents.length === 0 ? (
         <div
           style={{
@@ -199,7 +205,7 @@ export function PerfilDependentes() {
             fontSize: 14,
           }}
         >
-          Nenhum dependente cadastrado ainda.
+          {m.account.dependentsEmpty}
         </div>
       ) : (
         <div style={{ display: "grid", gap: 10 }}>
@@ -225,7 +231,7 @@ export function PerfilDependentes() {
               </div>
               <button
                 type="button"
-                aria-label="Remover dependente"
+                aria-label={m.account.removeDependent}
                 className="btn btn-ghost"
                 onClick={() => handleRemove(d.id)}
                 disabled={remove.isPending}

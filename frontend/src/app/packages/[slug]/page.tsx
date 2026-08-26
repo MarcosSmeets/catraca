@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/components/i18n/LocaleProvider";
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -7,7 +8,8 @@ import { toast } from "sonner";
 import MainLayout from "@/components/features/MainLayout";
 import { Icon } from "@/components/ui/Icon";
 import { usePackage, usePurchasePackage } from "@/lib/packages-api";
-import { formatCurrency, formatDate } from "@/lib/mock-data";
+import { formatCurrencyLocale, formatDateLocale, t } from "@/lib/i18n";
+
 import { ApiError } from "@/lib/api";
 
 interface Props {
@@ -15,6 +17,7 @@ interface Props {
 }
 
 export default function PackageDetailPage({ params }: Props) {
+  const { locale, m } = useTranslations();
   const { slug } = React.use(params);
   const router = useRouter();
   const { data: pkg, isLoading } = usePackage(slug);
@@ -30,17 +33,17 @@ export default function PackageDetailPage({ params }: Props) {
         installments,
         autoRenew,
       });
-      toast.success("Pacote reservado.");
+      toast.success(m.ui.pacoteReservado);
       router.push(`/orders/${orderId}`);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Não foi possível comprar.");
+      toast.error(err instanceof ApiError ? err.message : m.discovery.packageBuyFailed);
     }
   }
 
   if (isLoading) {
     return (
       <MainLayout>
-        <div style={{ padding: 48, color: "var(--fg-2)" }}>Carregando…</div>
+        <div style={{ padding: 48, color: "var(--fg-2)" }}>{m.ui.carregando}</div>
       </MainLayout>
     );
   }
@@ -48,8 +51,8 @@ export default function PackageDetailPage({ params }: Props) {
     return (
       <MainLayout>
         <div style={{ padding: 48, textAlign: "center" }}>
-          <h1>Pacote não encontrado</h1>
-          <Link href="/packages">Ver todos os pacotes</Link>
+          <h1>{m.discovery.packageNotFound}</h1>
+          <Link href="/packages">{m.ui.verTodosOsPacotes}</Link>
         </div>
       </MainLayout>
     );
@@ -59,12 +62,12 @@ export default function PackageDetailPage({ params }: Props) {
     <MainLayout>
       <div style={{ maxWidth: 1100, margin: "0 auto", padding: "48px 24px 96px" }}>
         <Link href="/packages" style={{ fontSize: 12, color: "var(--fg-2)" }}>
-          ← Todos os pacotes
+          {m.ui.todosOsPacotes}
         </Link>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 380px", gap: 40, marginTop: 20 }}>
           <div>
             <div className="t-eyebrow" style={{ color: "var(--brand-magenta)" }}>
-              {pkg.clubName} · temporada {pkg.seasonYear}
+              {pkg.clubName} {m.ui.temporada} {pkg.seasonYear}
             </div>
             <h1
               style={{
@@ -100,8 +103,12 @@ export default function PackageDetailPage({ params }: Props) {
               >
                 <Icon.pin size={18} style={{ color: "var(--brand-magenta)" }} />
                 <div style={{ fontSize: 13 }}>
-                  <b style={{ color: "var(--fg-0)" }}>Cadeira cativa</b> · Setor {pkg.assignedSeat.section},
-                  fila {pkg.assignedSeat.row}, assento {pkg.assignedSeat.number}
+                  <b style={{ color: "var(--fg-0)" }}>{m.discovery.seasonSeat}</b>{" "}
+                  {t(m.discovery.seasonSeatDetail, {
+                    section: pkg.assignedSeat.section,
+                    row: pkg.assignedSeat.row,
+                    seat: pkg.assignedSeat.number,
+                  })}
                 </div>
               </div>
             )}
@@ -116,7 +123,7 @@ export default function PackageDetailPage({ params }: Props) {
                 margin: "0 0 14px",
               }}
             >
-              Jogos incluídos ({pkg.events.length})
+              {t(m.discovery.packageGamesIncluded, { count: pkg.events.length })}
             </h2>
             <div
               style={{
@@ -146,7 +153,7 @@ export default function PackageDetailPage({ params }: Props) {
                     </div>
                   </div>
                   <span style={{ fontSize: 12, color: "var(--fg-2)", textAlign: "right" }}>
-                    {formatDate(ev.startsAt)}
+                    {formatDateLocale(ev.startsAt, locale)}
                   </span>
                 </div>
               ))}
@@ -176,7 +183,7 @@ export default function PackageDetailPage({ params }: Props) {
                     letterSpacing: "0.02em",
                   }}
                 >
-                  {formatCurrency(pkg.priceCents)}
+                  {formatCurrencyLocale(pkg.priceCents, locale)}
                 </span>
                 {pkg.priceCents < pkg.originalPriceCents && (
                   <span
@@ -187,12 +194,12 @@ export default function PackageDetailPage({ params }: Props) {
                       fontFamily: "var(--font-mono)",
                     }}
                   >
-                    {formatCurrency(pkg.originalPriceCents)}
+                    {formatCurrencyLocale(pkg.originalPriceCents, locale)}
                   </span>
                 )}
               </div>
               <div style={{ fontSize: 12, color: "var(--fg-2)", marginTop: 4 }}>
-                ou {installments}× de {formatCurrency(Math.round(pkg.priceCents / installments))}
+                ou {installments}× de {formatCurrencyLocale(Math.round(pkg.priceCents / installments), locale)}
               </div>
             </div>
 
@@ -205,7 +212,7 @@ export default function PackageDetailPage({ params }: Props) {
               >
                 {Array.from({ length: pkg.installments }, (_, i) => i + 1).map((n) => (
                   <option key={n} value={n}>
-                    {n}× de {formatCurrency(Math.round(pkg.priceCents / n))}
+                    {n}× de {formatCurrencyLocale(Math.round(pkg.priceCents / n), locale)}
                   </option>
                 ))}
               </select>
@@ -225,7 +232,7 @@ export default function PackageDetailPage({ params }: Props) {
                 checked={autoRenew}
                 onChange={(e) => setAutoRenew(e.target.checked)}
               />
-              Renovar automaticamente na próxima temporada
+              {m.discovery.packageAutoRenew}
             </label>
 
             <button
@@ -235,7 +242,7 @@ export default function PackageDetailPage({ params }: Props) {
               className="btn btn-primary btn-lg"
               style={{ width: "100%", justifyContent: "center" }}
             >
-              {purchase.isPending ? "Processando…" : "Garantir minha cadeira"}
+              {purchase.isPending ? m.ui.processando : m.discovery.packageSecureSeat}
               {!purchase.isPending && <Icon.arrow size={16} />}
             </button>
           </div>

@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import MainLayout from "@/components/features/MainLayout";
 import Icon from "@/components/ui/Icon";
-import { formatCurrency, formatDate } from "@/lib/mock-data";
+import { useTranslations } from "@/components/i18n/LocaleProvider";
+import { formatCurrencyLocale, formatDateLocale, plural, t } from "@/lib/i18n";
 import { useCartStore } from "@/store/cart";
 import { DEFAULT_PUBLIC_ORG_SLUG } from "@/lib/default-org-slug";
 import { SPORTS, getSportKey } from "@/lib/sports";
@@ -40,6 +41,7 @@ function useCountdown(initialSeconds: number) {
 const RESERVATION_SECONDS = 10 * 60;
 
 export default function CartPage() {
+  const { locale, m } = useTranslations();
   const router = useRouter();
   const { items, event, organizationSlug, removeSeat, clearCart, secondsRemaining } =
     useCartStore();
@@ -70,7 +72,7 @@ export default function CartPage() {
   return (
     <MainLayout>
       <div style={{ maxWidth: 1100, margin: "0 auto", padding: "56px 32px 96px" }}>
-        <div className="t-eyebrow">Sua seleção</div>
+        <div className="t-eyebrow">{m.checkout.cartEyebrow}</div>
         <h1
           style={{
             fontFamily: "var(--font-display)",
@@ -82,7 +84,7 @@ export default function CartPage() {
             lineHeight: 0.95,
           }}
         >
-          Carrinho
+          {m.checkout.cartTitle}
         </h1>
 
         {cartSeats.length === 0 ? (
@@ -106,14 +108,14 @@ export default function CartPage() {
                 display: "block",
               }}
             />
-            Seu carrinho está vazio.
+            {m.checkout.cartEmpty}
             <div style={{ marginTop: 16 }}>
               <Link
                 href={`/search?org=${DEFAULT_PUBLIC_ORG_SLUG}`}
                 className="btn btn-primary btn-sm"
                 style={{ textDecoration: "none" }}
               >
-                Explorar eventos
+                {m.common.exploreEvents}
               </Link>
             </div>
           </div>
@@ -153,7 +155,7 @@ export default function CartPage() {
                 </div>
                 <div>
                   <div className="t-eyebrow">
-                    {countdown.isExpired ? "Reserva expirada" : "Reserva expira em"}
+                    {countdown.isExpired ? m.checkout.reservationExpired : m.checkout.reservationExpiresIn}
                   </div>
                   {!countdown.isExpired && (
                     <div
@@ -186,7 +188,7 @@ export default function CartPage() {
                       className="btn btn-secondary btn-sm"
                       style={{ textDecoration: "none" }}
                     >
-                      Selecionar novamente
+                      {m.checkout.selectAgain}
                     </Link>
                   ) : (
                     Array.from({ length: 5 }).map((_, i) => (
@@ -283,7 +285,7 @@ export default function CartPage() {
                           marginTop: 4,
                         }}
                       >
-                        {formatDate(event.startsAt)}
+                        {formatDateLocale(event.startsAt, locale)}
                       </div>
                       <div
                         style={{
@@ -293,7 +295,7 @@ export default function CartPage() {
                           fontFamily: "var(--font-mono)",
                         }}
                       >
-                        {seat.section} · Fileira {seat.row} · Assento {seat.number}
+                        {t(m.checkout.seatDetail, { section: seat.section, row: seat.row, seat: seat.number })}
                       </div>
                     </div>
                     <div
@@ -303,14 +305,14 @@ export default function CartPage() {
                         letterSpacing: "0.02em",
                       }}
                     >
-                      {formatCurrency(seat.priceCents)}
+                      {formatCurrencyLocale(seat.priceCents, locale)}
                     </div>
                     <button
                       className="btn btn-ghost btn-sm"
                       onClick={() => removeSeat(seat.id)}
-                      title="Remover"
+                      title={m.common.remove}
                       style={{ color: "var(--fg-2)" }}
-                      aria-label={`Remover assento ${seat.row}${seat.number}`}
+                      aria-label={t(m.checkout.removeSeat, { row: seat.row, number: seat.number })}
                     >
                       <Icon.trash size={16} />
                     </button>
@@ -326,7 +328,7 @@ export default function CartPage() {
                     textDecoration: "none",
                   }}
                 >
-                  + Adicionar mais assentos
+                  {m.checkout.addMoreSeats}
                 </Link>
               )}
             </div>
@@ -335,14 +337,14 @@ export default function CartPage() {
             <aside style={{ position: "sticky", top: 96, alignSelf: "flex-start" }}>
               <div className="card" style={{ padding: 24 }}>
                 <div className="t-eyebrow" style={{ marginBottom: 18 }}>
-                  Resumo
+                  {m.checkout.summary}
                 </div>
                 <div style={{ display: "grid", gap: 10, fontSize: 14 }}>
                   <div style={{ display: "flex", justifyContent: "space-between" }}>
                     <span style={{ color: "var(--fg-1)" }}>
-                      {cartSeats.length} ingresso{cartSeats.length !== 1 ? "s" : ""}
+                      {plural(m.checkout.ticketCount, cartSeats.length)}
                     </span>
-                    <span className="t-mono">{formatCurrency(subtotal)}</span>
+                    <span className="t-mono">{formatCurrencyLocale(subtotal, locale)}</span>
                   </div>
                   {event && (
                     <div
@@ -352,9 +354,9 @@ export default function CartPage() {
                       }}
                     >
                       <span style={{ color: "var(--fg-1)" }}>
-                        Taxa de serviço do comprador ({event.serviceFeePercent}%)
+                        {t(m.checkout.buyerServiceFee, { percent: event.serviceFeePercent })}
                       </span>
-                      <span className="t-mono">{formatCurrency(fee)}</span>
+                      <span className="t-mono">{formatCurrencyLocale(fee, locale)}</span>
                     </div>
                   )}
                   <div
@@ -380,7 +382,7 @@ export default function CartPage() {
                         fontWeight: 600,
                       }}
                     >
-                      Total
+                      {m.common.total}
                     </span>
                     <span
                       style={{
@@ -389,7 +391,7 @@ export default function CartPage() {
                         letterSpacing: "0.02em",
                       }}
                     >
-                      {formatCurrency(total)}
+                      {formatCurrencyLocale(total, locale)}
                     </span>
                   </div>
                 </div>
@@ -399,7 +401,7 @@ export default function CartPage() {
                   disabled={countdown.isExpired}
                   onClick={() => router.push("/checkout")}
                 >
-                  Finalizar pedido
+                  {m.checkout.placeOrder}
                 </button>
                 <div
                   style={{
@@ -415,7 +417,7 @@ export default function CartPage() {
                     textTransform: "uppercase",
                   }}
                 >
-                  <Icon.lock size={12} /> Pagamento seguro via Asaas
+                  <Icon.lock size={12} /> {m.checkout.securePayment}
                 </div>
                 <div
                   style={{
@@ -425,7 +427,7 @@ export default function CartPage() {
                     lineHeight: 1.5,
                   }}
                 >
-                  Cartão ou Pix. Seu QR code é gerado assim que o pagamento é confirmado.
+                  {m.checkout.paymentNote}
                 </div>
               </div>
             </aside>
