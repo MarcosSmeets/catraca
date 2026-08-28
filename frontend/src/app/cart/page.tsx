@@ -285,7 +285,7 @@ export default function CartPage() {
                           marginTop: 4,
                         }}
                       >
-                        {formatDateLocale(event.startsAt, locale)}
+                        {formatDateLocale(event.startsAt, locale, event.timeZone)}
                       </div>
                       <div
                         style={{

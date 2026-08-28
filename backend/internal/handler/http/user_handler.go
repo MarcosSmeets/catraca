@@ -321,6 +321,18 @@ func (h *UserHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 		}
 		resIDs = append(resIDs, id)
 	}
+	buyerCountryCode := strings.ToUpper(strings.TrimSpace(req.BuyerCountryCode))
+	if buyerCountryCode == "" {
+		buyerCountryCode = org.CountryCode
+	}
+	if buyerCountryCode != org.CountryCode {
+		writeError(w, http.StatusBadRequest, "buyer country must match the event organization country")
+		return
+	}
+	buyerDocumentType := strings.ToUpper(strings.TrimSpace(req.BuyerDocumentType))
+	if buyerDocumentType == "" && buyerCountryCode == "BR" {
+		buyerDocumentType = "CPF"
+	}
 
 	output, err := h.createOrderUC.Execute(r.Context(), orderuc.CreateOrderInput{
 		UserID:                 claims.UserID,
@@ -330,6 +342,8 @@ func (h *UserHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 			Name:         req.BuyerName,
 			Email:        req.BuyerEmail,
 			CPF:          req.BuyerCPF,
+			CountryCode:  buyerCountryCode,
+			DocumentType: buyerDocumentType,
 			Phone:        req.BuyerPhone,
 			CEP:          req.BuyerCEP,
 			Street:       req.BuyerStreet,
@@ -383,6 +397,15 @@ func (h *UserHandler) CreatePayment(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
+	ord, err := h.getOrderUC.Execute(r.Context(), orderID, claims.UserID)
+	if err != nil {
+		writeError(w, http.StatusNotFound, "order not found")
+		return
+	}
+	if ord.BuyerCountryCode != "BR" {
+		writeError(w, http.StatusServiceUnavailable, "payments are not enabled for this market")
+		return
+	}
 
 	method := service.PaymentMethod(strings.ToUpper(strings.TrimSpace(req.Method)))
 	in := orderuc.CreatePaymentInput{
@@ -414,11 +437,6 @@ func (h *UserHandler) CreatePayment(w http.ResponseWriter, r *http.Request) {
 	// We let the use case fetch order/user; but we also need to pass holder data — populate from request body fallback.
 	if in.Card != nil && in.Holder == nil {
 		// The use case needs holder info for tokenization. Fetch the order to populate it.
-		ord, err := h.getOrderUC.Execute(r.Context(), orderID, claims.UserID)
-		if err != nil {
-			writeError(w, http.StatusNotFound, "order not found")
-			return
-		}
 		in.Holder = &service.CardHolderInfo{
 			Name:          ord.BuyerName,
 			Email:         ord.BuyerEmail,
@@ -481,6 +499,15 @@ func (h *UserHandler) RegeneratePixPayment(w http.ResponseWriter, r *http.Reques
 	orderID, err := uuid.Parse(idStr)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "invalid order ID")
+		return
+	}
+	ord, err := h.getOrderUC.Execute(r.Context(), orderID, claims.UserID)
+	if err != nil {
+		writeError(w, http.StatusNotFound, "order not found")
+		return
+	}
+	if ord.BuyerCountryCode != "BR" {
+		writeError(w, http.StatusServiceUnavailable, "PIX is not enabled for this market")
 		return
 	}
 

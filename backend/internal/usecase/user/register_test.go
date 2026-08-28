@@ -83,3 +83,20 @@ func TestRegister_InvalidCPF(t *testing.T) {
 
 	assert.Error(t, err)
 }
+
+func TestRegister_SouthAfricaWithoutCPF(t *testing.T) {
+	repo := mock.NewUserRepository()
+	tokenSvc := jwtinfra.NewTokenService("access-secret", "refresh-secret")
+	uc := user.NewRegisterUseCase(repo, tokenSvc, mock.NewUserSessionRepository(), testPepper)
+
+	output, err := uc.Execute(context.Background(), user.RegisterInput{
+		Name:        "Thandi Ndlovu",
+		Email:       "thandi@example.co.za",
+		Password:    "strong-password",
+		CountryCode: "ZA",
+	})
+
+	require.NoError(t, err)
+	assert.Equal(t, "ZA", output.User.CountryCode)
+	assert.Empty(t, output.User.CPFHash)
+}

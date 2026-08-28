@@ -55,6 +55,8 @@ func (r *OrderRepository) Create(ctx context.Context, o *entity.Order) error {
 		Kind:              string(o.Kind),
 		ResaleListingID:   resaleListingPg,
 		SellerPayoutCents: payoutPg,
+		BuyerCountryCode:  o.BuyerCountryCode,
+		BuyerDocumentType: o.BuyerDocumentType,
 	})
 	if err != nil {
 		return fmt.Errorf("OrderRepository.Create: %w", err)
@@ -138,6 +140,7 @@ func (r *OrderRepository) ListPaidByEventID(ctx context.Context, eventID uuid.UU
 			&o.BuyerName, &o.BuyerEmail, &o.BuyerCpf, &o.BuyerPhone,
 			&o.BuyerCep, &o.BuyerStreet, &o.BuyerNeighborhood, &o.BuyerCity, &o.BuyerState,
 			&o.Kind, &o.ResaleListingID, &o.SellerPayoutCents, &o.Gateway,
+			&o.BuyerCountryCode, &o.BuyerDocumentType,
 		); err != nil {
 			return nil, fmt.Errorf("OrderRepository.ListPaidByEventID scan: %w", err)
 		}
@@ -192,6 +195,8 @@ func dbOrderToEntity(o pgdb.Order, resIDs []uuid.UUID) *entity.Order {
 		BuyerName:         o.BuyerName,
 		BuyerEmail:        o.BuyerEmail,
 		BuyerCPF:          o.BuyerCpf,
+		BuyerCountryCode:  o.BuyerCountryCode,
+		BuyerDocumentType: o.BuyerDocumentType,
 		BuyerPhone:        o.BuyerPhone,
 		BuyerCEP:          o.BuyerCep,
 		BuyerStreet:       o.BuyerStreet,

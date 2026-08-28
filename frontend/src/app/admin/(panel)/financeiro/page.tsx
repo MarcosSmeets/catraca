@@ -8,17 +8,21 @@ import { usePayoutSummary, usePayouts } from "@/lib/admin-events-extras-api";
 
 
 function statusLabel(m: Messages): Record<string, string> {
-    return {
-  scheduled: m.admin.agendado,
+  return {
+  pending: m.admin.agendado,
+  processing: m.admin.agendado,
   paid: m.admin.pago,
   failed: m.admin.falhou,
+  reversed: m.admin.falhou,
 };
 }
 
 const STATUS_COLOR: Record<string, string> = {
-  scheduled: "var(--warn)",
+  pending: "var(--warn)",
+  processing: "var(--warn)",
   paid: "var(--success)",
   failed: "var(--danger)",
+  reversed: "var(--danger)",
 };
 
 export default function FinanceiroAdminPage() {
@@ -55,17 +59,17 @@ export default function FinanceiroAdminPage() {
       >
         <SummaryCard
           label={m.admin.disponivelParaSaque}
-          value={formatCurrencyLocale(summary?.availableCents ?? 0, locale)}
+          value={formatCurrencyLocale(summary?.netCents ?? 0, locale, summary?.currency)}
           accent="var(--brand-magenta)"
         />
         <SummaryCard
           label="A caminho"
-          value={formatCurrencyLocale(summary?.pendingCents ?? 0, locale)}
+          value={formatCurrencyLocale(summary?.pendingPayoutCents ?? 0, locale, summary?.currency)}
           accent="var(--warn)"
         />
         <SummaryCard
           label={m.admin.faturamentoHistorico}
-          value={formatCurrencyLocale(summary?.lifetimeCents ?? 0, locale)}
+          value={formatCurrencyLocale(summary?.grossCents ?? 0, locale, summary?.currency)}
           accent="var(--fg-0)"
         />
       </div>
@@ -120,15 +124,14 @@ export default function FinanceiroAdminPage() {
               }}
             >
               <span style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--fg-2)" }}>
-                {formatDateOnlyLocale(p.scheduledFor, locale)}
+                {formatDateOnlyLocale(p.createdAt, locale)}
               </span>
               <div>
                 <div style={{ fontSize: 14, fontWeight: 600 }}>
-                  {formatCurrencyLocale(p.amountCents, locale)}
+                  {formatCurrencyLocale(p.amountCents, locale, p.currency)}
                 </div>
                 <div style={{ fontSize: 11, color: "var(--fg-2)", marginTop: 3 }}>
-                  {p.method}
-                  {p.reference ? ` · ${p.reference}` : ""}
+                  {p.provider}
                 </div>
               </div>
               <span
@@ -147,22 +150,9 @@ export default function FinanceiroAdminPage() {
                 {STATUS_LABEL[p.status]}
               </span>
               <span style={{ fontSize: 11, color: "var(--fg-2)" }}>
-                {p.paidAt ? formatDateOnlyLocale(p.paidAt, locale) : "—"}
+                {formatDateOnlyLocale(p.updatedAt, locale)}
               </span>
-              {p.invoiceUrl ? (
-                <a
-                  href={p.invoiceUrl}
-                  target="_blank"
-                  rel="noopener"
-                  className="btn btn-ghost"
-                  aria-label={m.admin.baixarNotaFiscal}
-                  style={{ padding: 6 }}
-                >
-                  <Icon.arrow size={12} />
-                </a>
-              ) : (
-                <span />
-              )}
+              <Icon.arrow size={12} />
             </div>
           ))}
         </div>

@@ -72,7 +72,6 @@ func clientIPFromRequest(r *http.Request) string {
 	return r.RemoteAddr
 }
 
-
 func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	var req dto.RegisterRequest
 	if err := decodeJSON(r, &req); err != nil {
@@ -80,8 +79,12 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if req.Name == "" || req.Email == "" || req.Password == "" || req.CPF == "" {
-		writeError(w, http.StatusBadRequest, "name, email, password, and cpf are required")
+	countryCode := strings.ToUpper(strings.TrimSpace(req.CountryCode))
+	if countryCode == "" {
+		countryCode = "BR"
+	}
+	if req.Name == "" || req.Email == "" || req.Password == "" || (countryCode == "BR" && req.CPF == "") {
+		writeError(w, http.StatusBadRequest, "name, email, password, and country-specific identity are required")
 		return
 	}
 
@@ -95,6 +98,7 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		Email:       req.Email,
 		Password:    req.Password,
 		CPF:         req.CPF,
+		CountryCode: countryCode,
 		Phone:       req.Phone,
 		DeviceLabel: deviceLabelFromRequest(r),
 		IP:          clientIPFromRequest(r),
@@ -343,13 +347,14 @@ func (h *AuthHandler) clearRefreshCookie(w http.ResponseWriter) {
 
 func toUserResponse(u *entity.User) dto.UserResponse {
 	resp := dto.UserResponse{
-		ID:        u.ID.String(),
-		Name:      u.Name,
-		Email:     u.Email,
-		CPF:       maskCPF(),
-		Phone:     u.Phone,
-		Role:      string(u.Role),
-		CreatedAt: u.CreatedAt.Format(time.RFC3339),
+		ID:          u.ID.String(),
+		Name:        u.Name,
+		Email:       u.Email,
+		CPF:         maskCPF(),
+		CountryCode: u.CountryCode,
+		Phone:       u.Phone,
+		Role:        string(u.Role),
+		CreatedAt:   u.CreatedAt.Format(time.RFC3339),
 	}
 	if u.OrganizationID != nil {
 		s := u.OrganizationID.String()

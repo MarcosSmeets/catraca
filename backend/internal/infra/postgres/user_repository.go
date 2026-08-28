@@ -46,10 +46,11 @@ func (r *UserRepository) Create(ctx context.Context, u *entity.User) error {
 		Name:           u.Name,
 		Email:          u.Email,
 		PasswordHash:   u.PasswordHash,
-		CpfHash:        u.CPFHash,
+		CpfHash:        pgtype.Text{String: u.CPFHash, Valid: u.CPFHash != ""},
 		Phone:          encPhone,
 		Role:           string(u.Role),
 		OrganizationID: orgID,
+		CountryCode:    u.CountryCode,
 	})
 	if err != nil {
 		return fmt.Errorf("UserRepository.Create: %w", err)
@@ -138,7 +139,7 @@ func (r *UserRepository) SetOrganizationAndRole(ctx context.Context, userID, org
 }
 
 func (r *UserRepository) ExistsByCPFHash(ctx context.Context, cpfHash string) (bool, error) {
-	exists, err := r.queries.ExistsByCPFHash(ctx, cpfHash)
+	exists, err := r.queries.ExistsByCPFHash(ctx, pgtype.Text{String: cpfHash, Valid: cpfHash != ""})
 	if err != nil {
 		return false, fmt.Errorf("UserRepository.ExistsByCPFHash: %w", err)
 	}
@@ -161,19 +162,20 @@ func (r *UserRepository) dbUserToEntity(u pgdb.User) (*entity.User, error) {
 		orgPtr = &id
 	}
 	return &entity.User{
-		ID:                          u.ID,
-		Name:                        u.Name,
-		Email:                       u.Email,
-		PasswordHash:                u.PasswordHash,
-		CPFHash:                     u.CpfHash,
-		Phone:                       phone,
-		Role:                        entity.UserRole(u.Role),
-		OrganizationID:              orgPtr,
-		GatewaySubaccountID:         u.GatewaySubaccountID,
-		GatewaySubaccountEnabled:    u.GatewaySubaccountEnabled,
-		AsaasCustomerID:             u.AsaasCustomerID.String,
-		CreatedAt:                   u.CreatedAt,
-		UpdatedAt:                   u.UpdatedAt,
-		DeletedAt:                   deletedAt,
+		ID:                       u.ID,
+		Name:                     u.Name,
+		Email:                    u.Email,
+		PasswordHash:             u.PasswordHash,
+		CPFHash:                  u.CpfHash.String,
+		CountryCode:              u.CountryCode,
+		Phone:                    phone,
+		Role:                     entity.UserRole(u.Role),
+		OrganizationID:           orgPtr,
+		GatewaySubaccountID:      u.GatewaySubaccountID,
+		GatewaySubaccountEnabled: u.GatewaySubaccountEnabled,
+		AsaasCustomerID:          u.AsaasCustomerID.String,
+		CreatedAt:                u.CreatedAt,
+		UpdatedAt:                u.UpdatedAt,
+		DeletedAt:                deletedAt,
 	}, nil
 }

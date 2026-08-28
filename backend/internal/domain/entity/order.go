@@ -2,6 +2,7 @@ package entity
 
 import (
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -15,23 +16,25 @@ const (
 )
 
 type Order struct {
-	ID               uuid.UUID
-	UserID           uuid.UUID
-	Kind             OrderKind
-	ReservationIDs   []uuid.UUID
-	ResaleListingID  *uuid.UUID
-	TotalCents       int64
+	ID              uuid.UUID
+	UserID          uuid.UUID
+	Kind            OrderKind
+	ReservationIDs  []uuid.UUID
+	ResaleListingID *uuid.UUID
+	TotalCents      int64
 	// SellerPayoutCents is set for resale orders: listing price minus platform fee (ledger for manual payout).
 	SellerPayoutCents *int64
 	GatewayPaymentID  string
-	Status           OrderStatus
-	CreatedAt        time.Time
-	UpdatedAt        time.Time
+	Status            OrderStatus
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
 
 	// Buyer details captured at checkout
 	BuyerName         string
 	BuyerEmail        string
 	BuyerCPF          string
+	BuyerCountryCode  string
+	BuyerDocumentType string
 	BuyerPhone        string
 	BuyerCEP          string
 	BuyerStreet       string
@@ -45,6 +48,8 @@ type BuyerDetails struct {
 	Name         string
 	Email        string
 	CPF          string
+	CountryCode  string
+	DocumentType string
 	Phone        string
 	CEP          string
 	Street       string
@@ -62,6 +67,13 @@ func NewOrder(
 	gatewayPaymentID string,
 	buyer BuyerDetails,
 ) (*Order, error) {
+	buyer.CountryCode = strings.ToUpper(strings.TrimSpace(buyer.CountryCode))
+	if buyer.CountryCode == "" {
+		buyer.CountryCode = "BR"
+	}
+	if buyer.DocumentType == "" && buyer.CountryCode == "BR" {
+		buyer.DocumentType = "CPF"
+	}
 	o := &Order{
 		ID:                uuid.New(),
 		UserID:            userID,
@@ -76,6 +88,8 @@ func NewOrder(
 		BuyerName:         buyer.Name,
 		BuyerEmail:        buyer.Email,
 		BuyerCPF:          buyer.CPF,
+		BuyerCountryCode:  buyer.CountryCode,
+		BuyerDocumentType: buyer.DocumentType,
 		BuyerPhone:        buyer.Phone,
 		BuyerCEP:          buyer.CEP,
 		BuyerStreet:       buyer.Street,
@@ -114,6 +128,9 @@ func (o *Order) Validate() error {
 	}
 	if o.TotalCents < 0 {
 		return errors.New("order total must not be negative")
+	}
+	if o.BuyerCountryCode == "BR" && strings.TrimSpace(o.BuyerCPF) == "" {
+		return errors.New("buyer CPF is required for Brazilian orders")
 	}
 	return nil
 }

@@ -14,24 +14,28 @@ import (
 )
 
 const createEvent = `-- name: CreateEvent :one
-INSERT INTO events (id, title, sport, league, venue_id, starts_at, status, service_fee_percent, home_team, away_team, image_url, vibe_chips)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-RETURNING id, title, sport, league, venue_id, starts_at, status, service_fee_percent, home_team, away_team, image_url, vibe_chips, created_at, updated_at, deleted_at
+INSERT INTO events (id, title, sport, league, venue_id, starts_at, ends_at, timezone, country_code, currency, status, service_fee_percent, home_team, away_team, image_url, vibe_chips)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+RETURNING id, title, sport, league, venue_id, starts_at, status, service_fee_percent, home_team, away_team, image_url, vibe_chips, created_at, updated_at, deleted_at, ends_at, timezone, country_code, currency
 `
 
 type CreateEventParams struct {
-	ID                uuid.UUID      `json:"id"`
-	Title             string         `json:"title"`
-	Sport             string         `json:"sport"`
-	League            string         `json:"league"`
-	VenueID           uuid.UUID      `json:"venue_id"`
-	StartsAt          time.Time      `json:"starts_at"`
-	Status            string         `json:"status"`
-	ServiceFeePercent pgtype.Numeric `json:"service_fee_percent"`
-	HomeTeam          string         `json:"home_team"`
-	AwayTeam          string         `json:"away_team"`
-	ImageUrl          string         `json:"image_url"`
-	VibeChips         []string       `json:"vibe_chips"`
+	ID                uuid.UUID          `json:"id"`
+	Title             string             `json:"title"`
+	Sport             string             `json:"sport"`
+	League            string             `json:"league"`
+	VenueID           uuid.UUID          `json:"venue_id"`
+	StartsAt          time.Time          `json:"starts_at"`
+	EndsAt            pgtype.Timestamptz `json:"ends_at"`
+	Timezone          string             `json:"timezone"`
+	CountryCode       string             `json:"country_code"`
+	Currency          string             `json:"currency"`
+	Status            string             `json:"status"`
+	ServiceFeePercent pgtype.Numeric     `json:"service_fee_percent"`
+	HomeTeam          string             `json:"home_team"`
+	AwayTeam          string             `json:"away_team"`
+	ImageUrl          string             `json:"image_url"`
+	VibeChips         []string           `json:"vibe_chips"`
 }
 
 func (q *Queries) CreateEvent(ctx context.Context, arg CreateEventParams) (Event, error) {
@@ -42,6 +46,10 @@ func (q *Queries) CreateEvent(ctx context.Context, arg CreateEventParams) (Event
 		arg.League,
 		arg.VenueID,
 		arg.StartsAt,
+		arg.EndsAt,
+		arg.Timezone,
+		arg.CountryCode,
+		arg.Currency,
 		arg.Status,
 		arg.ServiceFeePercent,
 		arg.HomeTeam,
@@ -66,13 +74,17 @@ func (q *Queries) CreateEvent(ctx context.Context, arg CreateEventParams) (Event
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.EndsAt,
+		&i.Timezone,
+		&i.CountryCode,
+		&i.Currency,
 	)
 	return i, err
 }
 
 const getEventByID = `-- name: GetEventByID :one
 SELECT
-    e.id, e.title, e.sport, e.league, e.venue_id, e.starts_at, e.status, e.service_fee_percent, e.home_team, e.away_team, e.image_url, e.vibe_chips, e.created_at, e.updated_at, e.deleted_at,
+    e.id, e.title, e.sport, e.league, e.venue_id, e.starts_at, e.status, e.service_fee_percent, e.home_team, e.away_team, e.image_url, e.vibe_chips, e.created_at, e.updated_at, e.deleted_at, e.ends_at, e.timezone, e.country_code, e.currency,
     v.id AS venue_id_2, v.name AS venue_name, v.city AS venue_city, v.state AS venue_state, v.capacity AS venue_capacity,
     v.organization_id AS venue_organization_id,
     COALESCE((SELECT MIN(s.price_cents) FROM seats s WHERE s.event_id = e.id AND s.status = 'AVAILABLE'), 0) AS min_price_cents,
@@ -98,6 +110,10 @@ type GetEventByIDRow struct {
 	CreatedAt           time.Time          `json:"created_at"`
 	UpdatedAt           time.Time          `json:"updated_at"`
 	DeletedAt           pgtype.Timestamptz `json:"deleted_at"`
+	EndsAt              pgtype.Timestamptz `json:"ends_at"`
+	Timezone            string             `json:"timezone"`
+	CountryCode         string             `json:"country_code"`
+	Currency            string             `json:"currency"`
 	VenueID2            uuid.UUID          `json:"venue_id_2"`
 	VenueName           string             `json:"venue_name"`
 	VenueCity           string             `json:"venue_city"`
@@ -127,6 +143,10 @@ func (q *Queries) GetEventByID(ctx context.Context, id uuid.UUID) (GetEventByIDR
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.EndsAt,
+		&i.Timezone,
+		&i.CountryCode,
+		&i.Currency,
 		&i.VenueID2,
 		&i.VenueName,
 		&i.VenueCity,
@@ -141,7 +161,7 @@ func (q *Queries) GetEventByID(ctx context.Context, id uuid.UUID) (GetEventByIDR
 
 const listEvents = `-- name: ListEvents :many
 SELECT
-    e.id, e.title, e.sport, e.league, e.venue_id, e.starts_at, e.status, e.service_fee_percent, e.home_team, e.away_team, e.image_url, e.vibe_chips, e.created_at, e.updated_at, e.deleted_at,
+    e.id, e.title, e.sport, e.league, e.venue_id, e.starts_at, e.status, e.service_fee_percent, e.home_team, e.away_team, e.image_url, e.vibe_chips, e.created_at, e.updated_at, e.deleted_at, e.ends_at, e.timezone, e.country_code, e.currency,
     v.id AS venue_id_2, v.name AS venue_name, v.city AS venue_city, v.state AS venue_state, v.capacity AS venue_capacity,
     COALESCE((SELECT MIN(s.price_cents) FROM seats s WHERE s.event_id = e.id AND s.status = 'AVAILABLE'), 0) AS min_price_cents,
     COALESCE((SELECT MAX(s.price_cents) FROM seats s WHERE s.event_id = e.id AND s.status = 'AVAILABLE'), 0) AS max_price_cents
@@ -151,7 +171,7 @@ WHERE e.deleted_at IS NULL
     AND ($1::VARCHAR IS NULL OR e.sport = $1)
     AND ($2::VARCHAR IS NULL OR e.league = $2)
     AND ($3::VARCHAR IS NULL OR v.city = $3)
-    AND ($4::DATE IS NULL OR DATE(e.starts_at) = $4::DATE)
+    AND ($4::DATE IS NULL OR (e.starts_at AT TIME ZONE e.timezone)::DATE = $4::DATE)
 ORDER BY e.starts_at ASC
 LIMIT $6 OFFSET $5
 `
@@ -181,6 +201,10 @@ type ListEventsRow struct {
 	CreatedAt         time.Time          `json:"created_at"`
 	UpdatedAt         time.Time          `json:"updated_at"`
 	DeletedAt         pgtype.Timestamptz `json:"deleted_at"`
+	EndsAt            pgtype.Timestamptz `json:"ends_at"`
+	Timezone          string             `json:"timezone"`
+	CountryCode       string             `json:"country_code"`
+	Currency          string             `json:"currency"`
 	VenueID2          uuid.UUID          `json:"venue_id_2"`
 	VenueName         string             `json:"venue_name"`
 	VenueCity         string             `json:"venue_city"`
@@ -222,6 +246,10 @@ func (q *Queries) ListEvents(ctx context.Context, arg ListEventsParams) ([]ListE
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.DeletedAt,
+			&i.EndsAt,
+			&i.Timezone,
+			&i.CountryCode,
+			&i.Currency,
 			&i.VenueID2,
 			&i.VenueName,
 			&i.VenueCity,
@@ -242,23 +270,27 @@ func (q *Queries) ListEvents(ctx context.Context, arg ListEventsParams) ([]ListE
 
 const updateEvent = `-- name: UpdateEvent :exec
 UPDATE events
-SET title = $2, sport = $3, league = $4, venue_id = $5, starts_at = $6, status = $7, service_fee_percent = $8, home_team = $9, away_team = $10, image_url = $11, vibe_chips = $12
+SET title = $2, sport = $3, league = $4, venue_id = $5, starts_at = $6, ends_at = $7, timezone = $8, country_code = $9, currency = $10, status = $11, service_fee_percent = $12, home_team = $13, away_team = $14, image_url = $15, vibe_chips = $16
 WHERE id = $1 AND deleted_at IS NULL
 `
 
 type UpdateEventParams struct {
-	ID                uuid.UUID      `json:"id"`
-	Title             string         `json:"title"`
-	Sport             string         `json:"sport"`
-	League            string         `json:"league"`
-	VenueID           uuid.UUID      `json:"venue_id"`
-	StartsAt          time.Time      `json:"starts_at"`
-	Status            string         `json:"status"`
-	ServiceFeePercent pgtype.Numeric `json:"service_fee_percent"`
-	HomeTeam          string         `json:"home_team"`
-	AwayTeam          string         `json:"away_team"`
-	ImageUrl          string         `json:"image_url"`
-	VibeChips         []string       `json:"vibe_chips"`
+	ID                uuid.UUID          `json:"id"`
+	Title             string             `json:"title"`
+	Sport             string             `json:"sport"`
+	League            string             `json:"league"`
+	VenueID           uuid.UUID          `json:"venue_id"`
+	StartsAt          time.Time          `json:"starts_at"`
+	EndsAt            pgtype.Timestamptz `json:"ends_at"`
+	Timezone          string             `json:"timezone"`
+	CountryCode       string             `json:"country_code"`
+	Currency          string             `json:"currency"`
+	Status            string             `json:"status"`
+	ServiceFeePercent pgtype.Numeric     `json:"service_fee_percent"`
+	HomeTeam          string             `json:"home_team"`
+	AwayTeam          string             `json:"away_team"`
+	ImageUrl          string             `json:"image_url"`
+	VibeChips         []string           `json:"vibe_chips"`
 }
 
 func (q *Queries) UpdateEvent(ctx context.Context, arg UpdateEventParams) error {
@@ -269,6 +301,10 @@ func (q *Queries) UpdateEvent(ctx context.Context, arg UpdateEventParams) error 
 		arg.League,
 		arg.VenueID,
 		arg.StartsAt,
+		arg.EndsAt,
+		arg.Timezone,
+		arg.CountryCode,
+		arg.Currency,
 		arg.Status,
 		arg.ServiceFeePercent,
 		arg.HomeTeam,

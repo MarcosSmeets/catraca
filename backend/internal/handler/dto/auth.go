@@ -1,11 +1,12 @@
 package dto
 
 type RegisterRequest struct {
-	Name     string `json:"name"`
-	Email    string `json:"email"`
-	Password string `json:"password"`
-	CPF      string `json:"cpf"`
-	Phone    string `json:"phone"`
+	Name        string `json:"name"`
+	Email       string `json:"email"`
+	Password    string `json:"password"`
+	CPF         string `json:"cpf"`
+	CountryCode string `json:"countryCode"`
+	Phone       string `json:"phone"`
 }
 
 type LoginRequest struct {
@@ -19,14 +20,15 @@ type AuthResponse struct {
 }
 
 type UserResponse struct {
-	ID               string  `json:"id"`
-	Name             string  `json:"name"`
-	Email            string  `json:"email"`
-	CPF              string  `json:"cpf"`
-	Phone            string  `json:"phone"`
-	Role             string  `json:"role"`
-	OrganizationID   *string `json:"organizationId,omitempty"`
-	CreatedAt        string  `json:"createdAt"`
+	ID             string  `json:"id"`
+	Name           string  `json:"name"`
+	Email          string  `json:"email"`
+	CPF            string  `json:"cpf"`
+	CountryCode    string  `json:"countryCode"`
+	Phone          string  `json:"phone"`
+	Role           string  `json:"role"`
+	OrganizationID *string `json:"organizationId,omitempty"`
+	CreatedAt      string  `json:"createdAt"`
 }
 
 type ErrorResponse struct {

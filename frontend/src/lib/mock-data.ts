@@ -19,6 +19,12 @@ export interface Venue {
   name: string;
   city: string;
   state: string;
+  countryCode?: string;
+  administrativeArea?: string;
+  postalCode?: string;
+  addressLine1?: string;
+  addressLine2?: string;
+  timeZone?: string;
   capacity: number;
 }
 
@@ -29,6 +35,10 @@ export interface Event {
   league: string;
   venue: Venue;
   startsAt: string;
+  endsAt?: string;
+  timeZone?: string;
+  countryCode?: string;
+  currency?: string;
   status: EventStatus;
   serviceFeePercent: number;
   homeTeam: string;
@@ -115,14 +125,14 @@ export interface User {
  * Deprecated: use `formatCurrencyLocale` from @/lib/i18n so amounts follow the
  * reader's locale. Kept for the remaining callers that have no locale in scope.
  */
-export function formatCurrency(cents: number): string {
+export function formatCurrency(cents: number, currency = "BRL"): string {
   return new Intl.NumberFormat("pt-BR", {
     style: "currency",
-    currency: "BRL",
+    currency,
   }).format(cents / 100);
 }
 
-export function formatDate(iso: string): string {
+export function formatDate(iso: string, timeZone = "America/Sao_Paulo"): string {
   return new Intl.DateTimeFormat("pt-BR", {
     weekday: "short",
     day: "2-digit",
@@ -130,15 +140,15 @@ export function formatDate(iso: string): string {
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-    timeZone: "America/Sao_Paulo",
+    timeZone,
   }).format(new Date(iso));
 }
 
-export function formatShortDate(iso: string): string {
+export function formatShortDate(iso: string, timeZone = "America/Sao_Paulo"): string {
   return new Intl.DateTimeFormat("pt-BR", {
     day: "2-digit",
     month: "short",
-    timeZone: "America/Sao_Paulo",
+    timeZone,
   }).format(new Date(iso));
 }
 

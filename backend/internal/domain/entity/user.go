@@ -19,41 +19,60 @@ var ErrInvalidCPF = errors.New("invalid CPF")
 type UserRole string
 
 const (
-	UserRoleUser           UserRole = "user"
-	UserRoleAdmin          UserRole = "admin"
-	UserRoleOrganizer      UserRole = "organizer"
-	UserRoleStaff          UserRole = "staff"
-	UserRolePlatformAdmin  UserRole = "platform_admin"
+	UserRoleUser          UserRole = "user"
+	UserRoleAdmin         UserRole = "admin"
+	UserRoleOrganizer     UserRole = "organizer"
+	UserRoleStaff         UserRole = "staff"
+	UserRolePlatformAdmin UserRole = "platform_admin"
 )
 
 type User struct {
-	ID                           uuid.UUID
-	Name                         string
-	Email                        string
-	PasswordHash                 string
-	CPFHash                      string
-	Phone                        string
-	Role                         UserRole
-	OrganizationID               *uuid.UUID
-	GatewaySubaccountID          string
-	GatewaySubaccountEnabled     bool
-	AsaasCustomerID              string
-	CreatedAt                    time.Time
-	UpdatedAt                    time.Time
-	DeletedAt                    *time.Time
+	ID                       uuid.UUID
+	Name                     string
+	Email                    string
+	PasswordHash             string
+	CPFHash                  string
+	CountryCode              string
+	Phone                    string
+	Role                     UserRole
+	OrganizationID           *uuid.UUID
+	GatewaySubaccountID      string
+	GatewaySubaccountEnabled bool
+	AsaasCustomerID          string
+	CreatedAt                time.Time
+	UpdatedAt                time.Time
+	DeletedAt                *time.Time
 }
 
 func NewUser(name, email, passwordHash, cpf, phone, cpfPepper string) (*User, error) {
-	normalized := NormalizeCPF(cpf)
-	if !ValidateCPF(normalized) {
-		return nil, ErrInvalidCPF
+	return NewUserForCountry(name, email, passwordHash, "BR", cpf, phone, cpfPepper)
+}
+
+// NewUserForCountry creates a buyer account using country-specific identity rules.
+// Brazil keeps CPF mandatory; other countries don't require a Brazilian document.
+func NewUserForCountry(name, email, passwordHash, countryCode, document, phone, documentPepper string) (*User, error) {
+	countryCode = strings.ToUpper(strings.TrimSpace(countryCode))
+	if countryCode == "" {
+		countryCode = "BR"
+	}
+	if len(countryCode) != 2 {
+		return nil, errors.New("invalid country code")
+	}
+	var documentHash string
+	if countryCode == "BR" {
+		normalized := NormalizeCPF(document)
+		if !ValidateCPF(normalized) {
+			return nil, ErrInvalidCPF
+		}
+		documentHash = HashCPF(normalized, documentPepper)
 	}
 	u := &User{
 		ID:           uuid.New(),
 		Name:         name,
 		Email:        email,
 		PasswordHash: passwordHash,
-		CPFHash:      HashCPF(normalized, cpfPepper),
+		CPFHash:      documentHash,
+		CountryCode:  countryCode,
 		Phone:        phone,
 		Role:         UserRoleUser,
 		CreatedAt:    time.Now(),
@@ -78,7 +97,10 @@ func (u *User) Validate() error {
 	if u.PasswordHash == "" {
 		return errors.New("user password hash is required")
 	}
-	if u.CPFHash == "" {
+	if u.CountryCode == "" || len(u.CountryCode) != 2 {
+		return errors.New("invalid country code")
+	}
+	if u.CountryCode == "BR" && u.CPFHash == "" {
 		return errors.New("user CPF hash is required")
 	}
 	return nil

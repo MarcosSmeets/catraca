@@ -28,24 +28,24 @@ export function detectLocale(input: {
     : "en";
 }
 
-export function formatCurrencyLocale(valueCents: number, locale: Locale) {
-  return new Intl.NumberFormat(locale, { style: "currency", currency: "BRL" }).format(valueCents / 100);
+export function formatCurrencyLocale(valueCents: number, locale: Locale, currency = "BRL") {
+  return new Intl.NumberFormat(locale, { style: "currency", currency }).format(valueCents / 100);
 }
 
-export function formatDateLocale(value: string | Date, locale: Locale) {
+export function formatDateLocale(value: string | Date, locale: Locale, timeZone = "America/Sao_Paulo") {
   return new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
     timeStyle: "short",
-    timeZone: "America/Sao_Paulo",
+    timeZone,
   }).format(new Date(value));
 }
 
 /** Time of day, e.g. "19:30" / "7:30 PM". */
-export function formatTimeLocale(value: string | Date, locale: Locale) {
+export function formatTimeLocale(value: string | Date, locale: Locale, timeZone = "America/Sao_Paulo") {
   return new Intl.DateTimeFormat(locale, {
     hour: "2-digit",
     minute: "2-digit",
-    timeZone: "America/Sao_Paulo",
+    timeZone,
   }).format(new Date(value));
 }
 
@@ -55,17 +55,17 @@ export function formatNumberLocale(value: number, locale: Locale) {
 }
 
 /** Long form with weekday, for event headers. */
-export function formatDateLongLocale(value: string | Date, locale: Locale) {
+export function formatDateLongLocale(value: string | Date, locale: Locale, timeZone = "America/Sao_Paulo") {
   return new Intl.DateTimeFormat(locale, {
     weekday: "long",
     day: "2-digit",
     month: "long",
-    timeZone: "America/Sao_Paulo",
+    timeZone,
   }).format(new Date(value));
 }
 
-export function formatDateOnlyLocale(value: string | Date, locale: Locale) {
-  return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "America/Sao_Paulo" }).format(
+export function formatDateOnlyLocale(value: string | Date, locale: Locale, timeZone = "America/Sao_Paulo") {
+  return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone }).format(
     new Date(value)
   );
 }

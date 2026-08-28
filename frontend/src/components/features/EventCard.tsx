@@ -10,16 +10,14 @@ import SportBadge from "@/components/features/SportBadge";
 import { type Event } from "@/lib/mock-data";
 import { SPORTS, getSportKey } from "@/lib/sports";
 
-const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
-
-function fmtShortDate(iso: string): string {
-  const d = new Date(iso);
-  return `${String(d.getDate()).padStart(2, "0")} ${MONTHS[d.getMonth()]}`.toUpperCase();
+function fmtShortDate(iso: string, locale: string, timeZone?: string): string {
+  return new Intl.DateTimeFormat(locale, { day: "2-digit", month: "short", timeZone: timeZone ?? "America/Sao_Paulo" })
+    .format(new Date(iso)).toUpperCase();
 }
 
-function fmtTime(iso: string): string {
-  const d = new Date(iso);
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+function fmtTime(iso: string, locale: string, timeZone?: string): string {
+  return new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", timeZone: timeZone ?? "America/Sao_Paulo" })
+    .format(new Date(iso));
 }
 
 interface EventCardProps {
@@ -155,7 +153,7 @@ export default function EventCard({ event, orgSlug, compact = false }: EventCard
               letterSpacing: "0.04em",
             }}
           >
-            {fmtShortDate(event.startsAt)} · {fmtTime(event.startsAt)}
+            {fmtShortDate(event.startsAt, locale, event.timeZone)} · {fmtTime(event.startsAt, locale, event.timeZone)}
           </div>
         </div>
 
@@ -238,7 +236,7 @@ export default function EventCard({ event, orgSlug, compact = false }: EventCard
             >
               a partir de
             </span>
-            {formatCurrencyLocale(event.minPriceCents, locale)}
+            {formatCurrencyLocale(event.minPriceCents, locale, event.currency)}
           </div>
           {isSoldOut ? (
             <div

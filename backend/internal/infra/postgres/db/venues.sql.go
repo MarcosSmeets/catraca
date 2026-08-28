@@ -12,18 +12,23 @@ import (
 )
 
 const createVenue = `-- name: CreateVenue :one
-INSERT INTO venues (id, name, city, state, capacity, organization_id)
-VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, name, city, state, capacity, created_at, updated_at, deleted_at, organization_id
+INSERT INTO venues (id, name, city, state, capacity, organization_id, country_code, administrative_area, address, postal_code, timezone)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+RETURNING id, name, city, state, capacity, created_at, updated_at, deleted_at, organization_id, country_code, administrative_area, address, postal_code, timezone
 `
 
 type CreateVenueParams struct {
-	ID             uuid.UUID `json:"id"`
-	Name           string    `json:"name"`
-	City           string    `json:"city"`
-	State          string    `json:"state"`
-	Capacity       int32     `json:"capacity"`
-	OrganizationID uuid.UUID `json:"organization_id"`
+	ID                 uuid.UUID `json:"id"`
+	Name               string    `json:"name"`
+	City               string    `json:"city"`
+	State              string    `json:"state"`
+	Capacity           int32     `json:"capacity"`
+	OrganizationID     uuid.UUID `json:"organization_id"`
+	CountryCode        string    `json:"country_code"`
+	AdministrativeArea string    `json:"administrative_area"`
+	Address            string    `json:"address"`
+	PostalCode         string    `json:"postal_code"`
+	Timezone           string    `json:"timezone"`
 }
 
 func (q *Queries) CreateVenue(ctx context.Context, arg CreateVenueParams) (Venue, error) {
@@ -34,6 +39,11 @@ func (q *Queries) CreateVenue(ctx context.Context, arg CreateVenueParams) (Venue
 		arg.State,
 		arg.Capacity,
 		arg.OrganizationID,
+		arg.CountryCode,
+		arg.AdministrativeArea,
+		arg.Address,
+		arg.PostalCode,
+		arg.Timezone,
 	)
 	var i Venue
 	err := row.Scan(
@@ -46,12 +56,17 @@ func (q *Queries) CreateVenue(ctx context.Context, arg CreateVenueParams) (Venue
 		&i.UpdatedAt,
 		&i.DeletedAt,
 		&i.OrganizationID,
+		&i.CountryCode,
+		&i.AdministrativeArea,
+		&i.Address,
+		&i.PostalCode,
+		&i.Timezone,
 	)
 	return i, err
 }
 
 const getVenueByID = `-- name: GetVenueByID :one
-SELECT id, name, city, state, capacity, created_at, updated_at, deleted_at, organization_id FROM venues WHERE id = $1 AND deleted_at IS NULL
+SELECT id, name, city, state, capacity, created_at, updated_at, deleted_at, organization_id, country_code, administrative_area, address, postal_code, timezone FROM venues WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetVenueByID(ctx context.Context, id uuid.UUID) (Venue, error) {
@@ -67,12 +82,17 @@ func (q *Queries) GetVenueByID(ctx context.Context, id uuid.UUID) (Venue, error)
 		&i.UpdatedAt,
 		&i.DeletedAt,
 		&i.OrganizationID,
+		&i.CountryCode,
+		&i.AdministrativeArea,
+		&i.Address,
+		&i.PostalCode,
+		&i.Timezone,
 	)
 	return i, err
 }
 
 const listVenues = `-- name: ListVenues :many
-SELECT id, name, city, state, capacity, created_at, updated_at, deleted_at, organization_id FROM venues WHERE deleted_at IS NULL ORDER BY name
+SELECT id, name, city, state, capacity, created_at, updated_at, deleted_at, organization_id, country_code, administrative_area, address, postal_code, timezone FROM venues WHERE deleted_at IS NULL ORDER BY name
 `
 
 func (q *Queries) ListVenues(ctx context.Context) ([]Venue, error) {
@@ -94,6 +114,11 @@ func (q *Queries) ListVenues(ctx context.Context) ([]Venue, error) {
 			&i.UpdatedAt,
 			&i.DeletedAt,
 			&i.OrganizationID,
+			&i.CountryCode,
+			&i.AdministrativeArea,
+			&i.Address,
+			&i.PostalCode,
+			&i.Timezone,
 		); err != nil {
 			return nil, err
 		}

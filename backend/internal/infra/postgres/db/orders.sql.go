@@ -16,9 +16,9 @@ const createOrder = `-- name: CreateOrder :one
 INSERT INTO orders (id, user_id, total_cents, gateway_payment_id, status,
   buyer_name, buyer_email, buyer_cpf, buyer_phone,
   buyer_cep, buyer_street, buyer_neighborhood, buyer_city, buyer_state,
-  kind, resale_listing_id, seller_payout_cents)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
-RETURNING id, user_id, total_cents, gateway_payment_id, status, created_at, updated_at, buyer_name, buyer_email, buyer_cpf, buyer_phone, buyer_cep, buyer_street, buyer_neighborhood, buyer_city, buyer_state, kind, resale_listing_id, seller_payout_cents, gateway
+  kind, resale_listing_id, seller_payout_cents, buyer_country_code, buyer_document_type)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
+RETURNING id, user_id, total_cents, gateway_payment_id, status, created_at, updated_at, buyer_name, buyer_email, buyer_cpf, buyer_phone, buyer_cep, buyer_street, buyer_neighborhood, buyer_city, buyer_state, kind, resale_listing_id, seller_payout_cents, gateway, buyer_country_code, buyer_document_type
 `
 
 type CreateOrderParams struct {
@@ -39,6 +39,8 @@ type CreateOrderParams struct {
 	Kind              string      `json:"kind"`
 	ResaleListingID   pgtype.UUID `json:"resale_listing_id"`
 	SellerPayoutCents pgtype.Int8 `json:"seller_payout_cents"`
+	BuyerCountryCode  string      `json:"buyer_country_code"`
+	BuyerDocumentType string      `json:"buyer_document_type"`
 }
 
 func (q *Queries) CreateOrder(ctx context.Context, arg CreateOrderParams) (Order, error) {
@@ -60,6 +62,8 @@ func (q *Queries) CreateOrder(ctx context.Context, arg CreateOrderParams) (Order
 		arg.Kind,
 		arg.ResaleListingID,
 		arg.SellerPayoutCents,
+		arg.BuyerCountryCode,
+		arg.BuyerDocumentType,
 	)
 	var i Order
 	err := row.Scan(
@@ -83,6 +87,8 @@ func (q *Queries) CreateOrder(ctx context.Context, arg CreateOrderParams) (Order
 		&i.ResaleListingID,
 		&i.SellerPayoutCents,
 		&i.Gateway,
+		&i.BuyerCountryCode,
+		&i.BuyerDocumentType,
 	)
 	return i, err
 }
@@ -103,7 +109,7 @@ func (q *Queries) CreateOrderReservation(ctx context.Context, arg CreateOrderRes
 }
 
 const getOrderByGatewayPaymentID = `-- name: GetOrderByGatewayPaymentID :one
-SELECT id, user_id, total_cents, gateway_payment_id, status, created_at, updated_at, buyer_name, buyer_email, buyer_cpf, buyer_phone, buyer_cep, buyer_street, buyer_neighborhood, buyer_city, buyer_state, kind, resale_listing_id, seller_payout_cents, gateway FROM orders WHERE gateway_payment_id = $1 LIMIT 1
+SELECT id, user_id, total_cents, gateway_payment_id, status, created_at, updated_at, buyer_name, buyer_email, buyer_cpf, buyer_phone, buyer_cep, buyer_street, buyer_neighborhood, buyer_city, buyer_state, kind, resale_listing_id, seller_payout_cents, gateway, buyer_country_code, buyer_document_type FROM orders WHERE gateway_payment_id = $1 LIMIT 1
 `
 
 func (q *Queries) GetOrderByGatewayPaymentID(ctx context.Context, gatewayPaymentID string) (Order, error) {
@@ -130,12 +136,14 @@ func (q *Queries) GetOrderByGatewayPaymentID(ctx context.Context, gatewayPayment
 		&i.ResaleListingID,
 		&i.SellerPayoutCents,
 		&i.Gateway,
+		&i.BuyerCountryCode,
+		&i.BuyerDocumentType,
 	)
 	return i, err
 }
 
 const getOrderByID = `-- name: GetOrderByID :one
-SELECT id, user_id, total_cents, gateway_payment_id, status, created_at, updated_at, buyer_name, buyer_email, buyer_cpf, buyer_phone, buyer_cep, buyer_street, buyer_neighborhood, buyer_city, buyer_state, kind, resale_listing_id, seller_payout_cents, gateway FROM orders WHERE id = $1
+SELECT id, user_id, total_cents, gateway_payment_id, status, created_at, updated_at, buyer_name, buyer_email, buyer_cpf, buyer_phone, buyer_cep, buyer_street, buyer_neighborhood, buyer_city, buyer_state, kind, resale_listing_id, seller_payout_cents, gateway, buyer_country_code, buyer_document_type FROM orders WHERE id = $1
 `
 
 func (q *Queries) GetOrderByID(ctx context.Context, id uuid.UUID) (Order, error) {
@@ -162,6 +170,8 @@ func (q *Queries) GetOrderByID(ctx context.Context, id uuid.UUID) (Order, error)
 		&i.ResaleListingID,
 		&i.SellerPayoutCents,
 		&i.Gateway,
+		&i.BuyerCountryCode,
+		&i.BuyerDocumentType,
 	)
 	return i, err
 }
@@ -206,7 +216,7 @@ func (q *Queries) ListOrderReservationIDs(ctx context.Context, orderID uuid.UUID
 }
 
 const listOrdersByUserID = `-- name: ListOrdersByUserID :many
-SELECT id, user_id, total_cents, gateway_payment_id, status, created_at, updated_at, buyer_name, buyer_email, buyer_cpf, buyer_phone, buyer_cep, buyer_street, buyer_neighborhood, buyer_city, buyer_state, kind, resale_listing_id, seller_payout_cents, gateway FROM orders WHERE user_id = $1 ORDER BY created_at DESC
+SELECT id, user_id, total_cents, gateway_payment_id, status, created_at, updated_at, buyer_name, buyer_email, buyer_cpf, buyer_phone, buyer_cep, buyer_street, buyer_neighborhood, buyer_city, buyer_state, kind, resale_listing_id, seller_payout_cents, gateway, buyer_country_code, buyer_document_type FROM orders WHERE user_id = $1 ORDER BY created_at DESC
 `
 
 func (q *Queries) ListOrdersByUserID(ctx context.Context, userID uuid.UUID) ([]Order, error) {
@@ -239,6 +249,8 @@ func (q *Queries) ListOrdersByUserID(ctx context.Context, userID uuid.UUID) ([]O
 			&i.ResaleListingID,
 			&i.SellerPayoutCents,
 			&i.Gateway,
+			&i.BuyerCountryCode,
+			&i.BuyerDocumentType,
 		); err != nil {
 			return nil, err
 		}

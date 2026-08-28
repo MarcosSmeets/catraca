@@ -88,6 +88,7 @@ func main() {
 	eventCancelRefundRepo := pginfra.NewEventCancellationRefundRepository(pool)
 	paymentInboxRepo := pginfra.NewPaymentWebhookInboxRepository(pool)
 	adminMetricsRepo := pginfra.NewAdminMetricsRepository(pool)
+	financeRepo := pginfra.NewFinanceRepository(pool)
 	paymentMethodRepo := pginfra.NewUserPaymentMethodRepository(pool)
 	notificationPrefRepo := pginfra.NewUserNotificationPrefRepository(pool)
 	favoriteSportRepo := pginfra.NewUserFavoriteSportRepository(pool)
@@ -117,6 +118,7 @@ func main() {
 	tokenStore := redisinfra.NewTokenStore(redisClient)
 	qrSigner := qrinfra.NewHMACSigner(cfg.QRSecret)
 	var paymentGateway service.PaymentGateway = asaasinfra.NewGateway(cfg.AsaasAPIKey, cfg.AsaasBaseURL, cfg.AsaasWebhookToken)
+	paymentProviderRouter := service.NewPaymentProviderRouter(paymentGateway.IsConfigured(), false)
 
 	// --- SSE Hub ---
 	sseHub := sse.NewHub()
@@ -178,6 +180,7 @@ func main() {
 	asaasWebhookHandler := httphandler.NewAsaasWebhookHandler(paymentInboxRepo)
 	adminHandler := httphandler.NewAdminHandler(venueRepo, eventRepo, seatRepo, sectionRepo, orgRepo, userRepo, sportRepo, leagueRepo, cancelEventUC)
 	adminMetricsHandler := httphandler.NewAdminMetricsHandler(adminMetricsRepo)
+	adminFinanceHandler := httphandler.NewAdminFinanceHandler(financeRepo, orgRepo, paymentProviderRouter)
 
 	var subscriptionUC *orguc.CreateSubscriptionUseCase
 	if cfg.AsaasSubscriptionAmountCents > 0 {
@@ -376,6 +379,10 @@ func main() {
 		r.Use(authmw.RequireRole("admin", "organizer", "platform_admin"))
 
 		r.Get("/admin/metrics", adminMetricsHandler.GetDashboard)
+		r.Get("/admin/payment-account", adminFinanceHandler.GetPaymentAccount)
+		r.Get("/admin/finance/summary", adminFinanceHandler.GetSummary)
+		r.Get("/admin/finance/transactions", adminFinanceHandler.ListTransactions)
+		r.Get("/admin/finance/payouts", adminFinanceHandler.ListPayouts)
 		r.Get("/admin/organizations", adminOrganizationsHandler.List)
 		r.Get("/admin/organizer-leads", organizerLeadHandler.List)
 		r.Patch("/admin/organizer-leads/{id}", organizerLeadHandler.Patch)

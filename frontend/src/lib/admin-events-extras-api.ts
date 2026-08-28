@@ -89,29 +89,35 @@ async function deletePromoCode(eventId: string, id: string): Promise<void> {
 }
 
 export interface PayoutSummary {
-  availableCents: number;
-  pendingCents: number;
-  lifetimeCents: number;
-  nextPayoutAt?: string;
+  currency: string;
+  grossCents: number;
+  feeCents: number;
+  refundCents: number;
+  netCents: number;
+  pendingPayoutCents: number;
+  paidPayoutCents: number;
 }
 
 export interface Payout {
   id: string;
   amountCents: number;
-  status: "scheduled" | "paid" | "failed";
-  scheduledFor: string;
-  paidAt?: string;
-  method: string;
-  reference?: string;
-  invoiceUrl?: string;
+  eventId: string;
+  provider: string;
+  currency: string;
+  status: "pending" | "processing" | "paid" | "failed" | "reversed";
+  failureCode?: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 async function fetchPayoutSummary(): Promise<PayoutSummary> {
-  return apiFetch<PayoutSummary>("/admin/payouts/summary", { accessToken: token() });
+  const response = await apiFetch<{ items: PayoutSummary[] }>("/admin/finance/summary", { accessToken: token() });
+  return response.items[0] ?? { currency: "BRL", grossCents: 0, feeCents: 0, refundCents: 0, netCents: 0, pendingPayoutCents: 0, paidPayoutCents: 0 };
 }
 
 async function listPayouts(): Promise<Payout[]> {
-  return apiFetch<Payout[]>("/admin/payouts", { accessToken: token() });
+  const response = await apiFetch<{ items: Payout[] }>("/admin/finance/payouts", { accessToken: token() });
+  return response.items;
 }
 
 export function useSalesTiers(eventId: string | undefined) {

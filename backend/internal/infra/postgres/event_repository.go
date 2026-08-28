@@ -31,6 +31,10 @@ func NewEventRepository(pool *pgxpool.Pool) *EventRepository {
 }
 
 func (r *EventRepository) Create(ctx context.Context, e *entity.Event) error {
+	var endsAt pgtype.Timestamptz
+	if e.EndsAt != nil {
+		endsAt = pgtype.Timestamptz{Time: *e.EndsAt, Valid: true}
+	}
 	_, err := r.queries.CreateEvent(ctx, pgdb.CreateEventParams{
 		ID:                e.ID,
 		Title:             e.Title,
@@ -38,6 +42,10 @@ func (r *EventRepository) Create(ctx context.Context, e *entity.Event) error {
 		League:            e.League,
 		VenueID:           e.VenueID,
 		StartsAt:          e.StartsAt,
+		EndsAt:            endsAt,
+		Timezone:          e.Timezone,
+		CountryCode:       e.CountryCode,
+		Currency:          e.Currency,
 		Status:            e.Status.String(),
 		ServiceFeePercent: numericFromFloat(e.ServiceFeePercent),
 		HomeTeam:          e.HomeTeam,
@@ -60,6 +68,7 @@ func (r *EventRepository) GetByID(ctx context.Context, id uuid.UUID) (*entity.Ev
 		return nil, fmt.Errorf("EventRepository.GetByID: %w", err)
 	}
 	return rowToEvent(row.ID, row.Title, row.Sport, row.League, row.VenueID, row.StartsAt,
+		row.EndsAt, row.Timezone, row.CountryCode, row.Currency,
 		row.Status, row.ServiceFeePercent, row.HomeTeam, row.AwayTeam, row.ImageUrl,
 		row.VibeChips, row.CreatedAt, row.UpdatedAt, row.DeletedAt,
 		row.VenueID2, row.VenueOrganizationID, row.VenueName, row.VenueCity, row.VenueState, row.VenueCapacity,
@@ -88,7 +97,8 @@ WITH event_prices AS (
     FROM seats WHERE status = 'AVAILABLE' GROUP BY event_id
 )
 SELECT
-    e.id, e.title, e.sport, e.league, e.venue_id, e.starts_at, e.status,
+    e.id, e.title, e.sport, e.league, e.venue_id, e.starts_at,
+    e.ends_at, e.timezone, e.country_code, e.currency, e.status,
     e.service_fee_percent, e.home_team, e.away_team, e.image_url, e.vibe_chips,
     e.created_at, e.updated_at, e.deleted_at,
     v.id AS venue_id_2, v.organization_id AS venue_organization_id, v.name AS venue_name, v.city AS venue_city,
@@ -103,8 +113,8 @@ WHERE e.deleted_at IS NULL
   AND ($1::text IS NULL OR e.sport = $1)
   AND ($2::text IS NULL OR e.league = $2)
   AND ($3::text IS NULL OR v.city = $3)
-  AND ($4::date IS NULL OR DATE(e.starts_at) >= $4::date)
-  AND ($5::date IS NULL OR DATE(e.starts_at) <= $5::date)
+  AND ($4::date IS NULL OR (e.starts_at AT TIME ZONE e.timezone)::date >= $4::date)
+  AND ($5::date IS NULL OR (e.starts_at AT TIME ZONE e.timezone)::date <= $5::date)
   AND ($6::text IS NULL OR (
         e.title ILIKE '%' || $6 || '%' OR
         e.home_team ILIKE '%' || $6 || '%' OR
@@ -136,24 +146,27 @@ LIMIT $12 OFFSET $13`
 	events := make([]*entity.Event, 0)
 	for rows.Next() {
 		var (
-			id                uuid.UUID
-			title, sport, league string
-			venueID           uuid.UUID
-			startsAt          time.Time
-			status            string
-			serviceFee        pgtype.Numeric
-			homeTeam, awayTeam, imageURL string
-			vibeChips         []string
-			createdAt, updatedAt time.Time
-			deletedAt         pgtype.Timestamptz
-			venueID2          uuid.UUID
-			venueOrganizationID uuid.UUID
+			id                               uuid.UUID
+			title, sport, league             string
+			venueID                          uuid.UUID
+			startsAt                         time.Time
+			endsAt                           pgtype.Timestamptz
+			timezone, countryCode, currency  string
+			status                           string
+			serviceFee                       pgtype.Numeric
+			homeTeam, awayTeam, imageURL     string
+			vibeChips                        []string
+			createdAt, updatedAt             time.Time
+			deletedAt                        pgtype.Timestamptz
+			venueID2                         uuid.UUID
+			venueOrganizationID              uuid.UUID
 			venueName, venueCity, venueState string
-			venueCapacity     int32
-			minPrice, maxPrice int64
+			venueCapacity                    int32
+			minPrice, maxPrice               int64
 		)
 		if err := rows.Scan(
-			&id, &title, &sport, &league, &venueID, &startsAt, &status,
+			&id, &title, &sport, &league, &venueID, &startsAt,
+			&endsAt, &timezone, &countryCode, &currency, &status,
 			&serviceFee, &homeTeam, &awayTeam, &imageURL, &vibeChips,
 			&createdAt, &updatedAt, &deletedAt,
 			&venueID2, &venueOrganizationID, &venueName, &venueCity, &venueState, &venueCapacity,
@@ -161,7 +174,8 @@ LIMIT $12 OFFSET $13`
 		); err != nil {
 			return nil, fmt.Errorf("EventRepository.List scan: %w", err)
 		}
-		e := rowToEvent(id, title, sport, league, venueID, startsAt, status,
+		e := rowToEvent(id, title, sport, league, venueID, startsAt,
+			endsAt, timezone, countryCode, currency, status,
 			serviceFee, homeTeam, awayTeam, imageURL, vibeChips, createdAt, updatedAt, deletedAt,
 			venueID2, venueOrganizationID, venueName, venueCity, venueState, venueCapacity,
 			minPrice, maxPrice)
@@ -188,8 +202,8 @@ WHERE e.deleted_at IS NULL
   AND ($1::text IS NULL OR e.sport = $1)
   AND ($2::text IS NULL OR e.league = $2)
   AND ($3::text IS NULL OR v.city = $3)
-  AND ($4::date IS NULL OR DATE(e.starts_at) >= $4::date)
-  AND ($5::date IS NULL OR DATE(e.starts_at) <= $5::date)
+  AND ($4::date IS NULL OR (e.starts_at AT TIME ZONE e.timezone)::date >= $4::date)
+  AND ($5::date IS NULL OR (e.starts_at AT TIME ZONE e.timezone)::date <= $5::date)
   AND ($6::text IS NULL OR (
         e.title ILIKE '%' || $6 || '%' OR
         e.home_team ILIKE '%' || $6 || '%' OR
@@ -260,6 +274,10 @@ func buildEventFilterArgs(filter repository.EventFilter) []interface{} {
 }
 
 func (r *EventRepository) Update(ctx context.Context, e *entity.Event) error {
+	var endsAt pgtype.Timestamptz
+	if e.EndsAt != nil {
+		endsAt = pgtype.Timestamptz{Time: *e.EndsAt, Valid: true}
+	}
 	err := r.queries.UpdateEvent(ctx, pgdb.UpdateEventParams{
 		ID:                e.ID,
 		Title:             e.Title,
@@ -267,6 +285,10 @@ func (r *EventRepository) Update(ctx context.Context, e *entity.Event) error {
 		League:            e.League,
 		VenueID:           e.VenueID,
 		StartsAt:          e.StartsAt,
+		EndsAt:            endsAt,
+		Timezone:          e.Timezone,
+		CountryCode:       e.CountryCode,
+		Currency:          e.Currency,
 		Status:            e.Status.String(),
 		ServiceFeePercent: numericFromFloat(e.ServiceFeePercent),
 		HomeTeam:          e.HomeTeam,
@@ -283,11 +305,17 @@ func (r *EventRepository) Update(ctx context.Context, e *entity.Event) error {
 // rowToEvent maps a flat sqlc JOIN row to an *entity.Event with embedded *entity.Venue.
 func rowToEvent(
 	id uuid.UUID, title, sport, league string, venueID uuid.UUID, startsAt time.Time,
+	endsAt pgtype.Timestamptz, timezone, countryCode, currency string,
 	status string, serviceFee pgtype.Numeric, homeTeam, awayTeam, imageURL string,
 	vibeChips []string, createdAt, updatedAt time.Time, deletedAt pgtype.Timestamptz,
 	venueID2, venueOrganizationID uuid.UUID, venueName, venueCity, venueState string, venueCapacity int32,
 	minPrice, maxPrice interface{},
 ) *entity.Event {
+	var endsAtPtr *time.Time
+	if endsAt.Valid {
+		t := endsAt.Time
+		endsAtPtr = &t
+	}
 	var deletedAtPtr *time.Time
 	if deletedAt.Valid {
 		t := deletedAt.Time
@@ -306,6 +334,10 @@ func rowToEvent(
 		League:            league,
 		VenueID:           venueID,
 		StartsAt:          startsAt,
+		EndsAt:            endsAtPtr,
+		Timezone:          timezone,
+		CountryCode:       countryCode,
+		Currency:          currency,
 		Status:            entity.EventStatus(status),
 		ServiceFeePercent: floatFromNumeric(serviceFee),
 		HomeTeam:          homeTeam,
@@ -318,12 +350,15 @@ func rowToEvent(
 		UpdatedAt:         updatedAt,
 		DeletedAt:         deletedAtPtr,
 		Venue: &entity.Venue{
-			ID:             venueID2,
-			OrganizationID: venueOrganizationID,
-			Name:           venueName,
-			City:           venueCity,
-			State:          venueState,
-			Capacity:       int(venueCapacity),
+			ID:                 venueID2,
+			OrganizationID:     venueOrganizationID,
+			Name:               venueName,
+			City:               venueCity,
+			State:              venueState,
+			CountryCode:        countryCode,
+			AdministrativeArea: venueState,
+			Timezone:           timezone,
+			Capacity:           int(venueCapacity),
 		},
 	}
 }

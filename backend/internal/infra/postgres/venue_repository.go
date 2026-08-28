@@ -30,12 +30,17 @@ func NewVenueRepository(pool *pgxpool.Pool) *VenueRepository {
 
 func (r *VenueRepository) Create(ctx context.Context, v *entity.Venue) error {
 	_, err := r.queries.CreateVenue(ctx, pgdb.CreateVenueParams{
-		ID:             v.ID,
-		Name:           v.Name,
-		City:           v.City,
-		State:          v.State,
-		Capacity:       int32(v.Capacity),
-		OrganizationID: v.OrganizationID,
+		ID:                 v.ID,
+		Name:               v.Name,
+		City:               v.City,
+		State:              v.State,
+		Capacity:           int32(v.Capacity),
+		OrganizationID:     v.OrganizationID,
+		CountryCode:        v.CountryCode,
+		AdministrativeArea: v.AdministrativeArea,
+		Address:            v.Address,
+		PostalCode:         v.PostalCode,
+		Timezone:           v.Timezone,
 	})
 	if err != nil {
 		return fmt.Errorf("VenueRepository.Create: %w", err)
@@ -61,7 +66,8 @@ func (r *VenueRepository) List(ctx context.Context, filter repository.VenueFilte
 	}
 
 	q := `
-SELECT id, name, city, state, capacity, organization_id, created_at, updated_at, deleted_at
+SELECT id, name, city, state, capacity, organization_id, created_at, updated_at, deleted_at,
+       country_code, administrative_area, address, postal_code, timezone
 FROM venues
 WHERE deleted_at IS NULL
   AND ($1::text IS NULL OR state = $1)
@@ -90,6 +96,7 @@ LIMIT $5 OFFSET $6`
 		if err := rows.Scan(
 			&v.ID, &v.Name, &v.City, &v.State, &v.Capacity, &v.OrganizationID,
 			&v.CreatedAt, &v.UpdatedAt, &v.DeletedAt,
+			&v.CountryCode, &v.AdministrativeArea, &v.Address, &v.PostalCode, &v.Timezone,
 		); err != nil {
 			return nil, fmt.Errorf("VenueRepository.List scan: %w", err)
 		}
@@ -170,14 +177,19 @@ func dbVenueToEntity(v pgdb.Venue) *entity.Venue {
 		deletedAt = &t
 	}
 	return &entity.Venue{
-		ID:             v.ID,
-		OrganizationID: v.OrganizationID,
-		Name:           v.Name,
-		City:           v.City,
-		State:          v.State,
-		Capacity:       int(v.Capacity),
-		CreatedAt:      v.CreatedAt,
-		UpdatedAt:      v.UpdatedAt,
-		DeletedAt:      deletedAt,
+		ID:                 v.ID,
+		OrganizationID:     v.OrganizationID,
+		Name:               v.Name,
+		City:               v.City,
+		State:              v.State,
+		CountryCode:        v.CountryCode,
+		AdministrativeArea: v.AdministrativeArea,
+		Address:            v.Address,
+		PostalCode:         v.PostalCode,
+		Timezone:           v.Timezone,
+		Capacity:           int(v.Capacity),
+		CreatedAt:          v.CreatedAt,
+		UpdatedAt:          v.UpdatedAt,
+		DeletedAt:          deletedAt,
 	}
 }

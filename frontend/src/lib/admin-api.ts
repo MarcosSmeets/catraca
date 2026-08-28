@@ -14,6 +14,12 @@ export interface CreateVenuePayload {
   name: string;
   city: string;
   state: string;
+  countryCode: string;
+  administrativeArea: string;
+  postalCode: string;
+  addressLine1: string;
+  addressLine2?: string;
+  timeZone: string;
   capacity: number;
 }
 
@@ -22,7 +28,9 @@ export interface CreateEventPayload {
   sport: string;
   league: string;
   venueId: string;
-  startsAt: string;
+  startsAtLocal: string;
+  endsAtLocal: string;
+  timeZone: string;
   homeTeam: string;
   awayTeam: string;
   imageUrl: string;

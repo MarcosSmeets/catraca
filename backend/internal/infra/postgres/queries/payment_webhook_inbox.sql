@@ -51,5 +51,5 @@ UPDATE payment_webhook_inbox SET status = 'processing' WHERE id = $1 AND status 
 
 -- name: ExistsProcessedPaymentWebhookEvent :one
 SELECT EXISTS (
-  SELECT 1 FROM payment_processed_webhook_events WHERE gateway_event_id = $1
+  SELECT 1 FROM payment_processed_webhook_events WHERE gateway_event_id = $1 AND gateway = $2
 ) AS exists;

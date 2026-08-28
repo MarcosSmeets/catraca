@@ -3,6 +3,7 @@ package user
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
@@ -23,6 +24,7 @@ type RegisterInput struct {
 	Email       string
 	Password    string
 	CPF         string
+	CountryCode string
 	Phone       string
 	DeviceLabel string
 	IP          string
@@ -62,13 +64,19 @@ func (uc *RegisterUseCase) Execute(ctx context.Context, input RegisterInput) (*R
 		return nil, ErrEmailAlreadyExists
 	}
 
-	cpfHash := entity.HashCPF(entity.NormalizeCPF(input.CPF), uc.cpfPepper)
-	cpfTaken, err := uc.userRepo.ExistsByCPFHash(ctx, cpfHash)
-	if err != nil {
-		return nil, err
+	countryCode := strings.ToUpper(strings.TrimSpace(input.CountryCode))
+	if countryCode == "" {
+		countryCode = "BR"
 	}
-	if cpfTaken {
-		return nil, ErrCPFAlreadyExists
+	if countryCode == "BR" {
+		cpfHash := entity.HashCPF(entity.NormalizeCPF(input.CPF), uc.cpfPepper)
+		cpfTaken, err := uc.userRepo.ExistsByCPFHash(ctx, cpfHash)
+		if err != nil {
+			return nil, err
+		}
+		if cpfTaken {
+			return nil, ErrCPFAlreadyExists
+		}
 	}
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(input.Password), 12)
@@ -76,7 +84,7 @@ func (uc *RegisterUseCase) Execute(ctx context.Context, input RegisterInput) (*R
 		return nil, err
 	}
 
-	u, err := entity.NewUser(input.Name, input.Email, string(hash), input.CPF, input.Phone, uc.cpfPepper)
+	u, err := entity.NewUserForCountry(input.Name, input.Email, string(hash), countryCode, input.CPF, input.Phone, uc.cpfPepper)
 	if err != nil {
 		return nil, err
 	}

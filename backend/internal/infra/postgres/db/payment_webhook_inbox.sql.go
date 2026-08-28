@@ -24,12 +24,17 @@ func (q *Queries) ClaimPaymentWebhookInbox(ctx context.Context, id uuid.UUID) er
 
 const existsProcessedPaymentWebhookEvent = `-- name: ExistsProcessedPaymentWebhookEvent :one
 SELECT EXISTS (
-  SELECT 1 FROM payment_processed_webhook_events WHERE gateway_event_id = $1
+  SELECT 1 FROM payment_processed_webhook_events WHERE gateway_event_id = $1 AND gateway = $2
 ) AS exists
 `
 
-func (q *Queries) ExistsProcessedPaymentWebhookEvent(ctx context.Context, gatewayEventID string) (bool, error) {
-	row := q.db.QueryRow(ctx, existsProcessedPaymentWebhookEvent, gatewayEventID)
+type ExistsProcessedPaymentWebhookEventParams struct {
+	GatewayEventID string `json:"gateway_event_id"`
+	Gateway        string `json:"gateway"`
+}
+
+func (q *Queries) ExistsProcessedPaymentWebhookEvent(ctx context.Context, arg ExistsProcessedPaymentWebhookEventParams) (bool, error) {
+	row := q.db.QueryRow(ctx, existsProcessedPaymentWebhookEvent, arg.GatewayEventID, arg.Gateway)
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err

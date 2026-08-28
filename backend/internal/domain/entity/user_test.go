@@ -42,6 +42,13 @@ func TestNewUser_InvalidCPF(t *testing.T) {
 	assert.ErrorIs(t, err, entity.ErrInvalidCPF)
 }
 
+func TestNewUserForCountry_SouthAfricaDoesNotRequireCPF(t *testing.T) {
+	u, err := entity.NewUserForCountry("Thandi Ndlovu", "thandi@example.co.za", "$2a$10$hash", "ZA", "", "+27 82 123 4567", testPepper)
+	require.NoError(t, err)
+	assert.Equal(t, "ZA", u.CountryCode)
+	assert.Empty(t, u.CPFHash)
+}
+
 func TestHashCPF_Deterministic(t *testing.T) {
 	h1 := entity.HashCPF(validCPF, testPepper)
 	h2 := entity.HashCPF(validCPF, testPepper)

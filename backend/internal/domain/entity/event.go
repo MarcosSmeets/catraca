@@ -15,6 +15,10 @@ type Event struct {
 	VenueID           uuid.UUID
 	Venue             *Venue
 	StartsAt          time.Time
+	EndsAt            *time.Time
+	Timezone          string
+	CountryCode       string
+	Currency          string
 	Status            EventStatus
 	ServiceFeePercent float64
 	HomeTeam          string
@@ -36,6 +40,9 @@ func NewEvent(title string, sport SportType, league string, venueID uuid.UUID, s
 		League:            league,
 		VenueID:           venueID,
 		StartsAt:          startsAt,
+		Timezone:          "America/Sao_Paulo",
+		CountryCode:       "BR",
+		Currency:          "BRL",
 		Status:            EventStatusDraft,
 		ServiceFeePercent: serviceFeePercent,
 		HomeTeam:          homeTeam,
@@ -65,6 +72,15 @@ func (e *Event) Validate() error {
 	}
 	if e.StartsAt.IsZero() {
 		return errors.New("event start time is required")
+	}
+	if e.EndsAt != nil && !e.EndsAt.After(e.StartsAt) {
+		return errors.New("event end time must be after start time")
+	}
+	if _, err := time.LoadLocation(e.Timezone); err != nil {
+		return errors.New("event timezone must be a valid IANA timezone")
+	}
+	if len(e.CountryCode) != 2 || len(e.Currency) != 3 {
+		return errors.New("event country and currency are invalid")
 	}
 	if e.ServiceFeePercent < 0 || e.ServiceFeePercent > 100 {
 		return errors.New("service fee percent must be between 0 and 100")

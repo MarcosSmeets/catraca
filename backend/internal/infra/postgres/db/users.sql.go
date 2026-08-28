@@ -13,9 +13,9 @@ import (
 )
 
 const createUser = `-- name: CreateUser :one
-INSERT INTO users (id, name, email, password_hash, cpf_hash, phone, role, organization_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-RETURNING id, name, email, password_hash, cpf_hash, phone, role, created_at, updated_at, deleted_at, organization_id, gateway_subaccount_id, gateway_subaccount_enabled, asaas_customer_id
+INSERT INTO users (id, name, email, password_hash, cpf_hash, phone, role, organization_id, country_code)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+RETURNING id, name, email, password_hash, cpf_hash, phone, role, created_at, updated_at, deleted_at, organization_id, gateway_subaccount_id, gateway_subaccount_enabled, asaas_customer_id, country_code
 `
 
 type CreateUserParams struct {
@@ -23,10 +23,11 @@ type CreateUserParams struct {
 	Name           string      `json:"name"`
 	Email          string      `json:"email"`
 	PasswordHash   string      `json:"password_hash"`
-	CpfHash        string      `json:"cpf_hash"`
+	CpfHash        pgtype.Text `json:"cpf_hash"`
 	Phone          string      `json:"phone"`
 	Role           string      `json:"role"`
 	OrganizationID pgtype.UUID `json:"organization_id"`
+	CountryCode    string      `json:"country_code"`
 }
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, error) {
@@ -39,6 +40,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		arg.Phone,
 		arg.Role,
 		arg.OrganizationID,
+		arg.CountryCode,
 	)
 	var i User
 	err := row.Scan(
@@ -56,15 +58,16 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.GatewaySubaccountID,
 		&i.GatewaySubaccountEnabled,
 		&i.AsaasCustomerID,
+		&i.CountryCode,
 	)
 	return i, err
 }
 
 const existsByCPFHash = `-- name: ExistsByCPFHash :one
-SELECT EXISTS(SELECT 1 FROM users WHERE cpf_hash = $1 AND deleted_at IS NULL)
+SELECT EXISTS(SELECT 1 FROM users WHERE cpf_hash = $1 AND cpf_hash IS NOT NULL AND deleted_at IS NULL)
 `
 
-func (q *Queries) ExistsByCPFHash(ctx context.Context, cpfHash string) (bool, error) {
+func (q *Queries) ExistsByCPFHash(ctx context.Context, cpfHash pgtype.Text) (bool, error) {
 	row := q.db.QueryRow(ctx, existsByCPFHash, cpfHash)
 	var exists bool
 	err := row.Scan(&exists)
@@ -72,7 +75,7 @@ func (q *Queries) ExistsByCPFHash(ctx context.Context, cpfHash string) (bool, er
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, name, email, password_hash, cpf_hash, phone, role, created_at, updated_at, deleted_at, organization_id, gateway_subaccount_id, gateway_subaccount_enabled, asaas_customer_id FROM users WHERE email = $1 AND deleted_at IS NULL
+SELECT id, name, email, password_hash, cpf_hash, phone, role, created_at, updated_at, deleted_at, organization_id, gateway_subaccount_id, gateway_subaccount_enabled, asaas_customer_id, country_code FROM users WHERE email = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
@@ -93,12 +96,13 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.GatewaySubaccountID,
 		&i.GatewaySubaccountEnabled,
 		&i.AsaasCustomerID,
+		&i.CountryCode,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, name, email, password_hash, cpf_hash, phone, role, created_at, updated_at, deleted_at, organization_id, gateway_subaccount_id, gateway_subaccount_enabled, asaas_customer_id FROM users WHERE id = $1 AND deleted_at IS NULL
+SELECT id, name, email, password_hash, cpf_hash, phone, role, created_at, updated_at, deleted_at, organization_id, gateway_subaccount_id, gateway_subaccount_enabled, asaas_customer_id, country_code FROM users WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
@@ -119,6 +123,7 @@ func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.GatewaySubaccountID,
 		&i.GatewaySubaccountEnabled,
 		&i.AsaasCustomerID,
+		&i.CountryCode,
 	)
 	return i, err
 }

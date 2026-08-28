@@ -296,7 +296,7 @@ function EventPageInner({
                 fontSize: 15,
               }}
             >
-              <Icon.calendar size={16} stroke={1.6} /> {formatDateLocale(event.startsAt, locale)}
+              <Icon.calendar size={16} stroke={1.6} /> {formatDateLocale(event.startsAt, locale, event.timeZone)}
             </div>
             <div
               style={{

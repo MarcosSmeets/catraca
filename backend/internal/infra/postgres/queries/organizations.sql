@@ -1,6 +1,6 @@
 -- name: CreateOrganization :one
-INSERT INTO organizations (id, name, slug, subscription_status)
-VALUES ($1, $2, $3, $4)
+INSERT INTO organizations (id, name, slug, subscription_status, country_code, timezone, default_currency)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 RETURNING *;
 
 -- name: GetOrganizationBySlug :one
@@ -20,7 +20,7 @@ SELECT COUNT(*) FROM organizations WHERE deleted_at IS NULL;
 
 -- name: UpdateOrganization :exec
 UPDATE organizations
-SET name = $2, slug = $3, updated_at = NOW()
+SET name = $2, slug = $3, country_code = $4, timezone = $5, default_currency = $6, updated_at = NOW()
 WHERE id = $1 AND deleted_at IS NULL;
 
 -- name: UpdateOrganizationSubscription :exec

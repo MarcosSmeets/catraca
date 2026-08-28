@@ -42,6 +42,9 @@ type adminOrgItemDTO struct {
 	GatewayCustomerID     string  `json:"gatewayCustomerId,omitempty"`
 	GatewaySubscriptionID string  `json:"gatewaySubscriptionId,omitempty"`
 	CurrentPeriodEnd      *string `json:"currentPeriodEnd,omitempty"`
+	CountryCode           string `json:"countryCode"`
+	Timezone              string `json:"timeZone"`
+	DefaultCurrency       string `json:"defaultCurrency"`
 }
 
 type adminOrgListResponse struct {
@@ -89,6 +92,7 @@ func (h *AdminOrganizationsHandler) List(w http.ResponseWriter, r *http.Request)
 			SubscriptionStatus:    o.SubscriptionStatus,
 			GatewayCustomerID:     o.GatewayCustomerID,
 			GatewaySubscriptionID: o.GatewaySubscriptionID,
+			CountryCode: o.CountryCode, Timezone: o.Timezone, DefaultCurrency: o.DefaultCurrency,
 		}
 		if o.CurrentPeriodEnd != nil {
 			s := o.CurrentPeriodEnd.UTC().Format("2006-01-02T15:04:05Z")
@@ -103,6 +107,9 @@ func (h *AdminOrganizationsHandler) List(w http.ResponseWriter, r *http.Request)
 type createOrganizationRequest struct {
 	Name string `json:"name"`
 	Slug string `json:"slug"`
+	CountryCode string `json:"countryCode"`
+	Timezone string `json:"timeZone"`
+	DefaultCurrency string `json:"defaultCurrency"`
 }
 
 func (h *AdminOrganizationsHandler) Create(w http.ResponseWriter, r *http.Request) {
@@ -119,6 +126,10 @@ func (h *AdminOrganizationsHandler) Create(w http.ResponseWriter, r *http.Reques
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
+	if body.CountryCode != "" { o.CountryCode = strings.ToUpper(body.CountryCode) }
+	if body.Timezone != "" { o.Timezone = body.Timezone }
+	if body.DefaultCurrency != "" { o.DefaultCurrency = strings.ToUpper(body.DefaultCurrency) }
+	if err := o.Validate(); err != nil { writeError(w, http.StatusBadRequest, err.Error()); return }
 	if err := h.orgRepo.Create(r.Context(), o); err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to create organization")
 		return
@@ -128,12 +139,16 @@ func (h *AdminOrganizationsHandler) Create(w http.ResponseWriter, r *http.Reques
 		Name:               o.Name,
 		Slug:               o.Slug,
 		SubscriptionStatus: o.SubscriptionStatus,
+		CountryCode: o.CountryCode, Timezone: o.Timezone, DefaultCurrency: o.DefaultCurrency,
 	})
 }
 
 type patchOrganizationRequest struct {
 	Name *string `json:"name"`
 	Slug *string `json:"slug"`
+	CountryCode *string `json:"countryCode"`
+	Timezone *string `json:"timeZone"`
+	DefaultCurrency *string `json:"defaultCurrency"`
 }
 
 func (h *AdminOrganizationsHandler) Patch(w http.ResponseWriter, r *http.Request) {
@@ -170,6 +185,9 @@ func (h *AdminOrganizationsHandler) Patch(w http.ResponseWriter, r *http.Request
 		}
 		o.Slug = slug
 	}
+	if body.CountryCode != nil { o.CountryCode = strings.ToUpper(strings.TrimSpace(*body.CountryCode)) }
+	if body.Timezone != nil { o.Timezone = strings.TrimSpace(*body.Timezone) }
+	if body.DefaultCurrency != nil { o.DefaultCurrency = strings.ToUpper(strings.TrimSpace(*body.DefaultCurrency)) }
 	if err := o.Validate(); err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return

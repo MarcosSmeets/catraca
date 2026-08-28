@@ -13,6 +13,10 @@ const STATES = [
   "MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN",
   "RS","RO","RR","SC","SP","SE","TO",
 ];
+const COUNTRIES = [
+  { code: "BR", label: "Brasil", timeZone: "America/Sao_Paulo" },
+  { code: "ZA", label: "South Africa", timeZone: "Africa/Johannesburg" },
+] as const;
 
 export default function NewVenuePage() {
   const { m } = useTranslations();
@@ -22,6 +26,11 @@ export default function NewVenuePage() {
   const [name, setName] = useState("");
   const [city, setCity] = useState("");
   const [state, setState] = useState("");
+  const [countryCode, setCountryCode] = useState("BR");
+  const [postalCode, setPostalCode] = useState("");
+  const [addressLine1, setAddressLine1] = useState("");
+  const [addressLine2, setAddressLine2] = useState("");
+  const [timeZone, setTimeZone] = useState("America/Sao_Paulo");
   const [capacity, setCapacity] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -42,6 +51,9 @@ export default function NewVenuePage() {
     if (!name.trim()) next.name = m.admin.nomeEObrigatorio;
     if (!city.trim()) next.city = m.admin.cidadeEObrigatoria;
     if (!state) next.state = m.admin.ufEObrigatorio;
+    if (!postalCode.trim()) next.postalCode = m.admin.postalCodeRequired;
+    if (!addressLine1.trim()) next.addressLine1 = m.admin.addressRequired;
+    if (!timeZone) next.timeZone = m.admin.timezoneRequired;
     const cap = parseInt(capacity, 10);
     if (!capacity || isNaN(cap) || cap <= 0) next.capacity = m.admin.capacidadeDeveSerUmNumero;
     setErrors(next);
@@ -51,7 +63,11 @@ export default function NewVenuePage() {
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!validate()) return;
-    mutate({ name, city, state, capacity: parseInt(capacity, 10) });
+    mutate({
+      name, city, state, capacity: parseInt(capacity, 10), countryCode,
+      administrativeArea: state, postalCode, addressLine1,
+      addressLine2: addressLine2 || undefined, timeZone,
+    });
   }
 
   return (
@@ -66,6 +82,15 @@ export default function NewVenuePage() {
       </div>
 
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="venue-country" className="text-xs font-display font-semibold uppercase tracking-tight text-on-surface/60">{m.admin.countryLabel}</label>
+          <select id="venue-country" value={countryCode} onChange={(e) => {
+            const country = COUNTRIES.find((item) => item.code === e.target.value) ?? COUNTRIES[0];
+            setCountryCode(country.code); setTimeZone(country.timeZone); setState("");
+          }} className="w-full bg-surface-lowest px-4 py-3 text-sm text-on-surface font-body rounded-sm border border-outline-variant focus:outline-none focus:border-accent">
+            {COUNTRIES.map((country) => <option key={country.code} value={country.code}>{country.label}</option>)}
+          </select>
+        </div>
         <Input
           label={m.admin.nome}
           placeholder="Arena XYZ"
@@ -82,7 +107,7 @@ export default function NewVenuePage() {
         />
         <div className="flex flex-col gap-1.5">
           <label className="text-xs font-display font-semibold uppercase tracking-tight text-on-surface/60">
-            Estado (UF)
+            {countryCode === "BR" ? "Estado (UF)" : m.admin.provinceLabel}
           </label>
           <select
             value={state}
@@ -97,7 +122,7 @@ export default function NewVenuePage() {
               .join(" ")}
           >
             <option value="">{m.admin.selecione}</option>
-            {STATES.map((uf) => (
+            {(countryCode === "BR" ? STATES : ["EC", "FS", "GP", "KZN", "LP", "MP", "NC", "NW", "WC"]).map((uf) => (
               <option key={uf} value={uf}>
                 {uf}
               </option>
@@ -107,6 +132,11 @@ export default function NewVenuePage() {
             <span className="text-xs text-error font-body">{errors.state}</span>
           )}
         </div>
+        <Input label={m.admin.addressLabel} value={addressLine1} onChange={(e) => setAddressLine1(e.target.value)} error={errors.addressLine1} />
+        <Input label={m.admin.addressLine2Optional} value={addressLine2} onChange={(e) => setAddressLine2(e.target.value)} />
+        <Input label={m.admin.postalCodeLabel} value={postalCode} onChange={(e) => setPostalCode(e.target.value)} error={errors.postalCode} />
+        <Input label={m.admin.timezoneLabel} value={timeZone} onChange={(e) => setTimeZone(e.target.value)} error={errors.timeZone} aria-describedby="venue-time-zone-help" />
+        <p id="venue-time-zone-help" className="-mt-4 text-xs text-on-surface/50 font-body">{m.admin.ianaTimezoneHint}</p>
         <Input
           label={m.admin.capacidade}
           type="number"

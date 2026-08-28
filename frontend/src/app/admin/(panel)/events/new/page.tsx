@@ -40,7 +40,8 @@ export default function NewEventPage() {
     enabled: !!sport,
   });
   const [venueId, setVenueId] = useState("");
-  const [startsAt, setStartsAt] = useState("");
+  const [startsAtLocal, setStartsAtLocal] = useState("");
+  const [endsAtLocal, setEndsAtLocal] = useState("");
   const [homeTeam, setHomeTeam] = useState("");
   const [awayTeam, setAwayTeam] = useState("");
   const [imageUrl, setImageUrl] = useState("");
@@ -66,7 +67,13 @@ export default function NewEventPage() {
     if (!sport) next.sport = m.admin.esporteEObrigatorio;
     if (!league.trim()) next.league = m.admin.ligaEObrigatoria;
     if (!venueId) next.venueId = m.admin.estadioEObrigatorio;
-    if (!startsAt) next.startsAt = m.admin.dataHoraSaoObrigatorias;
+    if (!startsAtLocal) next.startsAt = m.admin.dataHoraSaoObrigatorias;
+    if (!endsAtLocal) next.endsAt = m.admin.dataHoraSaoObrigatorias;
+    if (startsAtLocal && endsAtLocal && endsAtLocal <= startsAtLocal) {
+      next.endsAt = m.admin.eventEndAfterStart;
+    }
+    const selectedVenue = venues?.find((venue) => venue.id === venueId);
+    if (venueId && !selectedVenue?.timeZone) next.venueId = m.admin.venueTimezoneRequired;
     if (!homeTeam.trim()) next.homeTeam = m.admin.timeDaCasaEObrigatorio;
     if (!awayTeam.trim()) next.awayTeam = m.admin.timeVisitanteEObrigatorio;
     const fee = parseFloat(serviceFeePercent);
@@ -82,13 +89,16 @@ export default function NewEventPage() {
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean);
-    const startsAtISO = new Date(startsAt).toISOString();
+    const selectedVenue = venues?.find((venue) => venue.id === venueId);
+    if (!selectedVenue?.timeZone) return;
     mutate({
       title,
       sport,
       league,
       venueId,
-      startsAt: startsAtISO,
+      startsAtLocal,
+      endsAtLocal,
+      timeZone: selectedVenue.timeZone,
       homeTeam,
       awayTeam,
       imageUrl,
@@ -221,13 +231,30 @@ export default function NewEventPage() {
           {errors.venueId && <span className="text-xs text-error font-body">{errors.venueId}</span>}
         </div>
 
-        <Input
-          label={m.admin.dataEHora}
-          type="datetime-local"
-          value={startsAt}
-          onChange={(e) => setStartsAt(e.target.value)}
-          error={errors.startsAt}
-        />
+        <fieldset className="flex flex-col gap-3" aria-describedby="event-time-zone-help">
+          <legend className="sr-only">{m.admin.eventScheduleLegend}</legend>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Input
+              label={`${m.admin.dataEHora} — ${m.admin.eventStartSuffix}`}
+              type="datetime-local"
+              value={startsAtLocal}
+              onChange={(e) => setStartsAtLocal(e.target.value)}
+              error={errors.startsAt}
+            />
+            <Input
+              label={`${m.admin.dataEHora} — ${m.admin.eventEndSuffix}`}
+              type="datetime-local"
+              value={endsAtLocal}
+              onChange={(e) => setEndsAtLocal(e.target.value)}
+              error={errors.endsAt}
+            />
+          </div>
+          <p id="event-time-zone-help" className="text-xs text-on-surface/50 font-body" aria-live="polite">
+            {venues?.find((venue) => venue.id === venueId)?.timeZone
+              ? m.admin.eventLocalTimeAtVenue.replace("{timeZone}", venues.find((venue) => venue.id === venueId)?.timeZone ?? "")
+              : m.admin.selectVenueForTimezone}
+          </p>
+        </fieldset>
 
         <div className="grid grid-cols-2 gap-3">
           <Input

@@ -120,6 +120,7 @@ function CheckoutPageInner() {
   const subtotal = seats.reduce((s, seat) => s + seat.priceCents, 0);
   const fee = event ? Math.round(subtotal * (event.serviceFeePercent / 100)) : 0;
   const total = subtotal + fee;
+  const isBrazilianCheckout = (event?.countryCode ?? "BR") === "BR";
   const [resaleTotalCents, setResaleTotalCents] = useState<number | null>(null);
 
   const [step, setStep] = useState<Step>("payment");
@@ -148,6 +149,13 @@ function CheckoutPageInner() {
     canceledToastShown.current = true;
     toast.message(m.checkout.paymentCancelled);
   }, [canceled, m]);
+
+  useEffect(() => {
+    if (!isBrazilianCheckout) {
+      setPaymentMethod("CREDIT_CARD");
+      setInstallments(1);
+    }
+  }, [isBrazilianCheckout]);
 
   const [form, setForm] = useState({
     name: "",
@@ -302,12 +310,14 @@ function CheckoutPageInner() {
     const next: Record<string, string> = {};
     if (!form.name.trim()) next.name = m.checkout.nameRequired;
     if (!form.email.trim()) next.email = m.checkout.emailRequired;
-    if (!form.cpf.trim()) {
+    if (isBrazilianCheckout && !form.cpf.trim()) {
       next.cpf = m.checkout.cpfRequired;
-    } else if (!validateCpf(form.cpf)) {
+    } else if (isBrazilianCheckout && !validateCpf(form.cpf)) {
       next.cpf = m.checkout.cpfInvalid;
     }
     if (!form.cep.trim()) next.cep = m.checkout.zipRequired;
+    if (!isBrazilianCheckout && !form.street.trim()) next.street = m.checkout.streetLabel;
+    if (!isBrazilianCheckout && !form.city.trim()) next.city = m.checkout.cityLabel;
     if (paymentMethod === "CREDIT_CARD") {
       if (!card.holderName.trim()) next.holderName = m.checkout.holderRequired;
       if (!validatePan(card.number)) next.number = m.checkout.cardNumberInvalid;
@@ -374,6 +384,8 @@ function CheckoutPageInner() {
         buyerName: form.name,
         buyerEmail: form.email,
         buyerCpf: form.cpf,
+        buyerCountryCode: event?.countryCode ?? "BR",
+        buyerDocumentType: isBrazilianCheckout ? "CPF" : "",
         buyerPhone: form.phone,
         buyerCep: form.cep,
         buyerStreet: form.street,
@@ -551,14 +563,14 @@ function CheckoutPageInner() {
                       onChange={(e) => updateField("email", e.target.value)}
                       error={errors.email}
                     />
-                    <Input
+                    {isBrazilianCheckout && <Input
                       label="CPF"
                       placeholder="000.000.000-00"
                       value={form.cpf}
                       onChange={(e) => updateField("cpf", formatCpf(e.target.value))}
                       error={errors.cpf}
                       inputMode="numeric"
-                    />
+                    />}
                     <Input
                       label={m.common.phone}
                       type="tel"
@@ -579,11 +591,11 @@ function CheckoutPageInner() {
                         label={m.common.zipCode}
                         placeholder={m.checkout.zipPlaceholder}
                         value={form.cep}
-                        onChange={(e) => handleCepChange(e.target.value)}
+                        onChange={(e) => isBrazilianCheckout ? handleCepChange(e.target.value) : updateField("cep", e.target.value)}
                         error={errors.cep}
-                        inputMode="numeric"
+                        inputMode={isBrazilianCheckout ? "numeric" : "text"}
                       />
-                      {cepLoading && (
+                      {isBrazilianCheckout && cepLoading && (
                         <span className="absolute right-3 top-9 text-xs text-on-surface/40 font-body animate-pulse">
                           Buscando…
                         </span>
@@ -595,6 +607,7 @@ function CheckoutPageInner() {
                         placeholder={m.checkout.streetPlaceholder}
                         value={form.street}
                         onChange={(e) => updateField("street", e.target.value)}
+                        error={errors.street}
                       />
                     </div>
                     <Input
@@ -608,7 +621,14 @@ function CheckoutPageInner() {
                       placeholder={m.checkout.cityPlaceholder}
                       value={form.city}
                       onChange={(e) => updateField("city", e.target.value)}
+                      error={errors.city}
                     />
+                    {!isBrazilianCheckout && <Input
+                      label="Province"
+                      placeholder="Gauteng"
+                      value={form.state}
+                      onChange={(e) => updateField("state", e.target.value)}
+                    />}
                   </div>
                 </section>
 
@@ -623,6 +643,7 @@ function CheckoutPageInner() {
                     </p>
                   ) : (
                     <div className="flex gap-2 mb-6">
+                      {isBrazilianCheckout &&
                       <button
                         type="button"
                         onClick={() => setPaymentMethod("PIX")}
@@ -634,7 +655,7 @@ function CheckoutPageInner() {
                         ].join(" ")}
                       >
                         PIX
-                      </button>
+                      </button>}
                       <button
                         type="button"
                         onClick={() => setPaymentMethod("CREDIT_CARD")}
@@ -692,7 +713,7 @@ function CheckoutPageInner() {
                           autoComplete="cc-csc"
                         />
                       </div>
-                      <div>
+                      {isBrazilianCheckout && <div>
                         <label className="block text-xs font-display font-semibold uppercase tracking-tight text-on-surface/60 mb-2">
                           Parcelas
                         </label>
@@ -707,8 +728,13 @@ function CheckoutPageInner() {
                             </option>
                           ))}
                         </select>
-                      </div>
+                      </div>}
                     </div>
+                  )}
+                  {total > 0 && !isBrazilianCheckout && (
+                    <p className="mb-5 rounded-md bg-warning/10 px-4 py-3 text-sm font-body text-on-surface" role="status">
+                      International card payments are awaiting activation for this organizer. No bank or card data will be collected until the payment corridor is approved.
+                    </p>
                   )}
                   {total > 0 && paymentMethod === "PIX" && (
                     <p className="text-sm font-body text-on-surface/60">
@@ -720,6 +746,7 @@ function CheckoutPageInner() {
                 <Button
                   fullWidth
                   size="lg"
+                  disabled={!isBrazilianCheckout && total > 0}
                   onClick={() => {
                     if (validatePayment()) setStep("confirm");
                   }}

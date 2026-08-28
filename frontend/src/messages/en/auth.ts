@@ -111,4 +111,5 @@ export const auth = {
   clubsEmpty: "No clubs available right now.",
   sportsRetryOrSkip: "You can try again or skip.",
   skipForNow: "Skip for now",
+  countryLabel: "Country",
 } as const;

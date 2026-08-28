@@ -51,7 +51,7 @@ export default function CadastroPage() {
 }
 
 function CadastroForm() {
-  const { m } = useTranslations();
+  const { locale, m } = useTranslations();
   const searchParams = useSearchParams();
   const setAuth = useAuthStore((s) => s.setAuth);
   const [referralCode, setReferralCode] = useState<string | undefined>(undefined);
@@ -64,6 +64,7 @@ function CadastroForm() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [cpf, setCpf] = useState("");
+  const [countryCode, setCountryCode] = useState<"BR" | "ZA">(locale === "pt-BR" ? "BR" : "ZA");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -82,8 +83,8 @@ function CadastroForm() {
     const next: typeof errors = {};
     if (name.trim().length < 2) next.name = m.auth.nameRequiredFull;
     if (!validateEmail(email)) next.email = m.auth.invalidEmailShort;
-    if (!cpf.trim()) next.cpf = m.auth.cpfRequiredDot;
-    else if (!validateCPF(cpf)) next.cpf = m.auth.cpfInvalidDot;
+    if (countryCode === "BR" && !cpf.trim()) next.cpf = m.auth.cpfRequiredDot;
+    else if (countryCode === "BR" && !validateCPF(cpf)) next.cpf = m.auth.cpfInvalidDot;
     if (password.length < 8) next.password = m.auth.passwordMin8Sentence;
     if (confirmPassword !== password) next.confirmPassword = m.auth.passwordsDoNotMatchSentence;
     if (!acceptedTerms) next.terms = m.auth.mustAcceptTerms;
@@ -102,6 +103,7 @@ function CadastroForm() {
         email,
         password,
         cpf: cpf.replace(/\D/g, ""),
+        countryCode,
         ...(referralCode ? { referralCode } : {}),
       });
       const session = await refreshToken();
@@ -154,7 +156,27 @@ function CadastroForm() {
               {errors.name && <p style={errStyle}>{errors.name}</p>}
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <div>
+              <label className="field-label" htmlFor="signup-country">
+                {m.auth.countryLabel}
+              </label>
+              <select
+                id="signup-country"
+                className="input"
+                value={countryCode}
+                onChange={(event) => {
+                  const next = event.target.value as "BR" | "ZA";
+                  setCountryCode(next);
+                  if (next !== "BR") setCpf("");
+                  setErrors((current) => ({ ...current, cpf: undefined }));
+                }}
+              >
+                <option value="BR">Brasil</option>
+                <option value="ZA">South Africa</option>
+              </select>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: countryCode === "BR" ? "1fr 1fr" : "1fr", gap: 12 }}>
               <div>
                 <label className="field-label">E-mail</label>
                 <input
@@ -167,7 +189,7 @@ function CadastroForm() {
                 />
                 {errors.email && <p style={errStyle}>{errors.email}</p>}
               </div>
-              <div>
+              {countryCode === "BR" && <div>
                 <label className="field-label">CPF</label>
                 <input
                   className="input"
@@ -179,7 +201,7 @@ function CadastroForm() {
                   style={{ fontFamily: "var(--font-mono)" }}
                 />
                 {errors.cpf && <p style={errStyle}>{errors.cpf}</p>}
-              </div>
+              </div>}
             </div>
 
             <div>

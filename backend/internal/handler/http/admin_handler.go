@@ -64,11 +64,18 @@ func NewAdminHandler(
 // ----- Venue -----
 
 type CreateVenueRequest struct {
-	Name             string `json:"name"`
-	City             string `json:"city"`
-	State            string `json:"state"`
-	Capacity         int    `json:"capacity"`
-	OrganizationID   string `json:"organizationId,omitempty"`
+	Name               string `json:"name"`
+	City               string `json:"city"`
+	State              string `json:"state"`
+	Capacity           int    `json:"capacity"`
+	OrganizationID     string `json:"organizationId,omitempty"`
+	CountryCode        string `json:"countryCode"`
+	AdministrativeArea string `json:"administrativeArea"`
+	Address            string `json:"address"`
+	AddressLine1       string `json:"addressLine1"`
+	AddressLine2       string `json:"addressLine2"`
+	PostalCode         string `json:"postalCode"`
+	Timezone           string `json:"timeZone"`
 }
 
 func (h *AdminHandler) ListVenues(w http.ResponseWriter, r *http.Request) {
@@ -111,11 +118,12 @@ func (h *AdminHandler) ListVenues(w http.ResponseWriter, r *http.Request) {
 	resp := make([]dto.VenueResponse, 0, len(venues))
 	for _, v := range venues {
 		resp = append(resp, dto.VenueResponse{
-			ID:       v.ID.String(),
-			Name:     v.Name,
-			City:     v.City,
-			State:    v.State,
-			Capacity: v.Capacity,
+			ID:          v.ID.String(),
+			Name:        v.Name,
+			City:        v.City,
+			State:       v.State,
+			Capacity:    v.Capacity,
+			CountryCode: v.CountryCode, AdministrativeArea: v.AdministrativeArea, Address: v.Address, PostalCode: v.PostalCode, Timezone: v.Timezone,
 		})
 	}
 	writeJSON(w, http.StatusOK, dto.VenueListResponse{
@@ -145,8 +153,8 @@ func (h *AdminHandler) CreateVenue(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
-	if req.Name == "" || req.City == "" || req.State == "" || req.Capacity <= 0 {
-		writeError(w, http.StatusBadRequest, "name, city, state, and capacity are required")
+	if req.Name == "" || req.City == "" || (req.State == "" && req.AdministrativeArea == "") || req.Capacity <= 0 {
+		writeError(w, http.StatusBadRequest, "name, city, administrativeArea, and capacity are required")
 		return
 	}
 
@@ -175,9 +183,50 @@ func (h *AdminHandler) CreateVenue(w http.ResponseWriter, r *http.Request) {
 		writeAdminScopeError(w, err)
 		return
 	}
-
-	venue, err := entity.NewVenue(targetOrg, req.Name, req.City, req.State, req.Capacity)
+	organization, err := h.orgRepo.GetByID(r.Context(), targetOrg)
 	if err != nil {
+		writeError(w, http.StatusBadRequest, "organization not found")
+		return
+	}
+	requestedCountry := req.CountryCode
+	if requestedCountry == "" {
+		requestedCountry = organization.CountryCode
+	}
+	if requestedCountry != organization.CountryCode {
+		writeError(w, http.StatusBadRequest, "venue country must match organization country")
+		return
+	}
+
+	state := req.State
+	if req.AdministrativeArea != "" {
+		state = req.AdministrativeArea
+	}
+	venue, err := entity.NewVenue(targetOrg, req.Name, req.City, state, req.Capacity)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if req.CountryCode != "" {
+		venue.CountryCode = req.CountryCode
+	}
+	if req.AdministrativeArea != "" {
+		venue.AdministrativeArea = req.AdministrativeArea
+	}
+	if req.AddressLine1 != "" {
+		venue.Address = req.AddressLine1
+		if req.AddressLine2 != "" {
+			venue.Address += ", " + req.AddressLine2
+		}
+	} else if req.Address != "" {
+		venue.Address = req.Address
+	}
+	if req.PostalCode != "" {
+		venue.PostalCode = req.PostalCode
+	}
+	if req.Timezone != "" {
+		venue.Timezone = req.Timezone
+	}
+	if err := venue.Validate(); err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
@@ -186,11 +235,12 @@ func (h *AdminHandler) CreateVenue(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusCreated, dto.VenueResponse{
-		ID:       venue.ID.String(),
-		Name:     venue.Name,
-		City:     venue.City,
-		State:    venue.State,
-		Capacity: venue.Capacity,
+		ID:          venue.ID.String(),
+		Name:        venue.Name,
+		City:        venue.City,
+		State:       venue.State,
+		Capacity:    venue.Capacity,
+		CountryCode: venue.CountryCode, AdministrativeArea: venue.AdministrativeArea, Address: venue.Address, PostalCode: venue.PostalCode, Timezone: venue.Timezone,
 	})
 }
 
@@ -201,7 +251,10 @@ type CreateEventRequest struct {
 	Sport             string   `json:"sport"`
 	League            string   `json:"league"`
 	VenueID           string   `json:"venueId"`
-	StartsAt          string   `json:"startsAt"`
+	StartsAt          string   `json:"startsAt,omitempty"`
+	StartsAtLocal     string   `json:"startsAtLocal"`
+	EndsAtLocal       string   `json:"endsAtLocal"`
+	Timezone          string   `json:"timeZone"`
 	HomeTeam          string   `json:"homeTeam"`
 	AwayTeam          string   `json:"awayTeam"`
 	ImageURL          string   `json:"imageUrl"`
@@ -352,12 +405,6 @@ func (h *AdminHandler) CreateEvent(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid venueId")
 		return
 	}
-	startsAt, err := time.Parse(time.RFC3339, req.StartsAt)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "invalid startsAt format (use RFC3339)")
-		return
-	}
-
 	venue, err := h.venueRepo.GetByID(r.Context(), venueID)
 	if err != nil {
 		if errors.Is(err, repository.ErrNotFound) {
@@ -365,6 +412,19 @@ func (h *AdminHandler) CreateEvent(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		writeError(w, http.StatusInternalServerError, "failed to load venue")
+		return
+	}
+	zone := req.Timezone
+	if zone == "" {
+		zone = venue.Timezone
+	}
+	if zone != venue.Timezone {
+		writeError(w, http.StatusBadRequest, "event timeZone must match venue timeZone")
+		return
+	}
+	startsAt, endsAt, err := entity.ParseEventLocalTimes(req.StartsAtLocal, req.EndsAtLocal, zone)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
 	if err := h.assertVenueOrgInAdminScope(r, venue.OrganizationID); err != nil {
@@ -405,6 +465,10 @@ func (h *AdminHandler) CreateEvent(w http.ResponseWriter, r *http.Request) {
 		League:            req.League,
 		VenueID:           venueID,
 		StartsAt:          startsAt,
+		EndsAt:            &endsAt,
+		Timezone:          zone,
+		CountryCode:       venue.CountryCode,
+		Currency:          "BRL",
 		Status:            entity.EventStatusDraft,
 		HomeTeam:          req.HomeTeam,
 		AwayTeam:          req.AwayTeam,
@@ -413,6 +477,13 @@ func (h *AdminHandler) CreateEvent(w http.ResponseWriter, r *http.Request) {
 		VibeChips:         req.VibeChips,
 		CreatedAt:         time.Now(),
 		UpdatedAt:         time.Now(),
+	}
+	if org, err := h.orgRepo.GetByID(r.Context(), venue.OrganizationID); err == nil {
+		event.Currency = org.DefaultCurrency
+	}
+	if err := event.Validate(); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
 	}
 	if err := h.eventRepo.Create(r.Context(), event); err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to create event")

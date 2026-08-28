@@ -24,9 +24,9 @@ func (q *Queries) CountOrganizations(ctx context.Context) (int64, error) {
 }
 
 const createOrganization = `-- name: CreateOrganization :one
-INSERT INTO organizations (id, name, slug, subscription_status)
-VALUES ($1, $2, $3, $4)
-RETURNING id, name, slug, gateway_customer_id, gateway_subscription_id, subscription_status, current_period_end, created_at, updated_at, deleted_at
+INSERT INTO organizations (id, name, slug, subscription_status, country_code, timezone, default_currency)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+RETURNING id, name, slug, gateway_customer_id, gateway_subscription_id, subscription_status, current_period_end, created_at, updated_at, deleted_at, country_code, timezone, default_currency
 `
 
 type CreateOrganizationParams struct {
@@ -34,6 +34,9 @@ type CreateOrganizationParams struct {
 	Name               string    `json:"name"`
 	Slug               string    `json:"slug"`
 	SubscriptionStatus string    `json:"subscription_status"`
+	CountryCode        string    `json:"country_code"`
+	Timezone           string    `json:"timezone"`
+	DefaultCurrency    string    `json:"default_currency"`
 }
 
 func (q *Queries) CreateOrganization(ctx context.Context, arg CreateOrganizationParams) (Organization, error) {
@@ -42,6 +45,9 @@ func (q *Queries) CreateOrganization(ctx context.Context, arg CreateOrganization
 		arg.Name,
 		arg.Slug,
 		arg.SubscriptionStatus,
+		arg.CountryCode,
+		arg.Timezone,
+		arg.DefaultCurrency,
 	)
 	var i Organization
 	err := row.Scan(
@@ -55,12 +61,15 @@ func (q *Queries) CreateOrganization(ctx context.Context, arg CreateOrganization
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.CountryCode,
+		&i.Timezone,
+		&i.DefaultCurrency,
 	)
 	return i, err
 }
 
 const getOrganizationByGatewaySubscriptionID = `-- name: GetOrganizationByGatewaySubscriptionID :one
-SELECT id, name, slug, gateway_customer_id, gateway_subscription_id, subscription_status, current_period_end, created_at, updated_at, deleted_at FROM organizations
+SELECT id, name, slug, gateway_customer_id, gateway_subscription_id, subscription_status, current_period_end, created_at, updated_at, deleted_at, country_code, timezone, default_currency FROM organizations
 WHERE gateway_subscription_id = $1 AND deleted_at IS NULL
 LIMIT 1
 `
@@ -79,12 +88,15 @@ func (q *Queries) GetOrganizationByGatewaySubscriptionID(ctx context.Context, ga
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.CountryCode,
+		&i.Timezone,
+		&i.DefaultCurrency,
 	)
 	return i, err
 }
 
 const getOrganizationByID = `-- name: GetOrganizationByID :one
-SELECT id, name, slug, gateway_customer_id, gateway_subscription_id, subscription_status, current_period_end, created_at, updated_at, deleted_at FROM organizations WHERE id = $1 AND deleted_at IS NULL
+SELECT id, name, slug, gateway_customer_id, gateway_subscription_id, subscription_status, current_period_end, created_at, updated_at, deleted_at, country_code, timezone, default_currency FROM organizations WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetOrganizationByID(ctx context.Context, id uuid.UUID) (Organization, error) {
@@ -101,12 +113,15 @@ func (q *Queries) GetOrganizationByID(ctx context.Context, id uuid.UUID) (Organi
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.CountryCode,
+		&i.Timezone,
+		&i.DefaultCurrency,
 	)
 	return i, err
 }
 
 const getOrganizationBySlug = `-- name: GetOrganizationBySlug :one
-SELECT id, name, slug, gateway_customer_id, gateway_subscription_id, subscription_status, current_period_end, created_at, updated_at, deleted_at FROM organizations WHERE slug = $1 AND deleted_at IS NULL
+SELECT id, name, slug, gateway_customer_id, gateway_subscription_id, subscription_status, current_period_end, created_at, updated_at, deleted_at, country_code, timezone, default_currency FROM organizations WHERE slug = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetOrganizationBySlug(ctx context.Context, slug string) (Organization, error) {
@@ -123,12 +138,15 @@ func (q *Queries) GetOrganizationBySlug(ctx context.Context, slug string) (Organ
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.CountryCode,
+		&i.Timezone,
+		&i.DefaultCurrency,
 	)
 	return i, err
 }
 
 const listOrganizations = `-- name: ListOrganizations :many
-SELECT id, name, slug, gateway_customer_id, gateway_subscription_id, subscription_status, current_period_end, created_at, updated_at, deleted_at FROM organizations
+SELECT id, name, slug, gateway_customer_id, gateway_subscription_id, subscription_status, current_period_end, created_at, updated_at, deleted_at, country_code, timezone, default_currency FROM organizations
 WHERE deleted_at IS NULL
 ORDER BY name ASC
 LIMIT $1 OFFSET $2
@@ -159,6 +177,9 @@ func (q *Queries) ListOrganizations(ctx context.Context, arg ListOrganizationsPa
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.DeletedAt,
+			&i.CountryCode,
+			&i.Timezone,
+			&i.DefaultCurrency,
 		); err != nil {
 			return nil, err
 		}
@@ -172,18 +193,28 @@ func (q *Queries) ListOrganizations(ctx context.Context, arg ListOrganizationsPa
 
 const updateOrganization = `-- name: UpdateOrganization :exec
 UPDATE organizations
-SET name = $2, slug = $3, updated_at = NOW()
+SET name = $2, slug = $3, country_code = $4, timezone = $5, default_currency = $6, updated_at = NOW()
 WHERE id = $1 AND deleted_at IS NULL
 `
 
 type UpdateOrganizationParams struct {
-	ID   uuid.UUID `json:"id"`
-	Name string    `json:"name"`
-	Slug string    `json:"slug"`
+	ID              uuid.UUID `json:"id"`
+	Name            string    `json:"name"`
+	Slug            string    `json:"slug"`
+	CountryCode     string    `json:"country_code"`
+	Timezone        string    `json:"timezone"`
+	DefaultCurrency string    `json:"default_currency"`
 }
 
 func (q *Queries) UpdateOrganization(ctx context.Context, arg UpdateOrganizationParams) error {
-	_, err := q.db.Exec(ctx, updateOrganization, arg.ID, arg.Name, arg.Slug)
+	_, err := q.db.Exec(ctx, updateOrganization,
+		arg.ID,
+		arg.Name,
+		arg.Slug,
+		arg.CountryCode,
+		arg.Timezone,
+		arg.DefaultCurrency,
+	)
 	return err
 }
 

@@ -35,6 +35,9 @@ func (r *OrganizationRepository) Create(ctx context.Context, o *entity.Organizat
 		Name:               o.Name,
 		Slug:               o.Slug,
 		SubscriptionStatus: o.SubscriptionStatus,
+		CountryCode:        o.CountryCode,
+		Timezone:           o.Timezone,
+		DefaultCurrency:    o.DefaultCurrency,
 	})
 	if err != nil {
 		return fmt.Errorf("OrganizationRepository.Create: %w", err)
@@ -100,9 +103,12 @@ func (r *OrganizationRepository) Count(ctx context.Context) (int64, error) {
 
 func (r *OrganizationRepository) Update(ctx context.Context, o *entity.Organization) error {
 	err := r.queries.UpdateOrganization(ctx, pgdb.UpdateOrganizationParams{
-		ID:   o.ID,
-		Name: o.Name,
-		Slug: o.Slug,
+		ID:              o.ID,
+		Name:            o.Name,
+		Slug:            o.Slug,
+		CountryCode:     o.CountryCode,
+		Timezone:        o.Timezone,
+		DefaultCurrency: o.DefaultCurrency,
 	})
 	if err != nil {
 		return fmt.Errorf("OrganizationRepository.Update: %w", err)
@@ -147,6 +153,9 @@ func dbOrgToEntity(o pgdb.Organization) *entity.Organization {
 		GatewaySubscriptionID: o.GatewaySubscriptionID,
 		SubscriptionStatus:    o.SubscriptionStatus,
 		CurrentPeriodEnd:      periodEnd,
+		CountryCode:           o.CountryCode,
+		Timezone:              o.Timezone,
+		DefaultCurrency:       o.DefaultCurrency,
 		CreatedAt:             o.CreatedAt,
 		UpdatedAt:             o.UpdatedAt,
 		DeletedAt:             deletedAt,

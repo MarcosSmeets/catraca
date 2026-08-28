@@ -33,6 +33,8 @@ type CreateOrderRequest struct {
 	BuyerName         string   `json:"buyerName"`
 	BuyerEmail        string   `json:"buyerEmail"`
 	BuyerCPF          string   `json:"buyerCpf"`
+	BuyerCountryCode  string   `json:"buyerCountryCode"`
+	BuyerDocumentType string   `json:"buyerDocumentType"`
 	BuyerPhone        string   `json:"buyerPhone"`
 	BuyerCEP          string   `json:"buyerCep"`
 	BuyerStreet       string   `json:"buyerStreet"`
@@ -46,10 +48,10 @@ type CreateOrderRequest struct {
 // /orders/{id}/payment; free orders (totalCents == 0) proceed via POST
 // /orders/{id}/confirm-free.
 type CreateOrderResponse struct {
-	OrderID         string `json:"orderId"`
-	TotalCents      int64  `json:"totalCents"`
-	Status          string `json:"status"`
-	PaymentEnabled  bool   `json:"paymentEnabled"`
+	OrderID        string `json:"orderId"`
+	TotalCents     int64  `json:"totalCents"`
+	Status         string `json:"status"`
+	PaymentEnabled bool   `json:"paymentEnabled"`
 }
 
 // ConfirmFreeOrderResponse is returned by POST /orders/{id}/confirm-free
@@ -70,10 +72,10 @@ type CreatePaymentCardDTO struct {
 
 // CreatePaymentRequest is the body for POST /orders/{id}/payment.
 type CreatePaymentRequest struct {
-	Method        string                `json:"method"` // PIX | CREDIT_CARD
-	Installments  int                   `json:"installments,omitempty"`
-	SavedCardID   string                `json:"savedCardId,omitempty"`
-	Card          *CreatePaymentCardDTO `json:"card,omitempty"`
+	Method       string                `json:"method"` // PIX | CREDIT_CARD
+	Installments int                   `json:"installments,omitempty"`
+	SavedCardID  string                `json:"savedCardId,omitempty"`
+	Card         *CreatePaymentCardDTO `json:"card,omitempty"`
 }
 
 // CreatePaymentResponse is the body returned by POST /orders/{id}/payment.

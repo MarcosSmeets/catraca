@@ -220,11 +220,16 @@ func toEventResponse(e *entity.Event) dto.EventResponse {
 	var venue dto.VenueResponse
 	if e.Venue != nil {
 		venue = dto.VenueResponse{
-			ID:       e.Venue.ID.String(),
-			Name:     e.Venue.Name,
-			City:     e.Venue.City,
-			State:    e.Venue.State,
-			Capacity: e.Venue.Capacity,
+			ID:                 e.Venue.ID.String(),
+			Name:               e.Venue.Name,
+			City:               e.Venue.City,
+			State:              e.Venue.State,
+			CountryCode:        e.Venue.CountryCode,
+			AdministrativeArea: e.Venue.AdministrativeArea,
+			Address:            e.Venue.Address,
+			PostalCode:         e.Venue.PostalCode,
+			Timezone:           e.Venue.Timezone,
+			Capacity:           e.Venue.Capacity,
 		}
 	}
 
@@ -233,13 +238,22 @@ func toEventResponse(e *entity.Event) dto.EventResponse {
 		vibeChips = []string{}
 	}
 
+	var endsAt *string
+	if e.EndsAt != nil {
+		value := e.EndsAt.UTC().Format(time.RFC3339)
+		endsAt = &value
+	}
 	return dto.EventResponse{
 		ID:                e.ID.String(),
 		Title:             e.Title,
 		Sport:             e.Sport.String(),
 		League:            e.League,
 		Venue:             venue,
-		StartsAt:          e.StartsAt.Format(time.RFC3339),
+		StartsAt:          e.StartsAt.UTC().Format(time.RFC3339),
+		EndsAt:            endsAt,
+		Timezone:          e.Timezone,
+		CountryCode:       e.CountryCode,
+		Currency:          e.Currency,
 		Status:            e.Status.String(),
 		ServiceFeePercent: e.ServiceFeePercent,
 		HomeTeam:          e.HomeTeam,

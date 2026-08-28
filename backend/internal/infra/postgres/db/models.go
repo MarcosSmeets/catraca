@@ -27,6 +27,36 @@ type Event struct {
 	CreatedAt         time.Time          `json:"created_at"`
 	UpdatedAt         time.Time          `json:"updated_at"`
 	DeletedAt         pgtype.Timestamptz `json:"deleted_at"`
+	EndsAt            pgtype.Timestamptz `json:"ends_at"`
+	Timezone          string             `json:"timezone"`
+	CountryCode       string             `json:"country_code"`
+	Currency          string             `json:"currency"`
+}
+
+type EventCancellationRefund struct {
+	ID        uuid.UUID `json:"id"`
+	EventID   uuid.UUID `json:"event_id"`
+	OrderID   uuid.UUID `json:"order_id"`
+	Status    string    `json:"status"`
+	Attempts  int32     `json:"attempts"`
+	LastError string    `json:"last_error"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+type EventSettlement struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	EventID        uuid.UUID          `json:"event_id"`
+	Currency       string             `json:"currency"`
+	GrossCents     int64              `json:"gross_cents"`
+	FeesCents      int64              `json:"fees_cents"`
+	RefundsCents   int64              `json:"refunds_cents"`
+	NetCents       int64              `json:"net_cents"`
+	Status         string             `json:"status"`
+	AvailableAt    pgtype.Timestamptz `json:"available_at"`
+	CreatedAt      time.Time          `json:"created_at"`
+	UpdatedAt      time.Time          `json:"updated_at"`
 }
 
 type League struct {
@@ -37,6 +67,29 @@ type League struct {
 	Active    bool      `json:"active"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
+}
+
+type LedgerEntry struct {
+	ID            uuid.UUID `json:"id"`
+	TransactionID uuid.UUID `json:"transaction_id"`
+	Account       string    `json:"account"`
+	Direction     string    `json:"direction"`
+	AmountCents   int64     `json:"amount_cents"`
+	CreatedAt     time.Time `json:"created_at"`
+}
+
+type LedgerTransaction struct {
+	ID               uuid.UUID   `json:"id"`
+	OrganizationID   uuid.UUID   `json:"organization_id"`
+	EventID          pgtype.UUID `json:"event_id"`
+	PaymentAttemptID pgtype.UUID `json:"payment_attempt_id"`
+	TransactionType  string      `json:"transaction_type"`
+	ReferenceType    string      `json:"reference_type"`
+	ReferenceID      pgtype.UUID `json:"reference_id"`
+	Description      string      `json:"description"`
+	Currency         string      `json:"currency"`
+	OccurredAt       time.Time   `json:"occurred_at"`
+	CreatedAt        time.Time   `json:"created_at"`
 }
 
 type Order struct {
@@ -60,6 +113,8 @@ type Order struct {
 	ResaleListingID   pgtype.UUID `json:"resale_listing_id"`
 	SellerPayoutCents pgtype.Int8 `json:"seller_payout_cents"`
 	Gateway           string      `json:"gateway"`
+	BuyerCountryCode  string      `json:"buyer_country_code"`
+	BuyerDocumentType string      `json:"buyer_document_type"`
 }
 
 type OrderReservation struct {
@@ -78,6 +133,53 @@ type Organization struct {
 	CreatedAt             time.Time          `json:"created_at"`
 	UpdatedAt             time.Time          `json:"updated_at"`
 	DeletedAt             pgtype.Timestamptz `json:"deleted_at"`
+	CountryCode           string             `json:"country_code"`
+	Timezone              string             `json:"timezone"`
+	DefaultCurrency       string             `json:"default_currency"`
+}
+
+type OrganizationPaymentAccount struct {
+	ID                uuid.UUID `json:"id"`
+	OrganizationID    uuid.UUID `json:"organization_id"`
+	Provider          string    `json:"provider"`
+	CountryCode       string    `json:"country_code"`
+	Currency          string    `json:"currency"`
+	ProviderAccountID string    `json:"provider_account_id"`
+	Status            string    `json:"status"`
+	ChargesEnabled    bool      `json:"charges_enabled"`
+	PayoutsEnabled    bool      `json:"payouts_enabled"`
+	DetailsSubmitted  bool      `json:"details_submitted"`
+	CreatedAt         time.Time `json:"created_at"`
+	UpdatedAt         time.Time `json:"updated_at"`
+}
+
+type OrganizerLead struct {
+	ID           uuid.UUID `json:"id"`
+	Name         string    `json:"name"`
+	Email        string    `json:"email"`
+	Organization string    `json:"organization"`
+	Phone        string    `json:"phone"`
+	Description  string    `json:"description"`
+	Status       string    `json:"status"`
+	Notes        string    `json:"notes"`
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
+}
+
+type PaymentAttempt struct {
+	ID                uuid.UUID   `json:"id"`
+	OrganizationID    uuid.UUID   `json:"organization_id"`
+	OrderID           pgtype.UUID `json:"order_id"`
+	Provider          string      `json:"provider"`
+	ProviderPaymentID string      `json:"provider_payment_id"`
+	IdempotencyKey    string      `json:"idempotency_key"`
+	AmountCents       int64       `json:"amount_cents"`
+	Currency          string      `json:"currency"`
+	Status            string      `json:"status"`
+	FailureCode       string      `json:"failure_code"`
+	FailureMessage    string      `json:"failure_message"`
+	CreatedAt         time.Time   `json:"created_at"`
+	UpdatedAt         time.Time   `json:"updated_at"`
 }
 
 type PaymentProcessedWebhookEvent struct {
@@ -98,6 +200,22 @@ type PaymentWebhookInbox struct {
 	ErrorMessage   pgtype.Text        `json:"error_message"`
 	ProcessedAt    pgtype.Timestamptz `json:"processed_at"`
 	Gateway        string             `json:"gateway"`
+}
+
+type PayoutTransfer struct {
+	ID                 uuid.UUID `json:"id"`
+	OrganizationID     uuid.UUID `json:"organization_id"`
+	SettlementID       uuid.UUID `json:"settlement_id"`
+	PaymentAccountID   uuid.UUID `json:"payment_account_id"`
+	Provider           string    `json:"provider"`
+	ProviderTransferID string    `json:"provider_transfer_id"`
+	AmountCents        int64     `json:"amount_cents"`
+	Currency           string    `json:"currency"`
+	Status             string    `json:"status"`
+	FailureCode        string    `json:"failure_code"`
+	FailureMessage     string    `json:"failure_message"`
+	CreatedAt          time.Time `json:"created_at"`
+	UpdatedAt          time.Time `json:"updated_at"`
 }
 
 type ResaleListingHold struct {
@@ -197,7 +315,7 @@ type User struct {
 	Name                     string             `json:"name"`
 	Email                    string             `json:"email"`
 	PasswordHash             string             `json:"password_hash"`
-	CpfHash                  string             `json:"cpf_hash"`
+	CpfHash                  pgtype.Text        `json:"cpf_hash"`
 	Phone                    string             `json:"phone"`
 	Role                     string             `json:"role"`
 	CreatedAt                time.Time          `json:"created_at"`
@@ -207,6 +325,7 @@ type User struct {
 	GatewaySubaccountID      string             `json:"gateway_subaccount_id"`
 	GatewaySubaccountEnabled bool               `json:"gateway_subaccount_enabled"`
 	AsaasCustomerID          pgtype.Text        `json:"asaas_customer_id"`
+	CountryCode              string             `json:"country_code"`
 }
 
 type UserFavoriteSport struct {
@@ -243,14 +362,29 @@ type UserPaymentMethod struct {
 	AsaasCreditCardToken pgtype.Text `json:"asaas_credit_card_token"`
 }
 
+type UserSession struct {
+	ID          uuid.UUID          `json:"id"`
+	UserID      uuid.UUID          `json:"user_id"`
+	DeviceLabel string             `json:"device_label"`
+	Ip          string             `json:"ip"`
+	CreatedAt   time.Time          `json:"created_at"`
+	LastSeenAt  time.Time          `json:"last_seen_at"`
+	RevokedAt   pgtype.Timestamptz `json:"revoked_at"`
+}
+
 type Venue struct {
-	ID             uuid.UUID          `json:"id"`
-	Name           string             `json:"name"`
-	City           string             `json:"city"`
-	State          string             `json:"state"`
-	Capacity       int32              `json:"capacity"`
-	CreatedAt      time.Time          `json:"created_at"`
-	UpdatedAt      time.Time          `json:"updated_at"`
-	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
-	OrganizationID uuid.UUID          `json:"organization_id"`
+	ID                 uuid.UUID          `json:"id"`
+	Name               string             `json:"name"`
+	City               string             `json:"city"`
+	State              string             `json:"state"`
+	Capacity           int32              `json:"capacity"`
+	CreatedAt          time.Time          `json:"created_at"`
+	UpdatedAt          time.Time          `json:"updated_at"`
+	DeletedAt          pgtype.Timestamptz `json:"deleted_at"`
+	OrganizationID     uuid.UUID          `json:"organization_id"`
+	CountryCode        string             `json:"country_code"`
+	AdministrativeArea string             `json:"administrative_area"`
+	Address            string             `json:"address"`
+	PostalCode         string             `json:"postal_code"`
+	Timezone           string             `json:"timezone"`
 }

@@ -1,6 +1,6 @@
 -- name: CreateUser :one
-INSERT INTO users (id, name, email, password_hash, cpf_hash, phone, role, organization_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO users (id, name, email, password_hash, cpf_hash, phone, role, organization_id, country_code)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 RETURNING *;
 
 -- name: GetUserByID :one
@@ -10,7 +10,7 @@ SELECT * FROM users WHERE id = $1 AND deleted_at IS NULL;
 SELECT * FROM users WHERE email = $1 AND deleted_at IS NULL;
 
 -- name: ExistsByCPFHash :one
-SELECT EXISTS(SELECT 1 FROM users WHERE cpf_hash = $1 AND deleted_at IS NULL);
+SELECT EXISTS(SELECT 1 FROM users WHERE cpf_hash = $1 AND cpf_hash IS NOT NULL AND deleted_at IS NULL);
 
 -- name: UpdateUser :exec
 UPDATE users

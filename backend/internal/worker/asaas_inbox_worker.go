@@ -83,7 +83,7 @@ func (w *AsaasInboxWorker) processOne(ctx context.Context, row postgres.ClaimedI
 	tag, err := tx.Exec(ctx, `
 INSERT INTO payment_processed_webhook_events (gateway_event_id, inbox_id, gateway)
 SELECT $1, $2, $3
-WHERE NOT EXISTS (SELECT 1 FROM payment_processed_webhook_events WHERE gateway_event_id = $1)
+WHERE NOT EXISTS (SELECT 1 FROM payment_processed_webhook_events WHERE gateway = $3 AND gateway_event_id = $1)
 `, ev.ID, row.ID, row.Gateway)
 	if err != nil {
 		return fmt.Errorf("reserve processed slot: %w", err)
