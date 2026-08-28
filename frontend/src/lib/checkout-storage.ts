@@ -17,6 +17,7 @@ export interface CheckoutDraftForm {
   neighborhood: string;
   city: string;
   state: string;
+  countryCode?: string;
 }
 
 export interface CheckoutDraftPix {

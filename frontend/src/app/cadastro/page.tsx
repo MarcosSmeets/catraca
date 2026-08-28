@@ -14,6 +14,7 @@ import { Icon } from "@/components/ui/Icon";
 import { refreshToken, register } from "@/lib/auth-api";
 import { useAuthStore } from "@/store/auth";
 import { ApiError } from "@/lib/api";
+import { useCountries, useMarketCapabilities } from "@/lib/markets-api";
 
 function validateEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -64,7 +65,11 @@ function CadastroForm() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [cpf, setCpf] = useState("");
-  const [countryCode, setCountryCode] = useState<"BR" | "ZA">(locale === "pt-BR" ? "BR" : "ZA");
+  const { data: countries, isLoading: countriesLoading, isError: countriesError } = useCountries();
+  const [countryCode, setCountryCode] = useState("");
+  const { data: marketCapabilities } = useMarketCapabilities(countryCode);
+  const cpfDocument = marketCapabilities?.documents.find((document) => document.type === "CPF");
+  const requiresCpf = cpfDocument?.required ?? countryCode === "BR";
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -79,12 +84,19 @@ function CadastroForm() {
   }>({});
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    if (countryCode || !countries?.length) return;
+    const suggested = locale === "pt-BR" ? "BR" : undefined;
+    setCountryCode(countries.some((country) => country.code === suggested) ? suggested! : countries[0].code);
+  }, [countries, countryCode, locale]);
+
   function validate() {
     const next: typeof errors = {};
     if (name.trim().length < 2) next.name = m.auth.nameRequiredFull;
     if (!validateEmail(email)) next.email = m.auth.invalidEmailShort;
-    if (countryCode === "BR" && !cpf.trim()) next.cpf = m.auth.cpfRequiredDot;
-    else if (countryCode === "BR" && !validateCPF(cpf)) next.cpf = m.auth.cpfInvalidDot;
+    if (!countryCode) next.api = m.auth.countryLabel;
+    if (requiresCpf && !cpf.trim()) next.cpf = m.auth.cpfRequiredDot;
+    else if (requiresCpf && !validateCPF(cpf)) next.cpf = m.auth.cpfInvalidDot;
     if (password.length < 8) next.password = m.auth.passwordMin8Sentence;
     if (confirmPassword !== password) next.confirmPassword = m.auth.passwordsDoNotMatchSentence;
     if (!acceptedTerms) next.terms = m.auth.mustAcceptTerms;
@@ -102,7 +114,7 @@ function CadastroForm() {
         name: name.trim(),
         email,
         password,
-        cpf: cpf.replace(/\D/g, ""),
+        cpf: requiresCpf ? cpf.replace(/\D/g, "") : undefined,
         countryCode,
         ...(referralCode ? { referralCode } : {}),
       });
@@ -165,18 +177,19 @@ function CadastroForm() {
                 className="input"
                 value={countryCode}
                 onChange={(event) => {
-                  const next = event.target.value as "BR" | "ZA";
+                  const next = event.target.value;
                   setCountryCode(next);
-                  if (next !== "BR") setCpf("");
+                  setCpf("");
                   setErrors((current) => ({ ...current, cpf: undefined }));
                 }}
               >
-                <option value="BR">Brasil</option>
-                <option value="ZA">South Africa</option>
+                <option value="" disabled>{countriesLoading ? "…" : m.auth.countryLabel}</option>
+                {countries?.map((country) => <option key={country.code} value={country.code}>{country.name}</option>)}
               </select>
+              {countriesError && <p style={errStyle}>{m.auth.genericError}</p>}
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: countryCode === "BR" ? "1fr 1fr" : "1fr", gap: 12 }}>
+            <div style={{ display: "grid", gridTemplateColumns: requiresCpf ? "1fr 1fr" : "1fr", gap: 12 }}>
               <div>
                 <label className="field-label">E-mail</label>
                 <input
@@ -189,7 +202,7 @@ function CadastroForm() {
                 />
                 {errors.email && <p style={errStyle}>{errors.email}</p>}
               </div>
-              {countryCode === "BR" && <div>
+              {requiresCpf && <div>
                 <label className="field-label">CPF</label>
                 <input
                   className="input"
@@ -303,7 +316,7 @@ function CadastroForm() {
               type="submit"
               className="btn btn-primary btn-lg"
               style={{ width: "100%" }}
-              disabled={loading}
+              disabled={loading || countriesLoading || countriesError || !countryCode}
             >
               {loading ? m.auth.creatingAccount : m.auth.createAccount}
               {!loading && <Icon.arrow size={16} />}

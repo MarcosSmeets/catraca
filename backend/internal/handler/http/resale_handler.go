@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/marcos-smeets/catraca/backend/internal/domain/entity"
 	"github.com/marcos-smeets/catraca/backend/internal/domain/repository"
+	"github.com/marcos-smeets/catraca/backend/internal/domain/service"
 	"github.com/marcos-smeets/catraca/backend/internal/handler/dto"
 	authmw "github.com/marcos-smeets/catraca/backend/internal/handler/middleware"
 	eventuc "github.com/marcos-smeets/catraca/backend/internal/usecase/event"
@@ -31,21 +32,29 @@ type ResaleHandler struct {
 	orgRepo        repository.OrganizationRepository
 	getEventUC     *eventuc.GetEventUseCase
 	paymentEnabled bool
+	markets        *service.MarketCapabilitiesService
+	listingRepo    repository.ResaleListingRepository
+	ticketRepo     repository.TicketRepository
+	eventRepo      repository.EventRepository
 }
 
 type ResaleHandlerDeps struct {
-	CreateListing    *resaleuc.CreateResaleListingUseCase
-	CancelListing    *resaleuc.CancelResaleListingUseCase
-	ListMine         *resaleuc.ListMyResaleListingsUseCase
-	ListByEvent      *resaleuc.ListEventResaleListingsUseCase
-	ListGlobal       *resaleuc.ListGlobalResaleListingsUseCase
-	Quote            *resaleuc.QuoteResaleUseCase
-	ReserveHold      *resaleuc.ReserveResaleListingUseCase
-	ReleaseHold      *resaleuc.ReleaseResaleListingHoldUseCase
-	CreateCheckout   *resaleuc.CreateResaleCheckoutUseCase
-	OrganizationRepo repository.OrganizationRepository
-	GetEventUC       *eventuc.GetEventUseCase
-	PaymentEnabled   bool
+	CreateListing      *resaleuc.CreateResaleListingUseCase
+	CancelListing      *resaleuc.CancelResaleListingUseCase
+	ListMine           *resaleuc.ListMyResaleListingsUseCase
+	ListByEvent        *resaleuc.ListEventResaleListingsUseCase
+	ListGlobal         *resaleuc.ListGlobalResaleListingsUseCase
+	Quote              *resaleuc.QuoteResaleUseCase
+	ReserveHold        *resaleuc.ReserveResaleListingUseCase
+	ReleaseHold        *resaleuc.ReleaseResaleListingHoldUseCase
+	CreateCheckout     *resaleuc.CreateResaleCheckoutUseCase
+	OrganizationRepo   repository.OrganizationRepository
+	GetEventUC         *eventuc.GetEventUseCase
+	PaymentEnabled     bool
+	MarketCapabilities *service.MarketCapabilitiesService
+	ListingRepository  repository.ResaleListingRepository
+	TicketRepository   repository.TicketRepository
+	EventRepository    repository.EventRepository
 }
 
 func NewResaleHandler(d ResaleHandlerDeps) *ResaleHandler {
@@ -62,7 +71,43 @@ func NewResaleHandler(d ResaleHandlerDeps) *ResaleHandler {
 		orgRepo:        d.OrganizationRepo,
 		getEventUC:     d.GetEventUC,
 		paymentEnabled: d.PaymentEnabled,
+		markets:        d.MarketCapabilities, listingRepo: d.ListingRepository,
+		ticketRepo: d.TicketRepository, eventRepo: d.EventRepository,
 	}
+}
+
+func (h *ResaleHandler) authorizeResaleEvent(r *http.Request, eventID uuid.UUID, action service.MarketAction) error {
+	if h.markets == nil || h.eventRepo == nil {
+		return nil
+	}
+	event, err := h.eventRepo.GetByID(r.Context(), eventID)
+	if err != nil {
+		return err
+	}
+	_, err = h.markets.Authorize(r.Context(), event.CountryCode, action)
+	return err
+}
+
+func (h *ResaleHandler) authorizeResaleTicket(r *http.Request, ticketID uuid.UUID, action service.MarketAction) error {
+	if h.ticketRepo == nil {
+		return nil
+	}
+	ticket, err := h.ticketRepo.GetByID(r.Context(), ticketID)
+	if err != nil {
+		return err
+	}
+	return h.authorizeResaleEvent(r, ticket.EventID, action)
+}
+
+func (h *ResaleHandler) authorizeResaleListing(r *http.Request, listingID uuid.UUID, action service.MarketAction) error {
+	if h.listingRepo == nil {
+		return nil
+	}
+	listing, err := h.listingRepo.GetByID(r.Context(), listingID)
+	if err != nil {
+		return err
+	}
+	return h.authorizeResaleTicket(r, listing.TicketID, action)
 }
 
 func marketplaceDTO(row repository.ResaleListingMarketplaceRow) dto.ResaleMarketplaceListingResponse {
@@ -176,7 +221,13 @@ func (h *ResaleHandler) ListGlobalResaleListingsPage(w http.ResponseWriter, r *h
 	}
 	items := make([]dto.ResaleMarketplaceListingResponse, 0, len(rows))
 	for _, row := range rows {
+		if err := h.authorizeResaleEvent(r, row.EventID, service.MarketActionResaleBuy); err != nil {
+			continue
+		}
 		items = append(items, marketplaceDTO(row))
+	}
+	if h.markets != nil {
+		total = int64(len(items))
 	}
 	writeJSON(w, 200, dto.ResaleMarketplacePageResponse{Items: items, Total: total, Page: page, PageSize: limit})
 }
@@ -190,6 +241,10 @@ func (h *ResaleHandler) GetResaleQuote(w http.ResponseWriter, r *http.Request) {
 	id, e := uuid.Parse(chi.URLParam(r, "id"))
 	if e != nil {
 		writeError(w, 400, "invalid ticket id")
+		return
+	}
+	if err := h.authorizeResaleTicket(r, id, service.MarketActionResaleList); err != nil {
+		marketError(w, err)
 		return
 	}
 	var price *int64
@@ -221,6 +276,9 @@ func (h *ResaleHandler) ListGlobalResaleListings(w http.ResponseWriter, r *http.
 	}
 	out := make([]dto.ResaleMarketplaceListingResponse, 0, len(rows))
 	for _, row := range rows {
+		if err := h.authorizeResaleEvent(r, row.EventID, service.MarketActionResaleBuy); err != nil {
+			continue
+		}
 		out = append(out, marketplaceDTO(row))
 	}
 	writeJSON(w, http.StatusOK, out)
@@ -235,6 +293,10 @@ func (h *ResaleHandler) PostResaleListingHold(w http.ResponseWriter, r *http.Req
 	listingID, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "invalid listing id")
+		return
+	}
+	if err := h.authorizeResaleListing(r, listingID, service.MarketActionResaleBuy); err != nil {
+		marketError(w, err)
 		return
 	}
 	out, err := h.reserveHold.Execute(r.Context(), resaleuc.ReserveResaleListingInput{
@@ -297,6 +359,10 @@ func (h *ResaleHandler) PostTicketResaleListing(w http.ResponseWriter, r *http.R
 	ticketID, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "invalid ticket id")
+		return
+	}
+	if err := h.authorizeResaleTicket(r, ticketID, service.MarketActionResaleList); err != nil {
+		marketError(w, err)
 		return
 	}
 	var body dto.CreateResaleListingRequest
@@ -414,6 +480,10 @@ func (h *ResaleHandler) ListResaleListingsByEventForOrganization(w http.Response
 }
 
 func (h *ResaleHandler) writeResaleListingsForEvent(w http.ResponseWriter, r *http.Request, eventID uuid.UUID) {
+	if err := h.authorizeResaleEvent(r, eventID, service.MarketActionResaleBuy); err != nil {
+		marketError(w, err)
+		return
+	}
 	rows, err := h.listByEvent.Execute(r.Context(), eventID)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to list resale listings")
@@ -457,6 +527,10 @@ func (h *ResaleHandler) PostResaleListingCheckout(w http.ResponseWriter, r *http
 	listingID, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "invalid listing id")
+		return
+	}
+	if err := h.authorizeResaleListing(r, listingID, service.MarketActionResaleBuy); err != nil {
+		marketError(w, err)
 		return
 	}
 	var body dto.ResaleCheckoutRequest

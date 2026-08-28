@@ -12,6 +12,7 @@ import (
 
 	"github.com/marcos-smeets/catraca/backend/internal/domain/entity"
 	"github.com/marcos-smeets/catraca/backend/internal/domain/repository"
+	"github.com/marcos-smeets/catraca/backend/internal/domain/service"
 	"github.com/marcos-smeets/catraca/backend/internal/handler/dto"
 	authmw "github.com/marcos-smeets/catraca/backend/internal/handler/middleware"
 	eventuc "github.com/marcos-smeets/catraca/backend/internal/usecase/event"
@@ -28,6 +29,7 @@ type AdminHandler struct {
 	sportRepo     repository.SportRepository
 	leagueRepo    repository.LeagueRepository
 	cancelEventUC CancelEventUseCase
+	markets       *service.MarketCapabilitiesService
 }
 
 // CancelEventUseCase is the narrow contract the admin handler needs from the
@@ -47,8 +49,9 @@ func NewAdminHandler(
 	sportRepo repository.SportRepository,
 	leagueRepo repository.LeagueRepository,
 	cancelEventUC CancelEventUseCase,
+	marketServices ...*service.MarketCapabilitiesService,
 ) *AdminHandler {
-	return &AdminHandler{
+	h := &AdminHandler{
 		venueRepo:     venueRepo,
 		eventRepo:     eventRepo,
 		seatRepo:      seatRepo,
@@ -59,6 +62,10 @@ func NewAdminHandler(
 		leagueRepo:    leagueRepo,
 		cancelEventUC: cancelEventUC,
 	}
+	if len(marketServices) > 0 {
+		h.markets = marketServices[0]
+	}
+	return h
 }
 
 // ----- Venue -----
@@ -569,6 +576,12 @@ func (h *AdminHandler) PublishEvent(w http.ResponseWriter, r *http.Request) {
 	if err := h.assertEventInAdminScope(r, event); err != nil {
 		writeAdminScopeError(w, err)
 		return
+	}
+	if h.markets != nil {
+		if _, err := h.markets.Authorize(r.Context(), event.CountryCode, service.MarketActionPublish); err != nil {
+			marketError(w, err)
+			return
+		}
 	}
 	if event.Venue != nil {
 		if err := h.ensureOrgSubscriptionForMutation(r, event.Venue.OrganizationID); err != nil {

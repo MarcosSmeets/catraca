@@ -10,8 +10,8 @@ export interface RegisterRequest {
   name: string;
   email: string;
   password: string;
-  cpf: string;
-  countryCode: "BR" | "ZA";
+  cpf?: string;
+  countryCode: string;
   referralCode?: string;
 }
 

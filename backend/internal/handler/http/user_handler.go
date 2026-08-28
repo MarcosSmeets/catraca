@@ -199,6 +199,9 @@ func (h *UserHandler) CreateReservation(w http.ResponseWriter, r *http.Request) 
 	})
 	if err != nil {
 		switch {
+		case isMarketGateError(err):
+			writeError(w, http.StatusServiceUnavailable, err.Error())
+			return
 		case errors.Is(err, reservationuc.ErrOrganizationMismatch):
 			writeError(w, http.StatusForbidden, "event does not belong to this organization")
 			return
@@ -325,10 +328,6 @@ func (h *UserHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 	if buyerCountryCode == "" {
 		buyerCountryCode = org.CountryCode
 	}
-	if buyerCountryCode != org.CountryCode {
-		writeError(w, http.StatusBadRequest, "buyer country must match the event organization country")
-		return
-	}
 	buyerDocumentType := strings.ToUpper(strings.TrimSpace(req.BuyerDocumentType))
 	if buyerDocumentType == "" && buyerCountryCode == "BR" {
 		buyerDocumentType = "CPF"
@@ -354,6 +353,9 @@ func (h *UserHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 	})
 	if err != nil {
 		switch {
+		case isMarketGateError(err):
+			writeError(w, http.StatusServiceUnavailable, err.Error())
+			return
 		case errors.Is(err, orderuc.ErrOrganizationMismatch):
 			writeError(w, http.StatusForbidden, "reservations do not belong to this organization")
 			return
@@ -363,6 +365,8 @@ func (h *UserHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusGone, "reservation has expired")
 		case errors.Is(err, orderuc.ErrReservationWrongUser):
 			writeError(w, http.StatusForbidden, "reservation does not belong to you")
+		case errors.Is(err, orderuc.ErrMixedEvents):
+			writeError(w, http.StatusBadRequest, "reservations must belong to the same event")
 		default:
 			writeError(w, http.StatusInternalServerError, "failed to create order")
 		}
@@ -370,10 +374,13 @@ func (h *UserHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusCreated, dto.CreateOrderResponse{
-		OrderID:        output.Order.ID.String(),
-		TotalCents:     output.Order.TotalCents,
-		Status:         string(output.Order.Status),
-		PaymentEnabled: h.paymentEnabled,
+		OrderID:           output.Order.ID.String(),
+		TotalCents:        output.Order.TotalCents,
+		TotalMinor:        output.Order.TotalMinor,
+		Currency:          output.Order.Currency,
+		CurrencyMinorUnit: output.Order.CurrencyMinorUnit,
+		Status:            string(output.Order.Status),
+		PaymentEnabled:    h.paymentEnabled,
 	})
 }
 
@@ -402,11 +409,6 @@ func (h *UserHandler) CreatePayment(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "order not found")
 		return
 	}
-	if ord.BuyerCountryCode != "BR" {
-		writeError(w, http.StatusServiceUnavailable, "payments are not enabled for this market")
-		return
-	}
-
 	method := service.PaymentMethod(strings.ToUpper(strings.TrimSpace(req.Method)))
 	in := orderuc.CreatePaymentInput{
 		UserID:       claims.UserID,
@@ -465,6 +467,8 @@ func (h *UserHandler) CreatePayment(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusBadRequest, "invalid payment method")
 		case errors.Is(err, orderuc.ErrCardDataRequired):
 			writeError(w, http.StatusBadRequest, "card data is required")
+		case isMarketGateError(err):
+			writeError(w, http.StatusServiceUnavailable, err.Error())
 		default:
 			writeError(w, http.StatusInternalServerError, "failed to create payment")
 		}
@@ -487,6 +491,17 @@ func (h *UserHandler) CreatePayment(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, resp)
 }
 
+func isMarketGateError(err error) bool {
+	return errors.Is(err, service.ErrMarketNotConfigured) ||
+		errors.Is(err, service.ErrCatalogDisabled) ||
+		errors.Is(err, service.ErrCheckoutDisabled) ||
+		errors.Is(err, service.ErrPaymentsDisabled) ||
+		errors.Is(err, service.ErrPayoutsDisabled) ||
+		errors.Is(err, service.ErrResaleDisabled) ||
+		errors.Is(err, service.ErrPaymentMethodUnavailable) ||
+		errors.Is(err, service.ErrBuyerCountryNotSupported)
+}
+
 // RegeneratePixPayment issues a fresh Asaas PIX charge for a still-pending order
 // whose previous QR has expired. The seat reservation must still be active.
 func (h *UserHandler) RegeneratePixPayment(w http.ResponseWriter, r *http.Request) {
@@ -501,16 +516,6 @@ func (h *UserHandler) RegeneratePixPayment(w http.ResponseWriter, r *http.Reques
 		writeError(w, http.StatusBadRequest, "invalid order ID")
 		return
 	}
-	ord, err := h.getOrderUC.Execute(r.Context(), orderID, claims.UserID)
-	if err != nil {
-		writeError(w, http.StatusNotFound, "order not found")
-		return
-	}
-	if ord.BuyerCountryCode != "BR" {
-		writeError(w, http.StatusServiceUnavailable, "PIX is not enabled for this market")
-		return
-	}
-
 	out, err := h.regeneratePixUC.Execute(r.Context(), orderuc.RegeneratePixInput{
 		UserID:   claims.UserID,
 		OrderID:  orderID,

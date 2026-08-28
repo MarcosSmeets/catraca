@@ -16,9 +16,10 @@ const createOrder = `-- name: CreateOrder :one
 INSERT INTO orders (id, user_id, total_cents, gateway_payment_id, status,
   buyer_name, buyer_email, buyer_cpf, buyer_phone,
   buyer_cep, buyer_street, buyer_neighborhood, buyer_city, buyer_state,
-  kind, resale_listing_id, seller_payout_cents, buyer_country_code, buyer_document_type)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
-RETURNING id, user_id, total_cents, gateway_payment_id, status, created_at, updated_at, buyer_name, buyer_email, buyer_cpf, buyer_phone, buyer_cep, buyer_street, buyer_neighborhood, buyer_city, buyer_state, kind, resale_listing_id, seller_payout_cents, gateway, buyer_country_code, buyer_document_type
+  kind, resale_listing_id, seller_payout_cents, buyer_country_code, buyer_document_type,
+  event_id, organization_id, market_country_code, currency, currency_minor_unit, market_revision_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)
+RETURNING id, user_id, total_cents, gateway_payment_id, status, created_at, updated_at, buyer_name, buyer_email, buyer_cpf, buyer_phone, buyer_cep, buyer_street, buyer_neighborhood, buyer_city, buyer_state, kind, resale_listing_id, seller_payout_cents, gateway, buyer_country_code, buyer_document_type, event_id, organization_id, market_country_code, currency, currency_minor_unit, market_revision_id, total_minor
 `
 
 type CreateOrderParams struct {
@@ -41,6 +42,12 @@ type CreateOrderParams struct {
 	SellerPayoutCents pgtype.Int8 `json:"seller_payout_cents"`
 	BuyerCountryCode  string      `json:"buyer_country_code"`
 	BuyerDocumentType string      `json:"buyer_document_type"`
+	EventID           pgtype.UUID `json:"event_id"`
+	OrganizationID    pgtype.UUID `json:"organization_id"`
+	MarketCountryCode pgtype.Text `json:"market_country_code"`
+	Currency          pgtype.Text `json:"currency"`
+	CurrencyMinorUnit pgtype.Int2 `json:"currency_minor_unit"`
+	MarketRevisionID  pgtype.UUID `json:"market_revision_id"`
 }
 
 func (q *Queries) CreateOrder(ctx context.Context, arg CreateOrderParams) (Order, error) {
@@ -64,6 +71,12 @@ func (q *Queries) CreateOrder(ctx context.Context, arg CreateOrderParams) (Order
 		arg.SellerPayoutCents,
 		arg.BuyerCountryCode,
 		arg.BuyerDocumentType,
+		arg.EventID,
+		arg.OrganizationID,
+		arg.MarketCountryCode,
+		arg.Currency,
+		arg.CurrencyMinorUnit,
+		arg.MarketRevisionID,
 	)
 	var i Order
 	err := row.Scan(
@@ -89,6 +102,13 @@ func (q *Queries) CreateOrder(ctx context.Context, arg CreateOrderParams) (Order
 		&i.Gateway,
 		&i.BuyerCountryCode,
 		&i.BuyerDocumentType,
+		&i.EventID,
+		&i.OrganizationID,
+		&i.MarketCountryCode,
+		&i.Currency,
+		&i.CurrencyMinorUnit,
+		&i.MarketRevisionID,
+		&i.TotalMinor,
 	)
 	return i, err
 }
@@ -109,7 +129,7 @@ func (q *Queries) CreateOrderReservation(ctx context.Context, arg CreateOrderRes
 }
 
 const getOrderByGatewayPaymentID = `-- name: GetOrderByGatewayPaymentID :one
-SELECT id, user_id, total_cents, gateway_payment_id, status, created_at, updated_at, buyer_name, buyer_email, buyer_cpf, buyer_phone, buyer_cep, buyer_street, buyer_neighborhood, buyer_city, buyer_state, kind, resale_listing_id, seller_payout_cents, gateway, buyer_country_code, buyer_document_type FROM orders WHERE gateway_payment_id = $1 LIMIT 1
+SELECT id, user_id, total_cents, gateway_payment_id, status, created_at, updated_at, buyer_name, buyer_email, buyer_cpf, buyer_phone, buyer_cep, buyer_street, buyer_neighborhood, buyer_city, buyer_state, kind, resale_listing_id, seller_payout_cents, gateway, buyer_country_code, buyer_document_type, event_id, organization_id, market_country_code, currency, currency_minor_unit, market_revision_id, total_minor FROM orders WHERE gateway_payment_id = $1 LIMIT 1
 `
 
 func (q *Queries) GetOrderByGatewayPaymentID(ctx context.Context, gatewayPaymentID string) (Order, error) {
@@ -138,12 +158,19 @@ func (q *Queries) GetOrderByGatewayPaymentID(ctx context.Context, gatewayPayment
 		&i.Gateway,
 		&i.BuyerCountryCode,
 		&i.BuyerDocumentType,
+		&i.EventID,
+		&i.OrganizationID,
+		&i.MarketCountryCode,
+		&i.Currency,
+		&i.CurrencyMinorUnit,
+		&i.MarketRevisionID,
+		&i.TotalMinor,
 	)
 	return i, err
 }
 
 const getOrderByID = `-- name: GetOrderByID :one
-SELECT id, user_id, total_cents, gateway_payment_id, status, created_at, updated_at, buyer_name, buyer_email, buyer_cpf, buyer_phone, buyer_cep, buyer_street, buyer_neighborhood, buyer_city, buyer_state, kind, resale_listing_id, seller_payout_cents, gateway, buyer_country_code, buyer_document_type FROM orders WHERE id = $1
+SELECT id, user_id, total_cents, gateway_payment_id, status, created_at, updated_at, buyer_name, buyer_email, buyer_cpf, buyer_phone, buyer_cep, buyer_street, buyer_neighborhood, buyer_city, buyer_state, kind, resale_listing_id, seller_payout_cents, gateway, buyer_country_code, buyer_document_type, event_id, organization_id, market_country_code, currency, currency_minor_unit, market_revision_id, total_minor FROM orders WHERE id = $1
 `
 
 func (q *Queries) GetOrderByID(ctx context.Context, id uuid.UUID) (Order, error) {
@@ -172,6 +199,13 @@ func (q *Queries) GetOrderByID(ctx context.Context, id uuid.UUID) (Order, error)
 		&i.Gateway,
 		&i.BuyerCountryCode,
 		&i.BuyerDocumentType,
+		&i.EventID,
+		&i.OrganizationID,
+		&i.MarketCountryCode,
+		&i.Currency,
+		&i.CurrencyMinorUnit,
+		&i.MarketRevisionID,
+		&i.TotalMinor,
 	)
 	return i, err
 }
@@ -216,7 +250,7 @@ func (q *Queries) ListOrderReservationIDs(ctx context.Context, orderID uuid.UUID
 }
 
 const listOrdersByUserID = `-- name: ListOrdersByUserID :many
-SELECT id, user_id, total_cents, gateway_payment_id, status, created_at, updated_at, buyer_name, buyer_email, buyer_cpf, buyer_phone, buyer_cep, buyer_street, buyer_neighborhood, buyer_city, buyer_state, kind, resale_listing_id, seller_payout_cents, gateway, buyer_country_code, buyer_document_type FROM orders WHERE user_id = $1 ORDER BY created_at DESC
+SELECT id, user_id, total_cents, gateway_payment_id, status, created_at, updated_at, buyer_name, buyer_email, buyer_cpf, buyer_phone, buyer_cep, buyer_street, buyer_neighborhood, buyer_city, buyer_state, kind, resale_listing_id, seller_payout_cents, gateway, buyer_country_code, buyer_document_type, event_id, organization_id, market_country_code, currency, currency_minor_unit, market_revision_id, total_minor FROM orders WHERE user_id = $1 ORDER BY created_at DESC
 `
 
 func (q *Queries) ListOrdersByUserID(ctx context.Context, userID uuid.UUID) ([]Order, error) {
@@ -251,6 +285,13 @@ func (q *Queries) ListOrdersByUserID(ctx context.Context, userID uuid.UUID) ([]O
 			&i.Gateway,
 			&i.BuyerCountryCode,
 			&i.BuyerDocumentType,
+			&i.EventID,
+			&i.OrganizationID,
+			&i.MarketCountryCode,
+			&i.Currency,
+			&i.CurrencyMinorUnit,
+			&i.MarketRevisionID,
+			&i.TotalMinor,
 		); err != nil {
 			return nil, err
 		}

@@ -15,10 +15,10 @@ import (
 )
 
 var (
-	ErrOrderNotPending     = errors.New("order is not pending payment")
+	ErrOrderNotPending      = errors.New("order is not pending payment")
 	ErrPaymentNotConfigured = errors.New("payment gateway is not configured")
 	ErrInvalidPaymentMethod = errors.New("invalid payment method")
-	ErrCardDataRequired    = errors.New("card data is required for credit payments")
+	ErrCardDataRequired     = errors.New("card data is required for credit payments")
 )
 
 // CreatePaymentInput holds the data the frontend sends when the user confirms checkout.
@@ -59,6 +59,7 @@ type CreatePaymentUseCase struct {
 	paymentMethodRepo repository.UserPaymentMethodRepository
 	gw                service.PaymentGateway
 	dueDateDays       int
+	markets           *service.MarketCapabilitiesService
 }
 
 func NewCreatePaymentUseCase(
@@ -67,17 +68,22 @@ func NewCreatePaymentUseCase(
 	paymentMethodRepo repository.UserPaymentMethodRepository,
 	gw service.PaymentGateway,
 	dueDateDays int,
+	marketServices ...*service.MarketCapabilitiesService,
 ) *CreatePaymentUseCase {
 	if dueDateDays <= 0 {
 		dueDateDays = 1
 	}
-	return &CreatePaymentUseCase{
+	uc := &CreatePaymentUseCase{
 		orderRepo:         orderRepo,
 		userRepo:          userRepo,
 		paymentMethodRepo: paymentMethodRepo,
 		gw:                gw,
 		dueDateDays:       dueDateDays,
 	}
+	if len(marketServices) > 0 {
+		uc.markets = marketServices[0]
+	}
+	return uc
 }
 
 func (uc *CreatePaymentUseCase) Execute(ctx context.Context, in CreatePaymentInput) (*CreatePaymentOutput, error) {
@@ -102,6 +108,22 @@ func (uc *CreatePaymentUseCase) Execute(ctx context.Context, in CreatePaymentInp
 	}
 	if order.Status != entity.OrderStatusPending {
 		return nil, ErrOrderNotPending
+	}
+	if uc.markets != nil {
+		method := strings.ToLower(string(in.Method))
+		if method == strings.ToLower(string(service.PaymentMethodCreditCard)) {
+			method = "card"
+		}
+		route, err := uc.markets.ResolveCharge(ctx, order.MarketCountryCode, order.Currency, method, order.BuyerCountryCode)
+		if err != nil {
+			return nil, err
+		}
+		// Only Asaas is wired to this use case today. A configured market must
+		// never fall through to the wrong adapter while another provider is
+		// still awaiting its dedicated gateway implementation.
+		if !strings.EqualFold(route.Provider, "asaas") {
+			return nil, ErrPaymentNotConfigured
+		}
 	}
 
 	user, err := uc.userRepo.GetByID(ctx, in.UserID)

@@ -37,6 +37,16 @@ func (r *OrderRepository) Create(ctx context.Context, o *entity.Order) error {
 	if o.SellerPayoutCents != nil {
 		payoutPg = pgtype.Int8{Int64: *o.SellerPayoutCents, Valid: true}
 	}
+	var eventIDPg, organizationIDPg, revisionIDPg pgtype.UUID
+	if o.EventID != nil {
+		eventIDPg = pgtype.UUID{Bytes: *o.EventID, Valid: true}
+	}
+	if o.OrganizationID != nil {
+		organizationIDPg = pgtype.UUID{Bytes: *o.OrganizationID, Valid: true}
+	}
+	if o.MarketRevisionID != nil {
+		revisionIDPg = pgtype.UUID{Bytes: *o.MarketRevisionID, Valid: true}
+	}
 	_, err := r.queries.CreateOrder(ctx, pgdb.CreateOrderParams{
 		ID:                o.ID,
 		UserID:            o.UserID,
@@ -57,6 +67,12 @@ func (r *OrderRepository) Create(ctx context.Context, o *entity.Order) error {
 		SellerPayoutCents: payoutPg,
 		BuyerCountryCode:  o.BuyerCountryCode,
 		BuyerDocumentType: o.BuyerDocumentType,
+		EventID:           eventIDPg,
+		OrganizationID:    organizationIDPg,
+		MarketCountryCode: pgtype.Text{String: o.MarketCountryCode, Valid: o.MarketCountryCode != ""},
+		Currency:          pgtype.Text{String: o.Currency, Valid: o.Currency != ""},
+		CurrencyMinorUnit: pgtype.Int2{Int16: o.CurrencyMinorUnit, Valid: o.Currency != ""},
+		MarketRevisionID:  revisionIDPg,
 	})
 	if err != nil {
 		return fmt.Errorf("OrderRepository.Create: %w", err)
@@ -141,6 +157,8 @@ func (r *OrderRepository) ListPaidByEventID(ctx context.Context, eventID uuid.UU
 			&o.BuyerCep, &o.BuyerStreet, &o.BuyerNeighborhood, &o.BuyerCity, &o.BuyerState,
 			&o.Kind, &o.ResaleListingID, &o.SellerPayoutCents, &o.Gateway,
 			&o.BuyerCountryCode, &o.BuyerDocumentType,
+			&o.EventID, &o.OrganizationID, &o.MarketCountryCode, &o.Currency,
+			&o.CurrencyMinorUnit, &o.MarketRevisionID, &o.TotalMinor,
 		); err != nil {
 			return nil, fmt.Errorf("OrderRepository.ListPaidByEventID scan: %w", err)
 		}
@@ -203,6 +221,31 @@ func dbOrderToEntity(o pgdb.Order, resIDs []uuid.UUID) *entity.Order {
 		BuyerNeighborhood: o.BuyerNeighborhood,
 		BuyerCity:         o.BuyerCity,
 		BuyerState:        o.BuyerState,
+		TotalMinor:        o.TotalCents,
+	}
+	if o.EventID.Valid {
+		id := uuid.UUID(o.EventID.Bytes)
+		out.EventID = &id
+	}
+	if o.OrganizationID.Valid {
+		id := uuid.UUID(o.OrganizationID.Bytes)
+		out.OrganizationID = &id
+	}
+	if o.CurrencyMinorUnit.Valid {
+		out.CurrencyMinorUnit = o.CurrencyMinorUnit.Int16
+	}
+	if o.MarketCountryCode.Valid {
+		out.MarketCountryCode = o.MarketCountryCode.String
+	}
+	if o.Currency.Valid {
+		out.Currency = o.Currency.String
+	}
+	if o.TotalMinor.Valid {
+		out.TotalMinor = o.TotalMinor.Int64
+	}
+	if o.MarketRevisionID.Valid {
+		id := uuid.UUID(o.MarketRevisionID.Bytes)
+		out.MarketRevisionID = &id
 	}
 	if o.ResaleListingID.Valid {
 		u := uuid.UUID(o.ResaleListingID.Bytes)

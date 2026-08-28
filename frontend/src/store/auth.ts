@@ -5,7 +5,7 @@ export interface AuthUser {
   id: string;
   email: string;
   name: string;
-  countryCode?: "BR" | "ZA";
+  countryCode?: string;
   role: "user" | "admin" | "organizer";
 }
 

@@ -141,4 +141,5 @@ export const checkout = {
   reservingListing: "Reservando anúncio…",
   seeResale: "Ver revenda",
   backToResale: "Voltar para a revenda",
+  marketUnavailable: "As vendas para este evento ainda não estão disponíveis. Nenhum dado bancário ou de cartão será coletado.",
 } as const;

@@ -39,6 +39,11 @@ export interface Event {
   timeZone?: string;
   countryCode?: string;
   currency?: string;
+  minorUnit?: 0 | 2 | 3;
+  commerce?: {
+    status: "available" | "coming_soon" | "unavailable";
+    paymentMethods?: string[];
+  };
   status: EventStatus;
   serviceFeePercent: number;
   homeTeam: string;

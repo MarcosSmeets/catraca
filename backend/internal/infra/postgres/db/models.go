@@ -11,6 +11,20 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type Country struct {
+	Code            string `json:"code"`
+	Name            string `json:"name"`
+	DefaultCurrency string `json:"default_currency"`
+	DefaultLocale   string `json:"default_locale"`
+	Active          bool   `json:"active"`
+}
+
+type Currency struct {
+	Code      string `json:"code"`
+	Name      string `json:"name"`
+	MinorUnit int16  `json:"minor_unit"`
+}
+
 type Event struct {
 	ID                uuid.UUID          `json:"id"`
 	Title             string             `json:"title"`
@@ -92,6 +106,48 @@ type LedgerTransaction struct {
 	CreatedAt        time.Time   `json:"created_at"`
 }
 
+type Market struct {
+	CountryCode      string      `json:"country_code"`
+	ActiveRevisionID pgtype.UUID `json:"active_revision_id"`
+	CreatedAt        time.Time   `json:"created_at"`
+	UpdatedAt        time.Time   `json:"updated_at"`
+}
+
+type MarketPaymentRoute struct {
+	ID                uuid.UUID `json:"id"`
+	RevisionID        uuid.UUID `json:"revision_id"`
+	Operation         string    `json:"operation"`
+	Currency          string    `json:"currency"`
+	Provider          string    `json:"provider"`
+	Method            string    `json:"method"`
+	Priority          int16     `json:"priority"`
+	Enabled           bool      `json:"enabled"`
+	ProviderReady     bool      `json:"provider_ready"`
+	BuyerCountryCodes []byte    `json:"buyer_country_codes"`
+}
+
+type MarketRevision struct {
+	ID          uuid.UUID          `json:"id"`
+	CountryCode string             `json:"country_code"`
+	Version     int32              `json:"version"`
+	Status      string             `json:"status"`
+	Config      []byte             `json:"config"`
+	Reason      string             `json:"reason"`
+	CreatedBy   pgtype.UUID        `json:"created_by"`
+	CreatedAt   time.Time          `json:"created_at"`
+	ActivatedAt pgtype.Timestamptz `json:"activated_at"`
+}
+
+type MarketRevisionAudit struct {
+	ID          int64       `json:"id"`
+	CountryCode string      `json:"country_code"`
+	RevisionID  uuid.UUID   `json:"revision_id"`
+	Action      string      `json:"action"`
+	ActorUserID pgtype.UUID `json:"actor_user_id"`
+	Reason      string      `json:"reason"`
+	CreatedAt   time.Time   `json:"created_at"`
+}
+
 type Order struct {
 	ID                uuid.UUID   `json:"id"`
 	UserID            uuid.UUID   `json:"user_id"`
@@ -115,6 +171,13 @@ type Order struct {
 	Gateway           string      `json:"gateway"`
 	BuyerCountryCode  string      `json:"buyer_country_code"`
 	BuyerDocumentType string      `json:"buyer_document_type"`
+	EventID           pgtype.UUID `json:"event_id"`
+	OrganizationID    pgtype.UUID `json:"organization_id"`
+	MarketCountryCode pgtype.Text `json:"market_country_code"`
+	Currency          pgtype.Text `json:"currency"`
+	CurrencyMinorUnit pgtype.Int2 `json:"currency_minor_unit"`
+	MarketRevisionID  pgtype.UUID `json:"market_revision_id"`
+	TotalMinor        pgtype.Int8 `json:"total_minor"`
 }
 
 type OrderReservation struct {

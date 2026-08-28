@@ -10,6 +10,7 @@ import (
 
 	"github.com/marcos-smeets/catraca/backend/internal/domain/entity"
 	"github.com/marcos-smeets/catraca/backend/internal/domain/repository"
+	"github.com/marcos-smeets/catraca/backend/internal/domain/service"
 )
 
 var ErrOrderNotFree = errors.New("order is not zero-cost")
@@ -35,6 +36,7 @@ type ConfirmFreeOrderUseCase struct {
 	seatRepo        repository.SeatRepository
 	ticketRepo      repository.TicketRepository
 	broadcaster     SeatBroadcaster
+	markets         *service.MarketCapabilitiesService
 }
 
 func NewConfirmFreeOrderUseCase(
@@ -43,14 +45,19 @@ func NewConfirmFreeOrderUseCase(
 	seatRepo repository.SeatRepository,
 	ticketRepo repository.TicketRepository,
 	broadcaster SeatBroadcaster,
+	marketServices ...*service.MarketCapabilitiesService,
 ) *ConfirmFreeOrderUseCase {
-	return &ConfirmFreeOrderUseCase{
+	uc := &ConfirmFreeOrderUseCase{
 		orderRepo:       orderRepo,
 		reservationRepo: reservationRepo,
 		seatRepo:        seatRepo,
 		ticketRepo:      ticketRepo,
 		broadcaster:     broadcaster,
 	}
+	if len(marketServices) > 0 {
+		uc.markets = marketServices[0]
+	}
+	return uc
 }
 
 func (uc *ConfirmFreeOrderUseCase) Execute(ctx context.Context, in ConfirmFreeOrderInput) (*ConfirmFreeOrderOutput, error) {
@@ -69,6 +76,11 @@ func (uc *ConfirmFreeOrderUseCase) Execute(ctx context.Context, in ConfirmFreeOr
 	}
 	if order.TotalCents != 0 {
 		return nil, ErrOrderNotFree
+	}
+	if uc.markets != nil {
+		if _, err := uc.markets.Authorize(ctx, order.MarketCountryCode, service.MarketActionConfirmFree); err != nil {
+			return nil, err
+		}
 	}
 
 	reservations := make([]*entity.Reservation, 0, len(order.ReservationIDs))

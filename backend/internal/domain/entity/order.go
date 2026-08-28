@@ -22,6 +22,15 @@ type Order struct {
 	ReservationIDs  []uuid.UUID
 	ResaleListingID *uuid.UUID
 	TotalCents      int64
+	// TotalMinor is the canonical monetary amount. TotalCents remains as a
+	// compatibility alias while all currently enabled markets have 2 decimals.
+	TotalMinor        int64
+	EventID           *uuid.UUID
+	OrganizationID    *uuid.UUID
+	MarketCountryCode string
+	Currency          string
+	CurrencyMinorUnit int16
+	MarketRevisionID  *uuid.UUID
 	// SellerPayoutCents is set for resale orders: listing price minus platform fee (ledger for manual payout).
 	SellerPayoutCents *int64
 	GatewayPaymentID  string
@@ -81,6 +90,7 @@ func NewOrder(
 		ReservationIDs:    reservationIDs,
 		ResaleListingID:   resaleListingID,
 		TotalCents:        totalCents,
+		TotalMinor:        totalCents,
 		GatewayPaymentID:  gatewayPaymentID,
 		Status:            OrderStatusPending,
 		CreatedAt:         time.Now(),
@@ -101,6 +111,24 @@ func NewOrder(
 		return nil, err
 	}
 	return o, nil
+}
+
+// SetCommerceSnapshot freezes the event market used to price this order.
+func (o *Order) SetCommerceSnapshot(eventID, organizationID uuid.UUID, countryCode, currency string, minorUnit int16, revisionID *uuid.UUID) error {
+	money, err := NewMoney(o.TotalMinor, currency, minorUnit)
+	if err != nil {
+		return err
+	}
+	if eventID == uuid.Nil || organizationID == uuid.Nil || len(strings.TrimSpace(countryCode)) != 2 {
+		return errors.New("order commerce snapshot is invalid")
+	}
+	o.EventID = &eventID
+	o.OrganizationID = &organizationID
+	o.MarketCountryCode = strings.ToUpper(strings.TrimSpace(countryCode))
+	o.Currency = money.Currency
+	o.CurrencyMinorUnit = money.MinorUnit
+	o.MarketRevisionID = revisionID
+	return nil
 }
 
 func (o *Order) Validate() error {
@@ -128,6 +156,9 @@ func (o *Order) Validate() error {
 	}
 	if o.TotalCents < 0 {
 		return errors.New("order total must not be negative")
+	}
+	if o.TotalMinor != o.TotalCents {
+		return errors.New("order total aliases do not match")
 	}
 	if o.BuyerCountryCode == "BR" && strings.TrimSpace(o.BuyerCPF) == "" {
 		return errors.New("buyer CPF is required for Brazilian orders")

@@ -89,6 +89,7 @@ func main() {
 	paymentInboxRepo := pginfra.NewPaymentWebhookInboxRepository(pool)
 	adminMetricsRepo := pginfra.NewAdminMetricsRepository(pool)
 	financeRepo := pginfra.NewFinanceRepository(pool)
+	marketRepo := pginfra.NewMarketRepository(pool)
 	paymentMethodRepo := pginfra.NewUserPaymentMethodRepository(pool)
 	notificationPrefRepo := pginfra.NewUserNotificationPrefRepository(pool)
 	favoriteSportRepo := pginfra.NewUserFavoriteSportRepository(pool)
@@ -119,6 +120,7 @@ func main() {
 	qrSigner := qrinfra.NewHMACSigner(cfg.QRSecret)
 	var paymentGateway service.PaymentGateway = asaasinfra.NewGateway(cfg.AsaasAPIKey, cfg.AsaasBaseURL, cfg.AsaasWebhookToken)
 	paymentProviderRouter := service.NewPaymentProviderRouter(paymentGateway.IsConfigured(), false)
+	marketCapabilities := service.NewMarketCapabilitiesService(marketRepo)
 
 	// --- SSE Hub ---
 	sseHub := sse.NewHub()
@@ -136,13 +138,13 @@ func main() {
 	listSeatsUC := userevents.NewListSeatsUseCase(getEventUC, seatRepo)
 	cancelEventUC := userevents.NewCancelEventUseCase(eventRepo, orderRepo, ticketRepo, eventCancelRefundRepo)
 
-	reserveSeatUC := reservationuc.NewReserveSeatUseCase(seatRepo, reservationRepo, eventRepo, seatLocker)
+	reserveSeatUC := reservationuc.NewReserveSeatUseCase(seatRepo, reservationRepo, eventRepo, seatLocker, marketCapabilities)
 	releaseSeatUC := reservationuc.NewReleaseSeatUseCase(reservationRepo, seatRepo, seatLocker)
 
-	createOrderUC := orderuc.NewCreateOrderUseCase(reservationRepo, seatRepo, eventRepo, orderRepo)
-	createPaymentUC := orderuc.NewCreatePaymentUseCase(orderRepo, userRepo, paymentMethodRepo, paymentGateway, cfg.AsaasDueDateDays)
+	createOrderUC := orderuc.NewCreateOrderUseCase(reservationRepo, seatRepo, eventRepo, orderRepo, marketCapabilities)
+	createPaymentUC := orderuc.NewCreatePaymentUseCase(orderRepo, userRepo, paymentMethodRepo, paymentGateway, cfg.AsaasDueDateDays, marketCapabilities)
 	regeneratePixUC := orderuc.NewRegeneratePixUseCase(orderRepo, userRepo, reservationRepo, paymentGateway, cfg.AsaasDueDateDays)
-	confirmFreeOrderUC := orderuc.NewConfirmFreeOrderUseCase(orderRepo, reservationRepo, seatRepo, ticketRepo, sseSeatBroadcaster{hub: sseHub})
+	confirmFreeOrderUC := orderuc.NewConfirmFreeOrderUseCase(orderRepo, reservationRepo, seatRepo, ticketRepo, sseSeatBroadcaster{hub: sseHub}, marketCapabilities)
 	getOrderUC := orderuc.NewGetOrderUseCase(orderRepo)
 	listOrdersUC := orderuc.NewListOrdersUseCase(orderRepo)
 
@@ -178,9 +180,10 @@ func main() {
 	eventHandler := httphandler.NewEventHandler(listEventsUC, getEventUC, listSeatsUC, orgRepo, sectionRepo)
 	sseHandler := httphandler.NewSSEHandler(sseHub, orgRepo, getEventUC)
 	asaasWebhookHandler := httphandler.NewAsaasWebhookHandler(paymentInboxRepo)
-	adminHandler := httphandler.NewAdminHandler(venueRepo, eventRepo, seatRepo, sectionRepo, orgRepo, userRepo, sportRepo, leagueRepo, cancelEventUC)
+	adminHandler := httphandler.NewAdminHandler(venueRepo, eventRepo, seatRepo, sectionRepo, orgRepo, userRepo, sportRepo, leagueRepo, cancelEventUC, marketCapabilities)
 	adminMetricsHandler := httphandler.NewAdminMetricsHandler(adminMetricsRepo)
 	adminFinanceHandler := httphandler.NewAdminFinanceHandler(financeRepo, orgRepo, paymentProviderRouter)
+	marketHandler := httphandler.NewMarketHandler(marketRepo, marketCapabilities, eventRepo)
 
 	var subscriptionUC *orguc.CreateSubscriptionUseCase
 	if cfg.AsaasSubscriptionAmountCents > 0 {
@@ -196,18 +199,22 @@ func main() {
 	adminTicketHandler := httphandler.NewAdminTicketHandler(scanTicketUC)
 	liveQRHandler := httphandler.NewLiveQRHandler(issueLiveQRUC)
 	resaleHandler := httphandler.NewResaleHandler(httphandler.ResaleHandlerDeps{
-		CreateListing:    createResaleListingUC,
-		CancelListing:    cancelResaleListingUC,
-		ListMine:         listMyResalesUC,
-		ListByEvent:      listEventResalesUC,
-		ListGlobal:       listGlobalResalesUC,
-		Quote:            quoteResaleUC,
-		ReserveHold:      reserveResaleHoldUC,
-		ReleaseHold:      releaseResaleHoldUC,
-		CreateCheckout:   createResaleCheckoutUC,
-		OrganizationRepo: orgRepo,
-		GetEventUC:       getEventUC,
-		PaymentEnabled:   paymentGateway.IsConfigured(),
+		CreateListing:      createResaleListingUC,
+		CancelListing:      cancelResaleListingUC,
+		ListMine:           listMyResalesUC,
+		ListByEvent:        listEventResalesUC,
+		ListGlobal:         listGlobalResalesUC,
+		Quote:              quoteResaleUC,
+		ReserveHold:        reserveResaleHoldUC,
+		ReleaseHold:        releaseResaleHoldUC,
+		CreateCheckout:     createResaleCheckoutUC,
+		OrganizationRepo:   orgRepo,
+		GetEventUC:         getEventUC,
+		PaymentEnabled:     paymentGateway.IsConfigured(),
+		MarketCapabilities: marketCapabilities,
+		ListingRepository:  resaleListingRepo,
+		TicketRepository:   ticketRepo,
+		EventRepository:    eventRepo,
 	})
 
 	userHandler := httphandler.NewUserHandler(httphandler.UserDeps{
@@ -244,7 +251,7 @@ func main() {
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins:   cfg.CORSAllowedOrigins,
 		AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
-		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type"},
+		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "If-Match"},
 		AllowCredentials: true,
 		MaxAge:           300,
 	}))
@@ -286,6 +293,10 @@ func main() {
 	r.Get("/catalog/sports", catalogHandler.ListSportsPublic)
 	r.Get("/catalog/leagues", catalogHandler.ListLeaguesPublic)
 	r.Get("/catalog/teams", catalogHandler.ListTeamsPublic)
+	r.Get("/countries", marketHandler.ListCountries)
+	r.Get("/markets", marketHandler.ListPublic)
+	r.Get("/markets/{countryCode}/capabilities", marketHandler.GetPublic)
+	r.Get("/capabilities", marketHandler.GetEventCapabilities)
 
 	// Asaas webhook (token in `asaas-access-token` header). Asaas retries failed
 	// deliveries; the rate limit is generous enough to absorb their retry storms
@@ -383,6 +394,12 @@ func main() {
 		r.Get("/admin/finance/summary", adminFinanceHandler.GetSummary)
 		r.Get("/admin/finance/transactions", adminFinanceHandler.ListTransactions)
 		r.Get("/admin/finance/payouts", adminFinanceHandler.ListPayouts)
+		r.Get("/admin/platform/markets", marketHandler.ListAdmin)
+		r.Post("/admin/platform/markets", marketHandler.CreateAdmin)
+		r.Get("/admin/platform/markets/{countryCode}", marketHandler.GetAdmin)
+		r.Put("/admin/platform/markets/{countryCode}", marketHandler.PutDraft)
+		r.Post("/admin/platform/markets/{countryCode}/activate", marketHandler.Activate)
+		r.Get("/admin/platform/markets/{countryCode}/revisions", marketHandler.ListRevisions)
 		r.Get("/admin/organizations", adminOrganizationsHandler.List)
 		r.Get("/admin/organizer-leads", organizerLeadHandler.List)
 		r.Patch("/admin/organizer-leads/{id}", organizerLeadHandler.Patch)

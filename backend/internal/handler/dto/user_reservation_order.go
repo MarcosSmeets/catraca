@@ -48,10 +48,13 @@ type CreateOrderRequest struct {
 // /orders/{id}/payment; free orders (totalCents == 0) proceed via POST
 // /orders/{id}/confirm-free.
 type CreateOrderResponse struct {
-	OrderID        string `json:"orderId"`
-	TotalCents     int64  `json:"totalCents"`
-	Status         string `json:"status"`
-	PaymentEnabled bool   `json:"paymentEnabled"`
+	OrderID           string `json:"orderId"`
+	TotalCents        int64  `json:"totalCents"`
+	TotalMinor        int64  `json:"totalMinor"`
+	Currency          string `json:"currency"`
+	CurrencyMinorUnit int16  `json:"currencyMinorUnit"`
+	Status            string `json:"status"`
+	PaymentEnabled    bool   `json:"paymentEnabled"`
 }
 
 // ConfirmFreeOrderResponse is returned by POST /orders/{id}/confirm-free

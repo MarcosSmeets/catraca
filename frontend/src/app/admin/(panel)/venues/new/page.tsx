@@ -1,22 +1,13 @@
 "use client";
 
 import { useTranslations } from "@/components/i18n/LocaleProvider";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button, Input } from "@/components/ui";
 import { adminCreateVenue } from "@/lib/admin-api";
 import { ApiError } from "@/lib/api";
-
-const STATES = [
-  "AC","AL","AP","AM","BA","CE","DF","ES","GO","MA",
-  "MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN",
-  "RS","RO","RR","SC","SP","SE","TO",
-];
-const COUNTRIES = [
-  { code: "BR", label: "Brasil", timeZone: "America/Sao_Paulo" },
-  { code: "ZA", label: "South Africa", timeZone: "Africa/Johannesburg" },
-] as const;
+import { useMarkets, useMarketCapabilities } from "@/lib/markets-api";
 
 export default function NewVenuePage() {
   const { m } = useTranslations();
@@ -26,13 +17,23 @@ export default function NewVenuePage() {
   const [name, setName] = useState("");
   const [city, setCity] = useState("");
   const [state, setState] = useState("");
-  const [countryCode, setCountryCode] = useState("BR");
+  const { data: markets, isLoading: marketsLoading, isError: marketsError } = useMarkets();
+  const [countryCode, setCountryCode] = useState("");
+  const { data: capabilities } = useMarketCapabilities(countryCode);
   const [postalCode, setPostalCode] = useState("");
   const [addressLine1, setAddressLine1] = useState("");
   const [addressLine2, setAddressLine2] = useState("");
-  const [timeZone, setTimeZone] = useState("America/Sao_Paulo");
+  const [timeZone, setTimeZone] = useState("");
   const [capacity, setCapacity] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const administrativeArea = capabilities?.addressFields.find((field) => field.key === "administrativeArea");
+
+  useEffect(() => {
+    if (countryCode || !markets?.length) return;
+    const first = markets.find((market) => market.catalogEnabled) ?? markets[0];
+    setCountryCode(first.countryCode);
+    setTimeZone(first.timeZones[0] ?? "");
+  }, [countryCode, markets]);
 
   const { mutate, isPending } = useMutation({
     mutationFn: adminCreateVenue,
@@ -50,9 +51,10 @@ export default function NewVenuePage() {
     const next: Record<string, string> = {};
     if (!name.trim()) next.name = m.admin.nomeEObrigatorio;
     if (!city.trim()) next.city = m.admin.cidadeEObrigatoria;
-    if (!state) next.state = m.admin.ufEObrigatorio;
-    if (!postalCode.trim()) next.postalCode = m.admin.postalCodeRequired;
-    if (!addressLine1.trim()) next.addressLine1 = m.admin.addressRequired;
+    if (!countryCode) next.countryCode = m.admin.countryLabel;
+    if (administrativeArea?.required && !state) next.state = m.admin.ufEObrigatorio;
+    if (capabilities?.addressFields.find((field) => field.key === "postalCode")?.required && !postalCode.trim()) next.postalCode = m.admin.postalCodeRequired;
+    if (capabilities?.addressFields.find((field) => field.key === "addressLine1")?.required && !addressLine1.trim()) next.addressLine1 = m.admin.addressRequired;
     if (!timeZone) next.timeZone = m.admin.timezoneRequired;
     const cap = parseInt(capacity, 10);
     if (!capacity || isNaN(cap) || cap <= 0) next.capacity = m.admin.capacidadeDeveSerUmNumero;
@@ -85,11 +87,13 @@ export default function NewVenuePage() {
         <div className="flex flex-col gap-1.5">
           <label htmlFor="venue-country" className="text-xs font-display font-semibold uppercase tracking-tight text-on-surface/60">{m.admin.countryLabel}</label>
           <select id="venue-country" value={countryCode} onChange={(e) => {
-            const country = COUNTRIES.find((item) => item.code === e.target.value) ?? COUNTRIES[0];
-            setCountryCode(country.code); setTimeZone(country.timeZone); setState("");
+            const market = markets?.find((item) => item.countryCode === e.target.value);
+            setCountryCode(e.target.value); setTimeZone(market?.timeZones[0] ?? ""); setState("");
           }} className="w-full bg-surface-lowest px-4 py-3 text-sm text-on-surface font-body rounded-sm border border-outline-variant focus:outline-none focus:border-accent">
-            {COUNTRIES.map((country) => <option key={country.code} value={country.code}>{country.label}</option>)}
+            <option value="" disabled>{marketsLoading ? "…" : m.admin.selecione}</option>
+            {markets?.filter((market) => market.catalogEnabled).map((market) => <option key={market.countryCode} value={market.countryCode}>{market.countryCode}</option>)}
           </select>
+          {marketsError && <span className="text-xs text-error font-body">{m.admin.erroAoCadastrarEstadio}</span>}
         </div>
         <Input
           label={m.admin.nome}
@@ -106,10 +110,11 @@ export default function NewVenuePage() {
           error={errors.city}
         />
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-display font-semibold uppercase tracking-tight text-on-surface/60">
-            {countryCode === "BR" ? "Estado (UF)" : m.admin.provinceLabel}
+          <label htmlFor="venue-administrative-area" className="text-xs font-display font-semibold uppercase tracking-tight text-on-surface/60">
+            {administrativeArea?.label ?? m.admin.provinceLabel}
           </label>
-          <select
+          {administrativeArea?.options?.length ? <select
+            id="venue-administrative-area"
             value={state}
             onChange={(e) => setState(e.target.value)}
             className={[
@@ -122,12 +127,12 @@ export default function NewVenuePage() {
               .join(" ")}
           >
             <option value="">{m.admin.selecione}</option>
-            {(countryCode === "BR" ? STATES : ["EC", "FS", "GP", "KZN", "LP", "MP", "NC", "NW", "WC"]).map((uf) => (
-              <option key={uf} value={uf}>
-                {uf}
+            {administrativeArea.options.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
               </option>
             ))}
-          </select>
+          </select> : <input id="venue-administrative-area" className="w-full bg-surface-lowest px-4 py-3 text-sm text-on-surface font-body rounded-sm border border-outline-variant focus:outline-none focus:border-accent" value={state} onChange={(event) => setState(event.target.value)} />}
           {errors.state && (
             <span className="text-xs text-error font-body">{errors.state}</span>
           )}
@@ -135,7 +140,14 @@ export default function NewVenuePage() {
         <Input label={m.admin.addressLabel} value={addressLine1} onChange={(e) => setAddressLine1(e.target.value)} error={errors.addressLine1} />
         <Input label={m.admin.addressLine2Optional} value={addressLine2} onChange={(e) => setAddressLine2(e.target.value)} />
         <Input label={m.admin.postalCodeLabel} value={postalCode} onChange={(e) => setPostalCode(e.target.value)} error={errors.postalCode} />
-        <Input label={m.admin.timezoneLabel} value={timeZone} onChange={(e) => setTimeZone(e.target.value)} error={errors.timeZone} aria-describedby="venue-time-zone-help" />
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="venue-time-zone" className="text-xs font-display font-semibold uppercase tracking-tight text-on-surface/60">{m.admin.timezoneLabel}</label>
+          <select id="venue-time-zone" value={timeZone} onChange={(event) => setTimeZone(event.target.value)} aria-describedby="venue-time-zone-help" className="w-full bg-surface-lowest px-4 py-3 text-sm text-on-surface font-body rounded-sm border border-outline-variant focus:outline-none focus:border-accent">
+            <option value="">{m.admin.selecione}</option>
+            {capabilities?.timeZones.map((zone) => <option key={zone} value={zone}>{zone}</option>)}
+          </select>
+          {errors.timeZone && <span className="text-xs text-error font-body">{errors.timeZone}</span>}
+        </div>
         <p id="venue-time-zone-help" className="-mt-4 text-xs text-on-surface/50 font-body">{m.admin.ianaTimezoneHint}</p>
         <Input
           label={m.admin.capacidade}
@@ -154,7 +166,7 @@ export default function NewVenuePage() {
         )}
 
         <div className="flex gap-3 pt-2">
-          <Button type="submit" variant="primary" disabled={isPending}>
+          <Button type="submit" variant="primary" disabled={isPending || marketsLoading || marketsError || !capabilities}>
             {isPending ? m.admin.saving : m.admin.cadastrarEstadio2}
           </Button>
           <Button

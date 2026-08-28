@@ -28,8 +28,20 @@ export function detectLocale(input: {
     : "en";
 }
 
-export function formatCurrencyLocale(valueCents: number, locale: Locale, currency = "BRL") {
-  return new Intl.NumberFormat(locale, { style: "currency", currency }).format(valueCents / 100);
+export interface Money {
+  amountMinor: number;
+  currency: string;
+  minorUnit: 0 | 2 | 3;
+}
+
+export function formatMoneyLocale(money: Money, locale: Locale) {
+  return new Intl.NumberFormat(locale, { style: "currency", currency: money.currency }).format(
+    money.amountMinor / 10 ** money.minorUnit
+  );
+}
+
+export function formatCurrencyLocale(valueMinor: number, locale: Locale, currency = "BRL", minorUnit = 2) {
+  return formatMoneyLocale({ amountMinor: valueMinor, currency, minorUnit: minorUnit as 0 | 2 | 3 }, locale);
 }
 
 export function formatDateLocale(value: string | Date, locale: Locale, timeZone = "America/Sao_Paulo") {

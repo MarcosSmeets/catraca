@@ -12,10 +12,10 @@ import (
 )
 
 var (
-	ErrSeatNotAvailable  = errors.New("one or more seats are not available")
-	ErrSeatAlreadyLocked = errors.New("one or more seats are already locked")
-	ErrMaxSeatsExceeded  = errors.New("cannot reserve more than 6 seats per order")
-	ErrSeatWrongEvent    = errors.New("seat does not belong to the event")
+	ErrSeatNotAvailable     = errors.New("one or more seats are not available")
+	ErrSeatAlreadyLocked    = errors.New("one or more seats are already locked")
+	ErrMaxSeatsExceeded     = errors.New("cannot reserve more than 6 seats per order")
+	ErrSeatWrongEvent       = errors.New("seat does not belong to the event")
 	ErrOrganizationMismatch = errors.New("event does not belong to this organization")
 )
 
@@ -37,6 +37,7 @@ type ReserveSeatUseCase struct {
 	reservationRepo repository.ReservationRepository
 	eventRepo       repository.EventRepository
 	seatLocker      service.SeatLockerService
+	markets         *service.MarketCapabilitiesService
 }
 
 func NewReserveSeatUseCase(
@@ -44,13 +45,18 @@ func NewReserveSeatUseCase(
 	reservationRepo repository.ReservationRepository,
 	eventRepo repository.EventRepository,
 	seatLocker service.SeatLockerService,
+	marketServices ...*service.MarketCapabilitiesService,
 ) *ReserveSeatUseCase {
-	return &ReserveSeatUseCase{
+	uc := &ReserveSeatUseCase{
 		seatRepo:        seatRepo,
 		reservationRepo: reservationRepo,
 		eventRepo:       eventRepo,
 		seatLocker:      seatLocker,
 	}
+	if len(marketServices) > 0 {
+		uc.markets = marketServices[0]
+	}
+	return uc
 }
 
 func (uc *ReserveSeatUseCase) Execute(ctx context.Context, input ReserveSeatInput) (*ReserveSeatOutput, error) {
@@ -61,14 +67,19 @@ func (uc *ReserveSeatUseCase) Execute(ctx context.Context, input ReserveSeatInpu
 		return nil, ErrMaxSeatsExceeded
 	}
 
-	if input.ExpectedOrganizationID != nil {
-		ev, err := uc.eventRepo.GetByID(ctx, input.EventID)
-		if err != nil {
-			if errors.Is(err, repository.ErrNotFound) {
-				return nil, repository.ErrNotFound
-			}
-			return nil, fmt.Errorf("reserve seat: get event: %w", err)
+	ev, err := uc.eventRepo.GetByID(ctx, input.EventID)
+	if err != nil {
+		if errors.Is(err, repository.ErrNotFound) {
+			return nil, repository.ErrNotFound
 		}
+		return nil, fmt.Errorf("reserve seat: get event: %w", err)
+	}
+	if uc.markets != nil {
+		if _, err := uc.markets.Authorize(ctx, ev.CountryCode, service.MarketActionReserve); err != nil {
+			return nil, err
+		}
+	}
+	if input.ExpectedOrganizationID != nil {
 		if ev.Venue == nil || ev.Venue.OrganizationID != *input.ExpectedOrganizationID {
 			return nil, ErrOrganizationMismatch
 		}

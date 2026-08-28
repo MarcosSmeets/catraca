@@ -140,4 +140,5 @@ export const checkout = {
   reservingListing: "Holding the listing…",
   seeResale: "View resale",
   backToResale: "Back to resale",
+  marketUnavailable: "Sales for this event are not available yet. No bank or card details will be collected.",
 } as const;

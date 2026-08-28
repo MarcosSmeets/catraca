@@ -22,6 +22,7 @@ import {
 import { createPayment, regeneratePixPayment, type CreatePaymentResponse } from "@/lib/payment-api";
 import { confirmFreeOrder } from "@/lib/orders-api";
 import { toast } from "sonner";
+import { useCountries, useEventCapabilities } from "@/lib/markets-api";
 
 type Step = "payment" | "confirm" | "pix";
 type PaymentMethod = "PIX" | "CREDIT_CARD";
@@ -115,12 +116,15 @@ function CheckoutPageInner() {
   const reservationIds = useCartStore((s) => s.reservationIds);
   const organizationSlug = useCartStore((s) => s.organizationSlug);
   const accessToken = useAuthStore((s) => s.accessToken);
+  const currentUser = useAuthStore((s) => s.user);
 
   const seats = items.map((i) => i.seat);
   const subtotal = seats.reduce((s, seat) => s + seat.priceCents, 0);
   const fee = event ? Math.round(subtotal * (event.serviceFeePercent / 100)) : 0;
   const total = subtotal + fee;
-  const isBrazilianCheckout = (event?.countryCode ?? "BR") === "BR";
+  const currency = event?.currency ?? "BRL";
+  const minorUnit = event?.minorUnit ?? 2;
+  const { data: countries } = useCountries();
   const [resaleTotalCents, setResaleTotalCents] = useState<number | null>(null);
 
   const [step, setStep] = useState<Step>("payment");
@@ -150,13 +154,6 @@ function CheckoutPageInner() {
     toast.message(m.checkout.paymentCancelled);
   }, [canceled, m]);
 
-  useEffect(() => {
-    if (!isBrazilianCheckout) {
-      setPaymentMethod("CREDIT_CARD");
-      setInstallments(1);
-    }
-  }, [isBrazilianCheckout]);
-
   const [form, setForm] = useState({
     name: "",
     cpf: "",
@@ -167,7 +164,18 @@ function CheckoutPageInner() {
     neighborhood: "",
     city: "",
     state: "",
+    countryCode: currentUser?.countryCode ?? "",
   });
+  const { data: eventCapabilities, isLoading: capabilitiesLoading } = useEventCapabilities(event?.id, event?.countryCode, form.countryCode || undefined);
+  const legacyBrazilCheckout = !eventCapabilities && event?.countryCode === "BR";
+  const checkoutEnabled = eventCapabilities?.checkoutEnabled ?? (event?.commerce?.status === "available" || legacyBrazilCheckout);
+  const paymentsEnabled = total === 0 || (eventCapabilities?.paymentsEnabled ?? legacyBrazilCheckout);
+  const paymentMethods = (eventCapabilities?.paymentMethods ?? (legacyBrazilCheckout ? ["PIX", "CREDIT_CARD"] : [])).map((method) => method.toUpperCase());
+  const supportsPix = paymentMethods.includes("PIX");
+  const supportsCard = paymentMethods.includes("CREDIT_CARD") || paymentMethods.includes("CARD");
+  const cpfDocument = eventCapabilities?.documents.find((document) => document.type === "CPF");
+  const requiresCpf = cpfDocument?.required ?? (legacyBrazilCheckout && form.countryCode === "BR");
+  const isBrazilianBuyer = form.countryCode === "BR";
   const [card, setCard] = useState({
     holderName: "",
     number: "",
@@ -176,6 +184,19 @@ function CheckoutPageInner() {
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [cepLoading, setCepLoading] = useState(false);
+
+  useEffect(() => {
+    if (!supportsPix && supportsCard) {
+      setPaymentMethod("CREDIT_CARD");
+      setInstallments(1);
+    }
+  }, [supportsPix, supportsCard]);
+
+  useEffect(() => {
+    if (form.countryCode || !countries?.length) return;
+    const preferred = currentUser?.countryCode;
+    updateField("countryCode", countries.some((country) => country.code === preferred) ? preferred! : countries[0].code);
+  }, [countries, currentUser?.countryCode, form.countryCode]);
 
   // Hydrate `step`, buyer form, payment method, and PIX payload from a session
   // draft when the user returns to /checkout while an order is still pending.
@@ -216,7 +237,7 @@ function CheckoutPageInner() {
         }
       }
 
-      setForm(draft.form);
+      setForm((current) => ({ ...current, ...draft.form, countryCode: draft.form.countryCode ?? current.countryCode }));
       setPaymentMethod(draft.paymentMethod);
       setInstallments(draft.installments);
 
@@ -310,15 +331,16 @@ function CheckoutPageInner() {
     const next: Record<string, string> = {};
     if (!form.name.trim()) next.name = m.checkout.nameRequired;
     if (!form.email.trim()) next.email = m.checkout.emailRequired;
-    if (isBrazilianCheckout && !form.cpf.trim()) {
+    if (!form.countryCode) next.countryCode = m.auth.countryLabel;
+    if (requiresCpf && !form.cpf.trim()) {
       next.cpf = m.checkout.cpfRequired;
-    } else if (isBrazilianCheckout && !validateCpf(form.cpf)) {
+    } else if (requiresCpf && !validateCpf(form.cpf)) {
       next.cpf = m.checkout.cpfInvalid;
     }
     if (!form.cep.trim()) next.cep = m.checkout.zipRequired;
-    if (!isBrazilianCheckout && !form.street.trim()) next.street = m.checkout.streetLabel;
-    if (!isBrazilianCheckout && !form.city.trim()) next.city = m.checkout.cityLabel;
-    if (paymentMethod === "CREDIT_CARD") {
+    if (!form.street.trim()) next.street = m.checkout.streetLabel;
+    if (!form.city.trim()) next.city = m.checkout.cityLabel;
+    if (total > 0 && paymentMethod === "CREDIT_CARD") {
       if (!card.holderName.trim()) next.holderName = m.checkout.holderRequired;
       if (!validatePan(card.number)) next.number = m.checkout.cardNumberInvalid;
       const expDigits = card.expiry.replace(/\D/g, "");
@@ -336,12 +358,12 @@ function CheckoutPageInner() {
       opts.push({
         value: i,
         label: i === 1
-          ? `1x ${m.checkout.installmentOf} ${formatCurrencyLocale(total, locale)} ${m.checkout.inCash}`
-          : `${i}x ${m.checkout.installmentOf} ${formatCurrencyLocale(part, locale)}`,
+          ? `1x ${m.checkout.installmentOf} ${formatCurrencyLocale(total, locale, currency, minorUnit)} ${m.checkout.inCash}`
+          : `${i}x ${m.checkout.installmentOf} ${formatCurrencyLocale(part, locale, currency, minorUnit)}`,
       });
     }
     return opts;
-  }, [total, m, locale]);
+  }, [total, m, locale, currency, minorUnit]);
 
   async function ensureOrder(): Promise<{ orderId: string; paymentEnabled: boolean; status: string } | null> {
     const pendingId =
@@ -384,8 +406,8 @@ function CheckoutPageInner() {
         buyerName: form.name,
         buyerEmail: form.email,
         buyerCpf: form.cpf,
-        buyerCountryCode: event?.countryCode ?? "BR",
-        buyerDocumentType: isBrazilianCheckout ? "CPF" : "",
+        buyerCountryCode: form.countryCode,
+        buyerDocumentType: requiresCpf ? "CPF" : "",
         buyerPhone: form.phone,
         buyerCep: form.cep,
         buyerStreet: form.street,
@@ -555,6 +577,14 @@ function CheckoutPageInner() {
                         error={errors.name}
                       />
                     </div>
+                    <div className="sm:col-span-2 flex flex-col gap-1.5">
+                      <label htmlFor="checkout-buyer-country" className="text-xs font-display font-semibold uppercase tracking-tight text-on-surface/60">{m.auth.countryLabel}</label>
+                      <select id="checkout-buyer-country" value={form.countryCode} onChange={(e) => updateField("countryCode", e.target.value)} className="w-full bg-surface-high border border-outline-variant rounded-md px-3 py-3 text-sm font-body text-on-surface focus:outline-none focus:ring-1 focus:ring-accent">
+                        <option value="" disabled>{m.auth.countryLabel}</option>
+                        {countries?.map((country) => <option key={country.code} value={country.code}>{country.name}</option>)}
+                      </select>
+                      {errors.countryCode && <span className="text-xs text-error font-body">{errors.countryCode}</span>}
+                    </div>
                     <Input
                       label={m.auth.emailLabel}
                       type="email"
@@ -563,7 +593,7 @@ function CheckoutPageInner() {
                       onChange={(e) => updateField("email", e.target.value)}
                       error={errors.email}
                     />
-                    {isBrazilianCheckout && <Input
+                    {requiresCpf && <Input
                       label="CPF"
                       placeholder="000.000.000-00"
                       value={form.cpf}
@@ -591,11 +621,11 @@ function CheckoutPageInner() {
                         label={m.common.zipCode}
                         placeholder={m.checkout.zipPlaceholder}
                         value={form.cep}
-                        onChange={(e) => isBrazilianCheckout ? handleCepChange(e.target.value) : updateField("cep", e.target.value)}
+                        onChange={(e) => isBrazilianBuyer ? handleCepChange(e.target.value) : updateField("cep", e.target.value)}
                         error={errors.cep}
-                        inputMode={isBrazilianCheckout ? "numeric" : "text"}
+                        inputMode={isBrazilianBuyer ? "numeric" : "text"}
                       />
-                      {isBrazilianCheckout && cepLoading && (
+                      {isBrazilianBuyer && cepLoading && (
                         <span className="absolute right-3 top-9 text-xs text-on-surface/40 font-body animate-pulse">
                           Buscando…
                         </span>
@@ -623,7 +653,7 @@ function CheckoutPageInner() {
                       onChange={(e) => updateField("city", e.target.value)}
                       error={errors.city}
                     />
-                    {!isBrazilianCheckout && <Input
+                    {!isBrazilianBuyer && <Input
                       label="Province"
                       placeholder="Gauteng"
                       value={form.state}
@@ -643,8 +673,7 @@ function CheckoutPageInner() {
                     </p>
                   ) : (
                     <div className="flex gap-2 mb-6">
-                      {isBrazilianCheckout &&
-                      <button
+                      {supportsPix && <button
                         type="button"
                         onClick={() => setPaymentMethod("PIX")}
                         className={[
@@ -656,7 +685,7 @@ function CheckoutPageInner() {
                       >
                         PIX
                       </button>}
-                      <button
+                      {supportsCard && <button
                         type="button"
                         onClick={() => setPaymentMethod("CREDIT_CARD")}
                         className={[
@@ -667,11 +696,11 @@ function CheckoutPageInner() {
                         ].join(" ")}
                       >
                         {m.checkout.creditCard}
-                      </button>
+                      </button>}
                     </div>
                   )}
 
-                  {total > 0 && paymentMethod === "CREDIT_CARD" && (
+                  {total > 0 && !capabilitiesLoading && supportsCard && paymentsEnabled && paymentMethod === "CREDIT_CARD" && (
                     <div className="flex flex-col gap-4">
                       <Input
                         label={m.checkout.cardHolder}
@@ -713,7 +742,7 @@ function CheckoutPageInner() {
                           autoComplete="cc-csc"
                         />
                       </div>
-                      {isBrazilianCheckout && <div>
+                      {legacyBrazilCheckout && <div>
                         <label className="block text-xs font-display font-semibold uppercase tracking-tight text-on-surface/60 mb-2">
                           Parcelas
                         </label>
@@ -731,9 +760,9 @@ function CheckoutPageInner() {
                       </div>}
                     </div>
                   )}
-                  {total > 0 && !isBrazilianCheckout && (
+                  {total > 0 && !capabilitiesLoading && (!checkoutEnabled || !paymentsEnabled || paymentMethods.length === 0) && (
                     <p className="mb-5 rounded-md bg-warning/10 px-4 py-3 text-sm font-body text-on-surface" role="status">
-                      International card payments are awaiting activation for this organizer. No bank or card data will be collected until the payment corridor is approved.
+                      {m.checkout.marketUnavailable}
                     </p>
                   )}
                   {total > 0 && paymentMethod === "PIX" && (
@@ -746,7 +775,7 @@ function CheckoutPageInner() {
                 <Button
                   fullWidth
                   size="lg"
-                  disabled={!isBrazilianCheckout && total > 0}
+                  disabled={capabilitiesLoading || !checkoutEnabled || !paymentsEnabled || (total > 0 && paymentMethods.length === 0)}
                   onClick={() => {
                     if (validatePayment()) setStep("confirm");
                   }}
@@ -780,7 +809,7 @@ function CheckoutPageInner() {
                           ? "PIX"
                           : `${m.checkout.creditCard}${
                               installments > 1
-                                ? ` — ${installments}x ${m.checkout.installmentOf} ${formatCurrencyLocale(Math.ceil(total / installments), locale)}`
+                                ? ` — ${installments}x ${m.checkout.installmentOf} ${formatCurrencyLocale(Math.ceil(total / installments), locale, currency, minorUnit)}`
                                 : ""
                             }`}
                       </span>
@@ -790,7 +819,7 @@ function CheckoutPageInner() {
                         {m.common.total}
                       </span>
                       <span className="font-display font-black text-on-surface tracking-tight">
-                        {formatCurrencyLocale(total, locale)}
+                        {formatCurrencyLocale(total, locale, currency, minorUnit)}
                       </span>
                     </div>
                   </div>
@@ -807,7 +836,7 @@ function CheckoutPageInner() {
                       ? m.checkout.processing
                       : total === 0
                       ? m.checkout.confirmFreeOrder
-                      : `Pagar ${formatCurrencyLocale(total, locale)}`}
+                      : `Pagar ${formatCurrencyLocale(total, locale, currency, minorUnit)}`}
                   </Button>
                 </div>
               </div>
@@ -848,7 +877,7 @@ function CheckoutPageInner() {
                   <p className="font-display font-bold text-sm text-on-surface tracking-tight mb-0.5">
                     {event.homeTeam} vs {event.awayTeam}
                   </p>
-                  <p className="text-xs text-on-surface/40 font-body mb-5">{formatDateLocale(event.startsAt, locale)}</p>
+                  <p className="text-xs text-on-surface/40 font-body mb-5">{formatDateLocale(event.startsAt, locale, event.timeZone)}</p>
                 </>
               )}
 
@@ -859,7 +888,7 @@ function CheckoutPageInner() {
                       {seat.section} · {seat.row}
                       {seat.number}
                     </span>
-                    <span className="font-body text-on-surface">{formatCurrencyLocale(seat.priceCents, locale)}</span>
+                    <span className="font-body text-on-surface">{formatCurrencyLocale(seat.priceCents, locale, currency, minorUnit)}</span>
                   </div>
                 ))}
               </div>
@@ -867,16 +896,16 @@ function CheckoutPageInner() {
               <div className="border-t border-outline-variant pt-4 flex flex-col gap-2">
                 {!isResaleCheckout && <div className="flex justify-between text-sm">
                   <span className="font-body text-on-surface/40">{m.common.subtotal}</span>
-                  <span className="font-body text-on-surface">{formatCurrencyLocale(subtotal, locale)}</span>
+                  <span className="font-body text-on-surface">{formatCurrencyLocale(subtotal, locale, currency, minorUnit)}</span>
                 </div>}
                 {!isResaleCheckout && <div className="flex justify-between text-sm">
                   <span className="font-body text-on-surface/40">{t(m.checkout.buyerServiceFee, { percent: event?.serviceFeePercent ?? 8 })}</span>
-                  <span className="font-body text-on-surface">{formatCurrencyLocale(fee, locale)}</span>
+                  <span className="font-body text-on-surface">{formatCurrencyLocale(fee, locale, currency, minorUnit)}</span>
                 </div>}
                 <div className="flex justify-between">
                   <span className="font-display font-bold uppercase tracking-tight text-on-surface text-sm">{m.common.total}</span>
                   <span className="font-display font-black text-on-surface tracking-tight">
-                    {formatCurrencyLocale(isResaleCheckout ? (resaleTotalCents ?? 0) : total, locale)}
+                    {formatCurrencyLocale(isResaleCheckout ? (resaleTotalCents ?? 0) : total, locale, currency, minorUnit)}
                   </span>
                 </div>
               </div>

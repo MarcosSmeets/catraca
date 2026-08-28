@@ -5,11 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strings"
 
 	"github.com/google/uuid"
 
 	"github.com/marcos-smeets/catraca/backend/internal/domain/entity"
 	"github.com/marcos-smeets/catraca/backend/internal/domain/repository"
+	"github.com/marcos-smeets/catraca/backend/internal/domain/service"
 )
 
 var (
@@ -17,6 +19,7 @@ var (
 	ErrReservationExpired   = errors.New("reservation has expired")
 	ErrReservationWrongUser = errors.New("reservation does not belong to this user")
 	ErrOrganizationMismatch = errors.New("order does not belong to this organization")
+	ErrMixedEvents          = errors.New("reservations must belong to the same event")
 )
 
 type CreateOrderInput struct {
@@ -35,6 +38,7 @@ type CreateOrderUseCase struct {
 	seatRepo        repository.SeatRepository
 	eventRepo       repository.EventRepository
 	orderRepo       repository.OrderRepository
+	markets         *service.MarketCapabilitiesService
 }
 
 func NewCreateOrderUseCase(
@@ -42,13 +46,18 @@ func NewCreateOrderUseCase(
 	seatRepo repository.SeatRepository,
 	eventRepo repository.EventRepository,
 	orderRepo repository.OrderRepository,
+	marketServices ...*service.MarketCapabilitiesService,
 ) *CreateOrderUseCase {
-	return &CreateOrderUseCase{
+	uc := &CreateOrderUseCase{
 		reservationRepo: reservationRepo,
 		seatRepo:        seatRepo,
 		eventRepo:       eventRepo,
 		orderRepo:       orderRepo,
 	}
+	if len(marketServices) > 0 {
+		uc.markets = marketServices[0]
+	}
+	return uc
 }
 
 func (uc *CreateOrderUseCase) Execute(ctx context.Context, input CreateOrderInput) (*CreateOrderOutput, error) {
@@ -76,16 +85,23 @@ func (uc *CreateOrderUseCase) Execute(ctx context.Context, input CreateOrderInpu
 
 	var totalCents int64
 	var serviceFeePercent float64
+	var orderEvent *entity.Event
 	for _, res := range reservations {
 		seat, err := uc.seatRepo.GetByID(ctx, res.SeatID)
 		if err != nil {
 			return nil, fmt.Errorf("create order: get seat: %w", err)
 		}
-		if input.ExpectedOrganizationID != nil {
+		if orderEvent == nil {
 			event, err := uc.eventRepo.GetByID(ctx, seat.EventID)
 			if err != nil {
 				return nil, fmt.Errorf("create order: get event: %w", err)
 			}
+			orderEvent = event
+		} else if seat.EventID != orderEvent.ID {
+			return nil, ErrMixedEvents
+		}
+		if input.ExpectedOrganizationID != nil {
+			event := orderEvent
 			if event.Venue == nil || event.Venue.OrganizationID != *input.ExpectedOrganizationID {
 				return nil, ErrOrganizationMismatch
 			}
@@ -93,11 +109,7 @@ func (uc *CreateOrderUseCase) Execute(ctx context.Context, input CreateOrderInpu
 		totalCents += seat.PriceCents
 
 		if serviceFeePercent == 0 {
-			event, err := uc.eventRepo.GetByID(ctx, seat.EventID)
-			if err != nil {
-				return nil, fmt.Errorf("create order: get event: %w", err)
-			}
-			serviceFeePercent = event.ServiceFeePercent
+			serviceFeePercent = orderEvent.ServiceFeePercent
 		}
 	}
 	fee := int64(math.Round(float64(totalCents) * serviceFeePercent / 100))
@@ -106,6 +118,35 @@ func (uc *CreateOrderUseCase) Execute(ctx context.Context, input CreateOrderInpu
 	order, err := entity.NewOrder(input.UserID, entity.OrderKindPrimary, input.ReservationIDs, nil, totalCents, "", input.Buyer)
 	if err != nil {
 		return nil, fmt.Errorf("create order: new order: %w", err)
+	}
+	if orderEvent == nil || orderEvent.Venue == nil {
+		return nil, errors.New("create order: event organization context is unavailable")
+	}
+	var revisionID *uuid.UUID
+	minorUnit := entity.KnownCurrencyMinorUnit(orderEvent.Currency)
+	if uc.markets != nil {
+		market, err := uc.markets.Authorize(ctx, orderEvent.CountryCode, service.MarketActionCheckout)
+		if err != nil {
+			return nil, err
+		}
+		if market.ActiveRevision == nil {
+			return nil, service.ErrMarketNotConfigured
+		}
+		revisionID = &market.ActiveRevision.ID
+		minorUnit = market.CurrencyMinorUnit
+		currencyAllowed := false
+		for _, configuredCurrency := range market.ActiveRevision.Config.Currencies {
+			if strings.EqualFold(configuredCurrency, orderEvent.Currency) {
+				currencyAllowed = true
+				break
+			}
+		}
+		if !currencyAllowed {
+			return nil, errors.New("create order: event currency is not enabled for its market")
+		}
+	}
+	if err := order.SetCommerceSnapshot(orderEvent.ID, orderEvent.Venue.OrganizationID, orderEvent.CountryCode, orderEvent.Currency, minorUnit, revisionID); err != nil {
+		return nil, fmt.Errorf("create order: snapshot commerce context: %w", err)
 	}
 	if err := uc.orderRepo.Create(ctx, order); err != nil {
 		return nil, fmt.Errorf("create order: persist: %w", err)
