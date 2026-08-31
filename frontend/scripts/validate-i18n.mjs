@@ -35,7 +35,7 @@ const ALWAYS_ALLOWED = new Set([
 // Values allowed to read the same in both locales: proper nouns, formats and
 // loanwords that are genuinely identical, not forgotten translations.
 const IDENTICAL_OK = new Set([
-  "Catraca", "Futsal", "PIX", "QR", "CPF", "E-mail", "Email", "—", "Status",
+  "Catraca", "Futsal", "PIX", "QR", "CPF", "CNPJ", "E-mail", "Email", "—", "Status",
   "Total", "Subtotal", "Arena", "Blog", "FAQ", "— Catraca", "A12",
   // Proper nouns, sample data and international abbreviations.
   "Checkout", "São Paulo", "Rafael Souza", "RAFAEL SOUZA", "CVV", "PIX", "WhatsApp",

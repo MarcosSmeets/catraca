@@ -108,6 +108,33 @@ export function AuthBrandingAdminLogin() {
   );
 }
 
+/** Organizer signup marketing column — dark panel, organization-facing copy. */
+export function AuthBrandingOrganizerSignup() {
+  const { m } = useTranslations();
+  return (
+    <div className="auth-split-left auth-split-left--dark">
+      <div className="auth-split-left__relative" style={{ marginBottom: 28 }}>
+        <Link href="/" style={{ textDecoration: "none" }}>
+          <LogoLockup height={26} color="var(--fg-0)" accent="var(--brand-magenta)" />
+        </Link>
+      </div>
+      <div className="t-eyebrow" style={{ marginBottom: 12 }}>
+        {m.organizers.signupBrandEyebrow}
+      </div>
+      <h2 className="auth-split-headline auth-split-headline--dark">
+        {m.organizers.signupBrandLine1}
+        <br />
+        {m.organizers.signupBrandLine2}
+        <br />
+        <span style={{ color: "var(--brand-magenta)" }}>{m.organizers.signupBrandLine3}</span>.
+      </h2>
+      <p className="auth-split-subhead auth-split-subhead--dark">
+        {m.organizers.signupBrandBody}
+      </p>
+    </div>
+  );
+}
+
 export function AuthFormInner({ children }: { children: ReactNode }) {
   return <div className="auth-split-form-inner">{children}</div>;
 }

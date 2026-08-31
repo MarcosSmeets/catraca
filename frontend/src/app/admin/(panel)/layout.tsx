@@ -11,20 +11,32 @@ import LogoLockup from "@/components/brand/LogoLockup";
 import LogoMark from "@/components/brand/LogoMark";
 import { AdminNavIcon, type AdminNavIconName } from "@/components/admin/AdminSidebarIcons";
 import { AdminTopbar } from "@/components/admin/AdminTopbar";
+import { PayoutPendingBanner } from "@/components/admin/PayoutPendingBanner";
 
 type NavItem = { href: string; label: string; icon: AdminNavIconName };
 
+const dashboardNavItem = (m: Messages): NavItem => ({ href: "/admin", label: m.admin.dashboard, icon: "dashboard" });
+
 function baseNavItems(m: Messages): NavItem[] {
   return [
-    { href: "/admin", label: m.admin.dashboard, icon: "dashboard" },
     { href: "/admin/venues", label: m.admin.estadios, icon: "venues" },
     { href: "/admin/events", label: m.admin.eventos2, icon: "events" },
-    { href: "/admin/catalogo", label: m.admin.catalogo, icon: "catalog" },
     { href: "/admin/tickets/scan", label: m.admin.validarIngresso2, icon: "scan" },
   ];
 }
 
+// Catalog (sports/leagues/teams) is platform-wide data — only platform_admin can read or write it.
+const catalogNavItem = (m: Messages): NavItem => ({ href: "/admin/catalogo", label: m.admin.catalogo, icon: "catalog" });
+
 const equipeNavItem = (m: Messages): NavItem => ({ href: "/admin/equipe", label: m.admin.equipe, icon: "equipe" });
+
+// The tenant's own settings — the singular counterpart of /admin/organizacoes,
+// which is the platform's view across every tenant.
+const organizacaoNavItem = (m: Messages): NavItem => ({
+  href: "/admin/organizacao",
+  label: m.admin.organizacao,
+  icon: "orgs",
+});
 
 const platformNavItem = (m: Messages): NavItem => ({
   href: "/admin/organizacoes",
@@ -39,12 +51,13 @@ function sidebarNavForRole(role: string | undefined, m: Messages): NavItem[] {
     return [{ href: "/admin/tickets/scan", label: m.admin.validarIngresso2, icon: "scan" }];
   }
   if (role === "platform_admin") {
-    return [baseNavItems(m)[0], leadsNavItem(m), platformNavItem(m), ...baseNavItems(m).slice(1)];
+    const [venues, events, scan] = baseNavItems(m);
+    return [dashboardNavItem(m), leadsNavItem(m), platformNavItem(m), venues, events, catalogNavItem(m), scan];
   }
   if (role === "admin" || role === "organizer") {
-    return [baseNavItems(m)[0], equipeNavItem(m), ...baseNavItems(m).slice(1)];
+    return [dashboardNavItem(m), organizacaoNavItem(m), equipeNavItem(m), ...baseNavItems(m)];
   }
-  return baseNavItems(m);
+  return [dashboardNavItem(m), ...baseNavItems(m)];
 }
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -183,7 +196,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <div className="hidden lg:block">
           <AdminTopbar />
         </div>
-        <div className="flex-1 max-w-[1400px] w-full mx-auto px-4 md:px-8 py-6 md:py-8">{children}</div>
+        <div className="flex-1 max-w-[1400px] w-full mx-auto px-4 md:px-8 py-6 md:py-8">
+          <PayoutPendingBanner />
+          {children}
+        </div>
       </main>
     </div>
   );

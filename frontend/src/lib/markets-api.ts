@@ -21,12 +21,15 @@ export interface DocumentCapability {
 
 export interface MarketCapabilities {
   countryCode: string;
+  countryName: string;
   currency: string;
   minorUnit: 0 | 2 | 3;
   defaultLocale?: "pt-BR" | "en";
   timeZones: string[];
   addressFields: AddressFieldCapability[];
   documents: DocumentCapability[];
+  /** Document types this country accepts for payouts, e.g. ["cpf", "cnpj"]. */
+  payoutDocuments: string[];
   catalogEnabled: boolean;
   checkoutEnabled: boolean;
   paymentsEnabled: boolean;
@@ -55,7 +58,7 @@ interface PublicMarketWire {
     defaultLocale?: "pt-BR" | "en";
     timeZones?: string[];
     address?: { postalCodeRequired?: boolean; administrativeAreaRequired?: boolean };
-    documents?: { checkout?: string[] };
+    documents?: { checkout?: string[]; payout?: string[] };
     capabilities?: Partial<Pick<MarketCapabilities, "catalogEnabled" | "checkoutEnabled" | "paymentsEnabled" | "payoutsEnabled" | "resaleEnabled">>;
   };
   paymentMethods?: string[];
@@ -65,6 +68,7 @@ function normalizeMarket(value: PublicMarketWire): MarketCapabilities {
   const flags = value.config.capabilities ?? {};
   return {
     countryCode: value.countryCode,
+    countryName: value.countryName,
     currency: value.config.defaultCurrency,
     minorUnit: value.minorUnit ?? 2,
     defaultLocale: value.config.defaultLocale,
@@ -80,6 +84,7 @@ function normalizeMarket(value: PublicMarketWire): MarketCapabilities {
       const normalized = type.toUpperCase();
       return { type: normalized, label: normalized, required: true };
     }),
+    payoutDocuments: (value.config.documents?.payout ?? []).map((type) => type.toLowerCase()),
     catalogEnabled: flags.catalogEnabled ?? false,
     checkoutEnabled: flags.checkoutEnabled ?? false,
     paymentsEnabled: flags.paymentsEnabled ?? false,
