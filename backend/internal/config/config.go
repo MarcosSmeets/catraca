@@ -31,7 +31,10 @@ type Config struct {
 	AppSeed            bool
 	CORSAllowedOrigins []string
 	CPFPepper          string
-	PhoneEncryptionKey string
+	// PayoutDocumentPepper hashes organization fiscal documents. Kept separate
+	// from CPFPepper so a leak of one rainbow table does not unlock the other.
+	PayoutDocumentPepper string
+	PhoneEncryptionKey   string
 	// QRSecret is the HMAC key for rotating ticket QR codes. When unset, the
 	// scanner falls back to legacy static codes; when set, buyer apps stream
 	// fresh signed payloads over SSE.
@@ -66,6 +69,7 @@ func Load() (*Config, error) {
 		AppSeed:                      getEnvBool("APP_SEED", false),
 		CORSAllowedOrigins:           getEnvSlice("CORS_ALLOWED_ORIGINS", "http://localhost:3000"),
 		CPFPepper:                    getEnv("CPF_PEPPER", "dev-cpf-pepper-change-in-prod"),
+		PayoutDocumentPepper:         getEnv("PAYOUT_DOCUMENT_PEPPER", getEnv("CPF_PEPPER", "dev-cpf-pepper-change-in-prod")),
 		PhoneEncryptionKey:           getEnv("PHONE_ENCRYPTION_KEY", "catraca-phone-key-change-in-prod"),
 		QRSecret:                     getEnv("QR_SECRET", "dev-qr-secret-change-me-at-least-16chars"),
 	}

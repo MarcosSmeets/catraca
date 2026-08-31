@@ -89,6 +89,44 @@ func NormalizeOrganizationSlug(s string) string {
 	return normalizeOrgSlug(s)
 }
 
+// slugDiacritics folds the accented letters Brazilian and Portuguese club names
+// actually use. A full Unicode normalizer would pull in golang.org/x/text for a
+// table this short, and would still need a hand-written rule for "ç".
+var slugDiacritics = map[rune]rune{
+	'á': 'a', 'à': 'a', 'ã': 'a', 'â': 'a', 'ä': 'a',
+	'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e',
+	'í': 'i', 'ì': 'i', 'î': 'i', 'ï': 'i',
+	'ó': 'o', 'ò': 'o', 'õ': 'o', 'ô': 'o', 'ö': 'o',
+	'ú': 'u', 'ù': 'u', 'û': 'u', 'ü': 'u',
+	'ç': 'c', 'ñ': 'n',
+}
+
+// SlugFromName derives the public URL segment of an organization from its name,
+// so someone signing up types a name and gets catraca/e/clube-atletico rather
+// than having to invent a slug. The result still has to pass Validate.
+func SlugFromName(name string) string {
+	var b strings.Builder
+	lastHyphen := true // leading hyphens are never written
+	for _, r := range strings.ToLower(strings.TrimSpace(name)) {
+		if folded, ok := slugDiacritics[r]; ok {
+			r = folded
+		}
+		switch {
+		case (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9'):
+			b.WriteRune(r)
+			lastHyphen = false
+		case !lastHyphen:
+			b.WriteRune('-')
+			lastHyphen = true
+		}
+	}
+	slug := strings.Trim(b.String(), "-")
+	if len(slug) > 100 {
+		slug = strings.Trim(slug[:100], "-")
+	}
+	return slug
+}
+
 // SubscriptionAllowsMutations returns whether organizers may create venues, events, publish, etc.
 func SubscriptionAllowsMutations(status string) bool {
 	switch status {

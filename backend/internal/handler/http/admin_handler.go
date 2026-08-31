@@ -20,16 +20,17 @@ import (
 
 // AdminHandler handles venue and event management for admin/organizer users.
 type AdminHandler struct {
-	venueRepo     repository.VenueRepository
-	eventRepo     repository.EventRepository
-	seatRepo      repository.SeatRepository
-	sectionRepo   repository.SectionRepository
-	orgRepo       repository.OrganizationRepository
-	userRepo      repository.UserRepository
-	sportRepo     repository.SportRepository
-	leagueRepo    repository.LeagueRepository
-	cancelEventUC CancelEventUseCase
-	markets       *service.MarketCapabilitiesService
+	venueRepo      repository.VenueRepository
+	eventRepo      repository.EventRepository
+	seatRepo       repository.SeatRepository
+	sectionRepo    repository.SectionRepository
+	orgRepo        repository.OrganizationRepository
+	userRepo       repository.UserRepository
+	sportRepo      repository.SportRepository
+	leagueRepo     repository.LeagueRepository
+	cancelEventUC  CancelEventUseCase
+	payoutProfiles repository.OrganizationPayoutProfileRepository
+	markets        *service.MarketCapabilitiesService
 }
 
 // CancelEventUseCase is the narrow contract the admin handler needs from the
@@ -49,18 +50,20 @@ func NewAdminHandler(
 	sportRepo repository.SportRepository,
 	leagueRepo repository.LeagueRepository,
 	cancelEventUC CancelEventUseCase,
+	payoutProfiles repository.OrganizationPayoutProfileRepository,
 	marketServices ...*service.MarketCapabilitiesService,
 ) *AdminHandler {
 	h := &AdminHandler{
-		venueRepo:     venueRepo,
-		eventRepo:     eventRepo,
-		seatRepo:      seatRepo,
-		sectionRepo:   sectionRepo,
-		orgRepo:       orgRepo,
-		userRepo:      userRepo,
-		sportRepo:     sportRepo,
-		leagueRepo:    leagueRepo,
-		cancelEventUC: cancelEventUC,
+		venueRepo:      venueRepo,
+		eventRepo:      eventRepo,
+		seatRepo:       seatRepo,
+		sectionRepo:    sectionRepo,
+		orgRepo:        orgRepo,
+		userRepo:       userRepo,
+		sportRepo:      sportRepo,
+		leagueRepo:     leagueRepo,
+		cancelEventUC:  cancelEventUC,
+		payoutProfiles: payoutProfiles,
 	}
 	if len(marketServices) > 0 {
 		h.markets = marketServices[0]
@@ -609,6 +612,10 @@ func (h *AdminHandler) PublishEvent(w http.ResponseWriter, r *http.Request) {
 	if event.Venue != nil {
 		if err := h.ensureOrgSubscriptionForMutation(r, event.Venue.OrganizationID); err != nil {
 			writeAdminScopeError(w, err)
+			return
+		}
+		if err := h.ensurePayoutReadyForPaidEvent(r, event); err != nil {
+			writeError(w, http.StatusPaymentRequired, err.Error())
 			return
 		}
 	}

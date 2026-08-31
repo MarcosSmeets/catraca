@@ -89,6 +89,8 @@ func main() {
 	paymentInboxRepo := pginfra.NewPaymentWebhookInboxRepository(pool)
 	adminMetricsRepo := pginfra.NewAdminMetricsRepository(pool)
 	financeRepo := pginfra.NewFinanceRepository(pool)
+	payoutProfileRepo := pginfra.NewOrganizationPayoutProfileRepository(pool)
+	orgSignupRepo := pginfra.NewOrganizationSignupRepository(pool, cfg.PhoneEncryptionKey)
 	marketRepo := pginfra.NewMarketRepository(pool)
 	paymentMethodRepo := pginfra.NewUserPaymentMethodRepository(pool)
 	notificationPrefRepo := pginfra.NewUserNotificationPrefRepository(pool)
@@ -180,10 +182,13 @@ func main() {
 	eventHandler := httphandler.NewEventHandler(listEventsUC, getEventUC, listSeatsUC, orgRepo, sectionRepo)
 	sseHandler := httphandler.NewSSEHandler(sseHub, orgRepo, getEventUC)
 	asaasWebhookHandler := httphandler.NewAsaasWebhookHandler(paymentInboxRepo)
-	adminHandler := httphandler.NewAdminHandler(venueRepo, eventRepo, seatRepo, sectionRepo, orgRepo, userRepo, sportRepo, leagueRepo, cancelEventUC, marketCapabilities)
+	adminHandler := httphandler.NewAdminHandler(venueRepo, eventRepo, seatRepo, sectionRepo, orgRepo, userRepo, sportRepo, leagueRepo, cancelEventUC, payoutProfileRepo, marketCapabilities)
 	adminMetricsHandler := httphandler.NewAdminMetricsHandler(adminMetricsRepo)
 	adminFinanceHandler := httphandler.NewAdminFinanceHandler(financeRepo, orgRepo, paymentProviderRouter)
 	marketHandler := httphandler.NewMarketHandler(marketRepo, marketCapabilities, eventRepo)
+	orgSignupUC := orguc.NewSignupUseCase(orgSignupRepo, userRepo, tokenService, userSessionRepo, marketCapabilities, cfg.CPFPepper, cfg.PayoutDocumentPepper)
+	orgSignupHandler := httphandler.NewOrganizationSignupHandler(orgSignupUC, cfg.AuthCookieSecure)
+	adminOrganizationHandler := httphandler.NewAdminOrganizationHandler(orgRepo, payoutProfileRepo, marketCapabilities, cfg.PayoutDocumentPepper)
 
 	var subscriptionUC *orguc.CreateSubscriptionUseCase
 	if cfg.AsaasSubscriptionAmountCents > 0 {
@@ -286,6 +291,7 @@ func main() {
 	r.Get("/resale-listings", resaleHandler.ListGlobalResaleListings)
 	r.Get("/resale-listings/page", resaleHandler.ListGlobalResaleListingsPage)
 	r.With(httprate.LimitByIP(5, 10*time.Minute)).Post("/leads/organizer", organizerLeadHandler.Create)
+	r.With(httprate.LimitByIP(5, time.Hour)).Post("/organizations/signup", orgSignupHandler.Post)
 
 	r.Route("/orgs/{slug}", func(r chi.Router) {
 		r.Get("/events", eventHandler.ListByOrganization)
@@ -345,6 +351,10 @@ func main() {
 		// Opens the operator panel from an existing buyer-side session, so an
 		// organizer never types the same password twice. See AuthHandler.AdminSession.
 		r.Post("/admin/auth/session", authHandler.AdminSession)
+
+		// Same onboarding as the public route, for someone who already has a
+		// buyer account and decided to start organizing.
+		r.Post("/me/organizations", orgSignupHandler.Post)
 
 		r.Get("/me/profile", userHandler.GetProfile)
 		r.Patch("/me/profile", userHandler.UpdateProfile)
@@ -409,6 +419,10 @@ func main() {
 		r.Put("/admin/platform/markets/{countryCode}", marketHandler.PutDraft)
 		r.Post("/admin/platform/markets/{countryCode}/activate", marketHandler.Activate)
 		r.Get("/admin/platform/markets/{countryCode}/revisions", marketHandler.ListRevisions)
+		r.Get("/admin/organization", adminOrganizationHandler.Get)
+		r.Patch("/admin/organization", adminOrganizationHandler.Patch)
+		r.Get("/admin/organization/payout-profile", adminOrganizationHandler.GetPayoutProfile)
+		r.Put("/admin/organization/payout-profile", adminOrganizationHandler.PutPayoutProfile)
 		r.Get("/admin/organizations", adminOrganizationsHandler.List)
 		r.Get("/admin/organizer-leads", organizerLeadHandler.List)
 		r.Patch("/admin/organizer-leads/{id}", organizerLeadHandler.Patch)

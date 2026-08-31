@@ -1,0 +1,4 @@
+ALTER TABLE organization_payment_accounts DROP COLUMN IF EXISTS payout_profile_id;
+DROP TRIGGER IF EXISTS set_updated_at_organization_payout_profiles ON organization_payout_profiles;
+DROP INDEX IF EXISTS idx_organization_payout_profiles_document_hash;
+DROP TABLE IF EXISTS organization_payout_profiles;

@@ -161,7 +161,14 @@ func ValidateCPF(cpf string) bool {
 // HashCPF creates an HMAC-SHA256 of the normalized CPF using the provided pepper.
 // The pepper must be kept secret; without it the hash cannot be reproduced.
 func HashCPF(cpf, pepper string) string {
+	return HashDocument(cpf, pepper)
+}
+
+// HashDocument is the one-way transform applied to every fiscal document the
+// platform stores — a buyer's CPF, an organization's CNPJ. Keeping a single
+// implementation means the LGPD guarantee is one function, not a convention.
+func HashDocument(document, pepper string) string {
 	mac := hmac.New(sha256.New, []byte(pepper))
-	mac.Write([]byte(cpf))
+	mac.Write([]byte(document))
 	return fmt.Sprintf("%x", mac.Sum(nil))
 }
