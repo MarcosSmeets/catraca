@@ -367,6 +367,12 @@ func (h *UserHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusForbidden, "reservation does not belong to you")
 		case errors.Is(err, orderuc.ErrMixedEvents):
 			writeError(w, http.StatusBadRequest, "reservations must belong to the same event")
+		case errors.Is(err, entity.ErrBuyerDocumentRequired):
+			writeError(w, http.StatusBadRequest, "buyer document is required for this market")
+		case errors.Is(err, entity.ErrBuyerDocumentTypeNotAccepted):
+			writeError(w, http.StatusBadRequest, "buyer document type is not accepted in this market")
+		case errors.Is(err, entity.ErrInvalidCPF):
+			writeError(w, http.StatusBadRequest, "invalid CPF")
 		default:
 			writeError(w, http.StatusInternalServerError, "failed to create order")
 		}

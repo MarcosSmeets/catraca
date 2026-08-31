@@ -9,6 +9,8 @@ export const MESSAGE_TO_CODE: Readonly<Record<string, string>> = {
   "account is not linked to an organization": "ACCOUNT_IS_NOT_LINKED_TO_AN_ORGANIZATION",
   "active subscription required": "ACTIVE_SUBSCRIPTION_REQUIRED",
   "account already belongs to an organization": "ACCOUNT_ALREADY_BELONGS_TO_AN_ORGANIZATION",
+  "buyer document is required for this market": "BUYER_DOCUMENT_IS_REQUIRED_FOR_THIS_MARKET",
+  "buyer document type is not accepted in this market": "BUYER_DOCUMENT_TYPE_IS_NOT_ACCEPTED_IN_THIS_MARKET",
   "invalid payout document": "INVALID_PAYOUT_DOCUMENT",
   "organization slug is unavailable": "ORGANIZATION_SLUG_IS_UNAVAILABLE",
   "owner account details are required": "OWNER_ACCOUNT_DETAILS_ARE_REQUIRED",

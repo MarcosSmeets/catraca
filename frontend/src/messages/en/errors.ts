@@ -4,6 +4,8 @@ export const errors = {
   UNAUTHORIZED: "Your session has expired. Sign in again to continue.",
   FORBIDDEN: "You don't have permission to do that.",
   NOT_FOUND: "We couldn't find what you're looking for.",
+  BUYER_DOCUMENT_IS_REQUIRED_FOR_THIS_MARKET: "Enter the buyer document to complete a purchase in this country.",
+  BUYER_DOCUMENT_TYPE_IS_NOT_ACCEPTED_IN_THIS_MARKET: "That document type is not accepted in the event country.",
   CONFLICT: "That conflicts with the current state. Refresh the page and try again.",
   INTERNAL: "Something went wrong on our end. Please try again in a moment.",
   NETWORK: "We couldn't reach the server. Check your connection.",

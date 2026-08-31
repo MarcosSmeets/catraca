@@ -24,6 +24,8 @@ const (
 	CodeCancellationUseCaseNotConfigured                 Code = "CANCELLATION_USE_CASE_NOT_CONFIGURED"
 	CodeAccountAlreadyBelongsToAnOrganization            Code = "ACCOUNT_ALREADY_BELONGS_TO_AN_ORGANIZATION"
 	CodeInvalidPayoutDocument                            Code = "INVALID_PAYOUT_DOCUMENT"
+	CodeBuyerDocumentIsRequiredForThisMarket             Code = "BUYER_DOCUMENT_IS_REQUIRED_FOR_THIS_MARKET"
+	CodeBuyerDocumentTypeIsNotAcceptedInThisMarket       Code = "BUYER_DOCUMENT_TYPE_IS_NOT_ACCEPTED_IN_THIS_MARKET"
 	CodeOrganizationSlugIsUnavailable                    Code = "ORGANIZATION_SLUG_IS_UNAVAILABLE"
 	CodeOwnerAccountDetailsAreRequired                   Code = "OWNER_ACCOUNT_DETAILS_ARE_REQUIRED"
 	CodePayoutDocumentIsRequired                         Code = "PAYOUT_DOCUMENT_IS_REQUIRED"
@@ -250,6 +252,8 @@ var registry = map[string]Code{
 	"account is not linked to an organization":                                 CodeAccountIsNotLinkedToAnOrganization,
 	"active subscription required":                                             CodeActiveSubscriptionRequired,
 	"account already belongs to an organization":                               CodeAccountAlreadyBelongsToAnOrganization,
+	"buyer document is required for this market":                               CodeBuyerDocumentIsRequiredForThisMarket,
+	"buyer document type is not accepted in this market":                       CodeBuyerDocumentTypeIsNotAcceptedInThisMarket,
 	"invalid payout document":                                                  CodeInvalidPayoutDocument,
 	"organization slug is unavailable":                                         CodeOrganizationSlugIsUnavailable,
 	"owner account details are required":                                       CodeOwnerAccountDetailsAreRequired,

@@ -10,6 +10,8 @@ export const errors = {
   UNAUTHORIZED: "Sua sessão expirou. Entre novamente para continuar.",
   FORBIDDEN: "Você não tem permissão para esta ação.",
   NOT_FOUND: "Não encontramos o que você procura.",
+  BUYER_DOCUMENT_IS_REQUIRED_FOR_THIS_MARKET: "Informe o documento do comprador para concluir a compra neste país.",
+  BUYER_DOCUMENT_TYPE_IS_NOT_ACCEPTED_IN_THIS_MARKET: "Este tipo de documento não é aceito no país do evento.",
   CONFLICT: "Esta operação conflita com o estado atual. Atualize a página e tente de novo.",
   INTERNAL: "Tivemos um problema aqui. Tente novamente em instantes.",
   NETWORK: "Não conseguimos falar com o servidor. Verifique sua conexão.",
