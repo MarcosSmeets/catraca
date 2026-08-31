@@ -176,7 +176,7 @@ func main() {
 	eventRefundWorker := worker.NewEventRefundWorker(eventCancelRefundRepo, orderRepo, paymentGateway, 15*time.Second)
 
 	// --- Handlers ---
-	authHandler := httphandler.NewAuthHandler(registerUC, loginUC, refreshUC, logoutUC, forgotPasswordUC, resetPasswordUC, sseHub, cfg.AuthCookieSecure)
+	authHandler := httphandler.NewAuthHandler(registerUC, loginUC, refreshUC, logoutUC, forgotPasswordUC, resetPasswordUC, userRepo, tokenService, sseHub, cfg.AuthCookieSecure)
 	eventHandler := httphandler.NewEventHandler(listEventsUC, getEventUC, listSeatsUC, orgRepo, sectionRepo)
 	sseHandler := httphandler.NewSSEHandler(sseHub, orgRepo, getEventUC)
 	asaasWebhookHandler := httphandler.NewAsaasWebhookHandler(paymentInboxRepo)
@@ -336,6 +336,10 @@ func main() {
 	// Protected routes
 	r.Group(func(r chi.Router) {
 		r.Use(authmw.Auth(tokenService))
+
+		// Opens the operator panel from an existing buyer-side session, so an
+		// organizer never types the same password twice. See AuthHandler.AdminSession.
+		r.Post("/admin/auth/session", authHandler.AdminSession)
 
 		r.Get("/me/profile", userHandler.GetProfile)
 		r.Patch("/me/profile", userHandler.UpdateProfile)

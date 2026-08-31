@@ -9,8 +9,11 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/marcos-smeets/catraca/backend/internal/domain/entity"
+	"github.com/marcos-smeets/catraca/backend/internal/domain/repository"
+	"github.com/marcos-smeets/catraca/backend/internal/domain/service"
 	"github.com/marcos-smeets/catraca/backend/internal/handler/dto"
 	"github.com/marcos-smeets/catraca/backend/internal/handler/http/sse"
+	authmw "github.com/marcos-smeets/catraca/backend/internal/handler/middleware"
 	"github.com/marcos-smeets/catraca/backend/internal/usecase/user"
 )
 
@@ -27,6 +30,8 @@ type AuthHandler struct {
 	logoutUC         *user.LogoutUseCase
 	forgotPasswordUC *user.ForgotPasswordUseCase
 	resetPasswordUC  *user.ResetPasswordUseCase
+	userRepo         repository.UserRepository
+	tokenService     service.TokenService
 	sseHub           *sse.Hub
 	authCookieSecure bool
 }
@@ -38,6 +43,8 @@ func NewAuthHandler(
 	logoutUC *user.LogoutUseCase,
 	forgotPasswordUC *user.ForgotPasswordUseCase,
 	resetPasswordUC *user.ResetPasswordUseCase,
+	userRepo repository.UserRepository,
+	tokenService service.TokenService,
 	sseHub *sse.Hub,
 	authCookieSecure bool,
 ) *AuthHandler {
@@ -48,6 +55,8 @@ func NewAuthHandler(
 		logoutUC:         logoutUC,
 		forgotPasswordUC: forgotPasswordUC,
 		resetPasswordUC:  resetPasswordUC,
+		userRepo:         userRepo,
+		tokenService:     tokenService,
 		sseHub:           sseHub,
 		authCookieSecure: authCookieSecure,
 	}
@@ -200,6 +209,14 @@ func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.setRefreshCookie(w, output.TokenPair.RefreshToken)
+	// The admin cookie carries an access token, which lives 15 minutes, while the
+	// cookie itself lasts 8 hours. Without re-issuing it here an operator is
+	// bounced to /admin/login a quarter of an hour into every session. Rewriting
+	// it grants nothing: the role travels inside the JWT, so a buyer's token
+	// still fails the role check in the Next proxy.
+	if _, err := r.Cookie(adminTokenCookieName); err == nil {
+		h.setAdminTokenCookie(w, output.TokenPair.AccessToken)
+	}
 	writeJSON(w, http.StatusOK, map[string]string{
 		"accessToken": output.TokenPair.AccessToken,
 	})
@@ -292,57 +309,73 @@ func (h *AuthHandler) AdminLogin(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// AdminSession opens the operator panel for someone who is already signed in,
+// so reaching /admin never means typing the same password a second time.
+//
+// It widens nothing. The backend never reads admin_token — middleware.Auth only
+// accepts a bearer token — so the cookie exists purely for the Next proxy to
+// decide whether to render /admin/*. Real authorization stays in RequireRole and
+// parseAdminOrganizationScope on every API call. This endpoint only swaps
+// "prove it with your password again" for "prove it with the session you hold".
+func (h *AuthHandler) AdminSession(w http.ResponseWriter, r *http.Request) {
+	claims := authmw.GetUserClaims(r.Context())
+	if claims == nil {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+
+	// Read the role from the database rather than from the token. An access
+	// token lives 15 minutes, so one minted before a demotion would still claim
+	// the old role, and that token is exactly what someone would present here.
+	u, err := h.userRepo.GetByID(r.Context(), claims.UserID)
+	if err != nil {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	switch u.Role {
+	case entity.UserRoleAdmin, entity.UserRoleOrganizer, entity.UserRoleStaff, entity.UserRolePlatformAdmin:
+	default:
+		writeError(w, http.StatusForbidden, "access restricted to admin, organizer, staff and platform_admin accounts")
+		return
+	}
+
+	// Mint a fresh token instead of echoing the caller's. The presented one may
+	// predate a promotion, and a fresh one also restarts the 15-minute clock the
+	// panel runs on.
+	tokenClaims := service.ClaimsFromUser(u)
+	tokenClaims.SessionID = claims.SessionID
+	pair, err := h.tokenService.GenerateTokenPair(tokenClaims)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal server error")
+		return
+	}
+
+	h.setAdminTokenCookie(w, pair.AccessToken)
+	writeJSON(w, http.StatusOK, dto.AuthResponse{
+		AccessToken: pair.AccessToken,
+		User:        toUserResponse(u),
+	})
+}
+
 func (h *AuthHandler) AdminLogout(w http.ResponseWriter, r *http.Request) {
 	h.clearAdminTokenCookie(w)
 	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h *AuthHandler) setAdminTokenCookie(w http.ResponseWriter, token string) {
-	http.SetCookie(w, &http.Cookie{
-		Name:     adminTokenCookieName,
-		Value:    token,
-		Path:     "/",
-		MaxAge:   adminTokenDuration,
-		HttpOnly: true,
-		Secure:   h.authCookieSecure,
-		SameSite: http.SameSiteLaxMode,
-	})
+	setAdminTokenCookie(w, token, h.authCookieSecure)
 }
 
 func (h *AuthHandler) clearAdminTokenCookie(w http.ResponseWriter) {
-	http.SetCookie(w, &http.Cookie{
-		Name:     adminTokenCookieName,
-		Value:    "",
-		Path:     "/",
-		MaxAge:   -1,
-		HttpOnly: true,
-		Secure:   h.authCookieSecure,
-		SameSite: http.SameSiteLaxMode,
-	})
+	clearAdminTokenCookie(w, h.authCookieSecure)
 }
 
 func (h *AuthHandler) setRefreshCookie(w http.ResponseWriter, token string) {
-	http.SetCookie(w, &http.Cookie{
-		Name:     refreshTokenCookieName,
-		Value:    token,
-		Path:     "/",
-		MaxAge:   7 * 24 * 60 * 60, // 7 days
-		HttpOnly: true,
-		Secure:   h.authCookieSecure,
-		SameSite: http.SameSiteLaxMode,
-	})
+	setRefreshCookie(w, token, h.authCookieSecure)
 }
 
 func (h *AuthHandler) clearRefreshCookie(w http.ResponseWriter) {
-	http.SetCookie(w, &http.Cookie{
-		Name:     refreshTokenCookieName,
-		Value:    "",
-		Path:     "/",
-		MaxAge:   -1,
-		HttpOnly: true,
-		Secure:   h.authCookieSecure,
-		SameSite: http.SameSiteLaxMode,
-	})
+	clearRefreshCookie(w, h.authCookieSecure)
 }
 
 func toUserResponse(u *entity.User) dto.UserResponse {

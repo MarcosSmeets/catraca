@@ -6,7 +6,8 @@ export interface AuthUser {
   email: string;
   name: string;
   countryCode?: string;
-  role: "user" | "admin" | "organizer";
+  role: "user" | "admin" | "organizer" | "staff" | "platform_admin";
+  organizationId?: string | null;
 }
 
 interface AuthState {

@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/auth";
 import { logout } from "@/lib/auth-api";
 import LogoLockup from "@/components/brand/LogoLockup";
+import ProfileMenu from "@/components/features/ProfileMenu";
 import Icon from "@/components/ui/Icon";
 import { LocaleSwitcher } from "@/components/i18n/LocaleSwitcher";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
@@ -94,52 +95,7 @@ export default function Navbar() {
               <Icon.cart size={18} />
             </Link>
 
-            <div className="hidden items-center gap-2 md:flex">
-              {user ? (
-                <>
-                  <Link
-                    href="/profile"
-                    className="flex items-center justify-center"
-                    title={user.name}
-                    style={{
-                      height: 44,
-                      width: 44,
-                      borderRadius: "var(--r-pill)",
-                      background: "var(--bg-3)",
-                      border: "1px solid var(--line)",
-                      fontFamily: "var(--font-display)",
-                      fontSize: 12,
-                      fontWeight: 600,
-                      color: "var(--fg-0)",
-                      letterSpacing: "0.05em",
-                    }}
-                  >
-                    {getInitials(user.name)}
-                  </Link>
-                  <button type="button" onClick={handleLogout} className="btn btn-ghost btn-sm">
-                    {m.nav.signOut}
-                  </button>
-                </>
-              ) : (
-                <>
-                  <Link href="/login" className="btn btn-ghost btn-sm">
-                    {m.nav.signIn}
-                  </Link>
-                  <Link href="/cadastro" className="btn btn-primary btn-sm">
-                    {m.nav.signUp}
-                  </Link>
-                </>
-              )}
-            </div>
-
-            <Link
-              href="/profile"
-              className="btn btn-ghost btn-sm md:hidden"
-              style={{ width: 44, height: 44, padding: 0 }}
-              aria-label={m.nav.profile}
-            >
-              <Icon.user size={18} />
-            </Link>
+            <ProfileMenu />
           </div>
         </div>
       </header>
