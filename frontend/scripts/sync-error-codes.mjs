@@ -25,14 +25,14 @@ const registryBlock = source.slice(
   source.indexOf("var registry = map[string]Code{"),
   source.indexOf("var prefixRegistry")
 );
-const byMessage = [...registryBlock.matchAll(/^\t("(?:[^"\\]|\\.)*"): (\S+),$/gm)].map((m) => ({
+const byMessage = [...registryBlock.matchAll(/^\t("(?:[^"\\]|\\.)*"):[ ]+(\S+),$/gm)].map((m) => ({
   message: JSON.parse(m[1]),
   code: constants.get(m[2]),
 }));
 
 // prefix block: `\t{"invalid sport: ", CodeInvalidSport},`
 const prefixBlock = source.slice(source.indexOf("var prefixRegistry"), source.indexOf("// For resolves"));
-const byPrefix = [...prefixBlock.matchAll(/^\t\{("(?:[^"\\]|\\.)*"), (\S+)\},$/gm)].map((m) => ({
+const byPrefix = [...prefixBlock.matchAll(/^\t\{("(?:[^"\\]|\\.)*"),[ ]+(\S+)\},$/gm)].map((m) => ({
   prefix: JSON.parse(m[1]),
   code: constants.get(m[2]),
 }));
