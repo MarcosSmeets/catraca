@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "@/components/i18n/LocaleProvider";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button, Input } from "@/components/ui";
@@ -18,22 +18,29 @@ export default function NewVenuePage() {
   const [city, setCity] = useState("");
   const [state, setState] = useState("");
   const { data: markets, isLoading: marketsLoading, isError: marketsError } = useMarkets();
-  const [countryCode, setCountryCode] = useState("");
+  // Country and time zone are answered by the market catalog, and it answers
+  // late. Storing only what the operator picked — and falling back to the
+  // catalog until they pick — keeps that answer from having to be copied into
+  // state once the fetch lands.
+  const [countryChoice, setCountryChoice] = useState("");
+  const defaultMarket = markets?.find((market) => market.catalogEnabled) ?? markets?.[0];
+  const countryCode = countryChoice || defaultMarket?.countryCode || "";
   const { data: capabilities } = useMarketCapabilities(countryCode);
   const [postalCode, setPostalCode] = useState("");
   const [addressLine1, setAddressLine1] = useState("");
   const [addressLine2, setAddressLine2] = useState("");
-  const [timeZone, setTimeZone] = useState("");
+  const [timeZoneChoice, setTimeZoneChoice] = useState("");
   const [capacity, setCapacity] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const administrativeArea = capabilities?.addressFields.find((field) => field.key === "administrativeArea");
 
-  useEffect(() => {
-    if (countryCode || !markets?.length) return;
-    const first = markets.find((market) => market.catalogEnabled) ?? markets[0];
-    setCountryCode(first.countryCode);
-    setTimeZone(first.timeZones[0] ?? "");
-  }, [countryCode, markets]);
+  // The select can only ever offer a zone this country actually has, so a pick
+  // left over from the previous country falls back instead of being submitted.
+  const timeZones =
+    capabilities?.timeZones ??
+    markets?.find((market) => market.countryCode === countryCode)?.timeZones ??
+    [];
+  const timeZone = timeZones.includes(timeZoneChoice) ? timeZoneChoice : (timeZones[0] ?? "");
 
   const { mutate, isPending } = useMutation({
     mutationFn: adminCreateVenue,
@@ -87,8 +94,7 @@ export default function NewVenuePage() {
         <div className="flex flex-col gap-1.5">
           <label htmlFor="venue-country" className="text-xs font-display font-semibold uppercase tracking-tight text-on-surface/60">{m.admin.countryLabel}</label>
           <select id="venue-country" value={countryCode} onChange={(e) => {
-            const market = markets?.find((item) => item.countryCode === e.target.value);
-            setCountryCode(e.target.value); setTimeZone(market?.timeZones[0] ?? ""); setState("");
+            setCountryChoice(e.target.value); setTimeZoneChoice(""); setState("");
           }} className="w-full bg-surface-lowest px-4 py-3 text-sm text-on-surface font-body rounded-sm border border-outline-variant focus:outline-none focus:border-accent">
             <option value="" disabled>{marketsLoading ? "…" : m.admin.selecione}</option>
             {markets?.filter((market) => market.catalogEnabled).map((market) => <option key={market.countryCode} value={market.countryCode}>{market.countryCode}</option>)}
@@ -142,9 +148,9 @@ export default function NewVenuePage() {
         <Input label={m.admin.postalCodeLabel} value={postalCode} onChange={(e) => setPostalCode(e.target.value)} error={errors.postalCode} />
         <div className="flex flex-col gap-1.5">
           <label htmlFor="venue-time-zone" className="text-xs font-display font-semibold uppercase tracking-tight text-on-surface/60">{m.admin.timezoneLabel}</label>
-          <select id="venue-time-zone" value={timeZone} onChange={(event) => setTimeZone(event.target.value)} aria-describedby="venue-time-zone-help" className="w-full bg-surface-lowest px-4 py-3 text-sm text-on-surface font-body rounded-sm border border-outline-variant focus:outline-none focus:border-accent">
+          <select id="venue-time-zone" value={timeZone} onChange={(event) => setTimeZoneChoice(event.target.value)} aria-describedby="venue-time-zone-help" className="w-full bg-surface-lowest px-4 py-3 text-sm text-on-surface font-body rounded-sm border border-outline-variant focus:outline-none focus:border-accent">
             <option value="">{m.admin.selecione}</option>
-            {capabilities?.timeZones.map((zone) => <option key={zone} value={zone}>{zone}</option>)}
+            {timeZones.map((zone) => <option key={zone} value={zone}>{zone}</option>)}
           </select>
           {errors.timeZone && <span className="text-xs text-error font-body">{errors.timeZone}</span>}
         </div>
