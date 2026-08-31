@@ -11,6 +11,7 @@ import (
 
 	"github.com/marcos-smeets/catraca/backend/internal/domain/entity"
 	"github.com/marcos-smeets/catraca/backend/internal/domain/repository"
+	"github.com/marcos-smeets/catraca/backend/internal/domain/service"
 	authmw "github.com/marcos-smeets/catraca/backend/internal/handler/middleware"
 	asaasinfra "github.com/marcos-smeets/catraca/backend/internal/infra/asaas"
 	orguc "github.com/marcos-smeets/catraca/backend/internal/usecase/organization"
@@ -20,17 +21,57 @@ type AdminOrganizationsHandler struct {
 	orgRepo            repository.OrganizationRepository
 	userRepo           repository.UserRepository
 	createSubscription *orguc.CreateSubscriptionUseCase
+	listMembers        *orguc.ListMembersUseCase
+	addMember          *orguc.AddMemberUseCase
+	removeMember       *orguc.RemoveMemberUseCase
 }
 
 func NewAdminOrganizationsHandler(
 	orgRepo repository.OrganizationRepository,
 	userRepo repository.UserRepository,
 	createSubscription *orguc.CreateSubscriptionUseCase,
+	listMembers *orguc.ListMembersUseCase,
+	addMember *orguc.AddMemberUseCase,
+	removeMember *orguc.RemoveMemberUseCase,
 ) *AdminOrganizationsHandler {
 	return &AdminOrganizationsHandler{
 		orgRepo:            orgRepo,
 		userRepo:           userRepo,
 		createSubscription: createSubscription,
+		listMembers:        listMembers,
+		addMember:          addMember,
+		removeMember:       removeMember,
+	}
+}
+
+// memberActor lifts the JWT claims into the actor the team use cases reason about.
+func memberActor(claims *service.TokenClaims) orguc.Actor {
+	return orguc.Actor{
+		UserID:         claims.UserID,
+		Role:           entity.UserRole(claims.Role),
+		OrganizationID: claims.OrganizationID,
+	}
+}
+
+// memberErrorStatus maps a team-policy failure to its HTTP status. The codes
+// themselves travel with the error, so the client can translate them.
+func memberErrorStatus(err error) int {
+	switch {
+	case errors.Is(err, orguc.ErrRoleNotAssignable):
+		return http.StatusBadRequest
+	case errors.Is(err, orguc.ErrNotLinkedToOrganization),
+		errors.Is(err, orguc.ErrWrongOrganization),
+		errors.Is(err, orguc.ErrInsufficientPermissions),
+		errors.Is(err, orguc.ErrOnlyPlatformAdminAssignsAdmin),
+		errors.Is(err, orguc.ErrOrganizerRoleRequiresOwner),
+		errors.Is(err, orguc.ErrTargetIsPrivileged):
+		return http.StatusForbidden
+	case errors.Is(err, orguc.ErrUserNotFound), errors.Is(err, orguc.ErrNotAMember):
+		return http.StatusNotFound
+	case errors.Is(err, orguc.ErrSelfMembership), errors.Is(err, orguc.ErrBelongsToAnotherOrg):
+		return http.StatusConflict
+	default:
+		return http.StatusInternalServerError
 	}
 }
 
@@ -284,39 +325,94 @@ func (h *AdminOrganizationsHandler) PostMember(w http.ResponseWriter, r *http.Re
 		writeError(w, http.StatusBadRequest, "email is required")
 		return
 	}
-	role := entity.UserRole(strings.TrimSpace(body.Role))
-	if role != entity.UserRoleOrganizer && role != entity.UserRoleStaff {
-		writeError(w, http.StatusBadRequest, "role must be organizer or staff")
+	err = h.addMember.Execute(r.Context(), orguc.AddMemberInput{
+		Actor:          memberActor(claims),
+		OrganizationID: orgID,
+		Email:          email,
+		Role:           entity.UserRole(strings.TrimSpace(body.Role)),
+	})
+	if err != nil {
+		writeErrorFrom(w, memberErrorStatus(err), err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+type orgMemberDTO struct {
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Email     string `json:"email"`
+	Role      string `json:"role"`
+	IsSelf    bool   `json:"isSelf"`
+	CanRemove bool   `json:"canRemove"`
+}
+
+type orgMembersResponse struct {
+	Items []orgMemberDTO `json:"items"`
+	Total int            `json:"total"`
+}
+
+// ListMembers answers with the operator accounts of an organization. The
+// payload carries identity and role only — no phone, no CPF: a team screen has
+// no business shipping personal data around.
+func (h *AdminOrganizationsHandler) ListMembers(w http.ResponseWriter, r *http.Request) {
+	claims := authmw.GetUserClaims(r.Context())
+	if claims == nil {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	orgID, err := uuid.Parse(chi.URLParam(r, "id"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid organization id")
 		return
 	}
 
-	switch claims.Role {
-	case string(entity.UserRolePlatformAdmin):
-		// may assign organizer or staff to any organization
-	case string(entity.UserRoleAdmin), string(entity.UserRoleOrganizer):
-		if claims.OrganizationID == nil || *claims.OrganizationID != orgID {
-			writeError(w, http.StatusForbidden, "insufficient permissions")
-			return
-		}
-		if role != entity.UserRoleStaff {
-			writeError(w, http.StatusForbidden, "only platform administrators may assign organizer role")
-			return
-		}
-	default:
-		writeError(w, http.StatusForbidden, "insufficient permissions")
-		return
-	}
-	u, err := h.userRepo.GetByEmail(r.Context(), email)
+	members, err := h.listMembers.Execute(r.Context(), memberActor(claims), orgID)
 	if err != nil {
-		if errors.Is(err, repository.ErrNotFound) {
-			writeError(w, http.StatusNotFound, "user not found")
-		} else {
-			writeError(w, http.StatusInternalServerError, "failed to resolve user")
-		}
+		writeErrorFrom(w, memberErrorStatus(err), err)
 		return
 	}
-	if err := h.userRepo.SetOrganizationAndRole(r.Context(), u.ID, orgID, role); err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to assign organization")
+
+	out := orgMembersResponse{Items: make([]orgMemberDTO, 0, len(members)), Total: len(members)}
+	for _, m := range members {
+		out.Items = append(out.Items, orgMemberDTO{
+			ID:        m.User.ID.String(),
+			Name:      m.User.Name,
+			Email:     m.User.Email,
+			Role:      string(m.User.Role),
+			IsSelf:    m.IsSelf,
+			CanRemove: m.CanRemove,
+		})
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// DeleteMember detaches a member from the organization: the account survives
+// with its orders and tickets, it only loses the operator panel.
+func (h *AdminOrganizationsHandler) DeleteMember(w http.ResponseWriter, r *http.Request) {
+	claims := authmw.GetUserClaims(r.Context())
+	if claims == nil {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	orgID, err := uuid.Parse(chi.URLParam(r, "id"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid organization id")
+		return
+	}
+	targetID, err := uuid.Parse(chi.URLParam(r, "userId"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid user id")
+		return
+	}
+
+	err = h.removeMember.Execute(r.Context(), orguc.RemoveMemberInput{
+		Actor:          memberActor(claims),
+		OrganizationID: orgID,
+		TargetUserID:   targetID,
+	})
+	if err != nil {
+		writeErrorFrom(w, memberErrorStatus(err), err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

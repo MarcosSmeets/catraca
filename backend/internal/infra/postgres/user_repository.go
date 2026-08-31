@@ -179,3 +179,62 @@ func (r *UserRepository) dbUserToEntity(u pgdb.User) (*entity.User, error) {
 		DeletedAt:                deletedAt,
 	}, nil
 }
+
+// ListByOrganization returns the operator accounts attached to an organization.
+// The projection deliberately omits phone and CPF: the team screen shows who is
+// on the team and with which role, and LGPD data has no reason to travel with it.
+func (r *UserRepository) ListByOrganization(ctx context.Context, organizationID uuid.UUID) ([]*entity.User, error) {
+	const q = `
+		SELECT id, name, email, role, organization_id, created_at, updated_at
+		FROM users
+		WHERE organization_id = $1 AND deleted_at IS NULL
+		ORDER BY CASE role
+			WHEN 'admin' THEN 0
+			WHEN 'organizer' THEN 1
+			WHEN 'staff' THEN 2
+			ELSE 3
+		END, name`
+
+	rows, err := r.pool.Query(ctx, q, organizationID)
+	if err != nil {
+		return nil, fmt.Errorf("UserRepository.ListByOrganization: %w", err)
+	}
+	defer rows.Close()
+
+	out := make([]*entity.User, 0)
+	for rows.Next() {
+		var (
+			u     entity.User
+			role  string
+			orgID pgtype.UUID
+		)
+		if err := rows.Scan(&u.ID, &u.Name, &u.Email, &role, &orgID, &u.CreatedAt, &u.UpdatedAt); err != nil {
+			return nil, fmt.Errorf("UserRepository.ListByOrganization: %w", err)
+		}
+		u.Role = entity.UserRole(role)
+		if orgID.Valid {
+			id := uuid.UUID(orgID.Bytes)
+			u.OrganizationID = &id
+		}
+		out = append(out, &u)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("UserRepository.ListByOrganization: %w", err)
+	}
+	return out, nil
+}
+
+func (r *UserRepository) ClearOrganizationAndRole(ctx context.Context, userID uuid.UUID) error {
+	const q = `
+		UPDATE users
+		SET organization_id = NULL, role = 'user', updated_at = NOW()
+		WHERE id = $1 AND deleted_at IS NULL`
+	tag, err := r.pool.Exec(ctx, q, userID)
+	if err != nil {
+		return fmt.Errorf("UserRepository.ClearOrganizationAndRole: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return repository.ErrNotFound
+	}
+	return nil
+}

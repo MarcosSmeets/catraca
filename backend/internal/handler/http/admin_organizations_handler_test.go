@@ -143,12 +143,15 @@ func TestPostMember_authorization(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			// Copy: the mock stores the pointer and the handler mutates it, so a
+			// shared target would leak role changes into the next subtest.
+			target := *targetUser
 			userRepo := mock.NewUserRepository()
-			if err := userRepo.Create(context.Background(), targetUser); err != nil {
+			if err := userRepo.Create(context.Background(), &target); err != nil {
 				t.Fatal(err)
 			}
 
-			h := NewAdminOrganizationsHandler(tt.orgRepo, userRepo, nil)
+			h := newTestOrganizationsHandler(tt.orgRepo, userRepo)
 			payload, _ := json.Marshal(tt.body)
 			req := httptest.NewRequest(http.MethodPost, "/admin/organizations/"+orgID.String()+"/members", bytes.NewReader(payload))
 			req.Header.Set("Content-Type", "application/json")

@@ -2,7 +2,9 @@
 
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useState } from "react";
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAdminAuthStore } from "@/store/admin-auth";
 import { Button, Input } from "@/components/ui";
 import {
   adminCreateLeague,
@@ -33,13 +35,28 @@ const ICON_OPTIONS = [
 export default function CatalogoPage() {
   const { m } = useTranslations();
   const qc = useQueryClient();
+  const role = useAdminAuthStore((state) => state.adminUser?.role);
+  const allowed = role === "platform_admin";
   const [selectedSport, setSelectedSport] = useState<CatalogSport | null>(null);
   const [selectedLeague, setSelectedLeague] = useState<CatalogLeague | null>(null);
 
   const { data: sports } = useQuery({
     queryKey: ["catalog-sports", "admin"],
     queryFn: adminListSports,
+    enabled: allowed,
   });
+
+  if (!allowed) {
+    return (
+      <p className="text-sm text-on-surface/60 font-body">
+        {m.admin.estaPaginaERestritaA}{" "}
+        <Link href="/admin" className="underline">
+          {m.admin.voltarAoDashboard}
+        </Link>
+        .
+      </p>
+    );
+  }
 
   const sportsList = sports ?? [];
 

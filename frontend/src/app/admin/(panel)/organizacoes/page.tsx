@@ -9,22 +9,28 @@ import {
   useAdminOrganizationsList,
   adminCreateOrganization,
   adminAddOrgMember,
+  type AdminOrgRole,
 } from "@/lib/admin-api";
+import { resolveApiError } from "@/lib/api-error";
 import { Icon } from "@/components/ui/Icon";
 import { toast } from "sonner";
 
 function OrgInviteRow({ orgId }: { orgId: string }) {
   const { m } = useTranslations();
+  const qc = useQueryClient();
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState<"organizer" | "staff">("organizer");
+  // Granting `admin` is the only way an organization gets its owner — the
+  // team screen inside the tenant cannot hand out that role.
+  const [role, setRole] = useState<AdminOrgRole>("admin");
 
   const mut = useMutation({
     mutationFn: () => adminAddOrgMember(orgId, { email: email.trim().toLowerCase(), role }),
     onSuccess: () => {
       toast.success(m.admin.membroVinculadoAOrganizacao);
       setEmail("");
+      void qc.invalidateQueries({ queryKey: ["admin-org-members", orgId] });
     },
-    onError: (e: Error) => toast.error(e.message || m.admin.naoFoiPossivelAdicionar),
+    onError: (e) => toast.error(resolveApiError(e, m)),
   });
 
   return (
@@ -50,13 +56,14 @@ function OrgInviteRow({ orgId }: { orgId: string }) {
         />
       </div>
       <div>
-        <label className="field-label">Papel</label>
+        <label className="field-label">{m.admin.papel}</label>
         <select
           className="select"
           value={role}
-          onChange={(e) => setRole(e.target.value as "organizer" | "staff")}
+          onChange={(e) => setRole(e.target.value as AdminOrgRole)}
         >
-          <option value="organizer">Administrador</option>
+          <option value="admin">{m.admin.papelAdministrador}</option>
+          <option value="organizer">{m.admin.papelOrganizador}</option>
           <option value="staff">{m.admin.validacaoDeIngresso}</option>
         </select>
       </div>
@@ -100,7 +107,7 @@ export default function AdminOrganizationsPage() {
       setSlug("");
       void qc.invalidateQueries({ queryKey: ["admin-organizations"] });
     },
-    onError: (e: Error) => toast.error(e.message || m.admin.naoFoiPossivelCriar),
+    onError: (e) => toast.error(resolveApiError(e, m)),
   });
 
   if (!isPlatformAdmin) {

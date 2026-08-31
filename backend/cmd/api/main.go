@@ -193,7 +193,12 @@ func main() {
 			DueDays:     7,
 		})
 	}
-	adminOrganizationsHandler := httphandler.NewAdminOrganizationsHandler(orgRepo, userRepo, subscriptionUC)
+	adminOrganizationsHandler := httphandler.NewAdminOrganizationsHandler(
+		orgRepo, userRepo, subscriptionUC,
+		orguc.NewListMembersUseCase(userRepo),
+		orguc.NewAddMemberUseCase(userRepo),
+		orguc.NewRemoveMemberUseCase(userRepo),
+	)
 	organizerLeadHandler := httphandler.NewOrganizerLeadHandler(organizerLeadRepo)
 	catalogHandler := httphandler.NewCatalogHandler(sportRepo, leagueRepo, teamRepo)
 	adminTicketHandler := httphandler.NewAdminTicketHandler(scanTicketUC)
@@ -410,7 +415,9 @@ func main() {
 		r.Post("/admin/organizations", adminOrganizationsHandler.Create)
 		r.Patch("/admin/organizations/{id}", adminOrganizationsHandler.Patch)
 		r.Post("/admin/organizations/{id}/billing/checkout", adminOrganizationsHandler.PostSubscriptionCheckout)
+		r.Get("/admin/organizations/{id}/members", adminOrganizationsHandler.ListMembers)
 		r.Post("/admin/organizations/{id}/members", adminOrganizationsHandler.PostMember)
+		r.Delete("/admin/organizations/{id}/members/{userId}", adminOrganizationsHandler.DeleteMember)
 
 		r.Get("/admin/venues", adminHandler.ListVenues)
 		r.Get("/admin/venues/states", adminHandler.ListVenueStates)

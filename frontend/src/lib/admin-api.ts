@@ -548,14 +548,57 @@ export async function adminStartOrgSubscriptionCheckout(
   );
 }
 
+/** Operator roles an organization's team can hold. `admin` is platform-granted. */
+export type AdminOrgRole = "admin" | "organizer" | "staff";
+
+export interface AdminOrgMember {
+  id: string;
+  name: string;
+  email: string;
+  role: AdminOrgRole;
+  /** The signed-in operator's own row — never removable by themselves. */
+  isSelf: boolean;
+  /** Whether the signed-in operator may unlink this member. */
+  canRemove: boolean;
+}
+
 export async function adminAddOrgMember(
   orgId: string,
-  body: { email: string; role: "organizer" | "staff" }
+  body: { email: string; role: AdminOrgRole }
 ): Promise<void> {
   await apiFetch<void>(`/admin/organizations/${orgId}/members`, {
     method: "POST",
     accessToken: token(),
     body: JSON.stringify(body),
+  });
+}
+
+export async function adminListOrgMembers(
+  orgId: string
+): Promise<{ items: AdminOrgMember[]; total: number }> {
+  return apiFetch<{ items: AdminOrgMember[]; total: number }>(
+    `/admin/organizations/${orgId}/members`,
+    { accessToken: token() }
+  );
+}
+
+export function useAdminOrgMembers(orgId: string | null) {
+  const hasToken = useAdminAuthStore((s) => !!s.adminToken);
+  return useQuery({
+    queryKey: ["admin-org-members", orgId],
+    queryFn: () => adminListOrgMembers(orgId!),
+    enabled: !!orgId && hasToken,
+  });
+}
+
+/**
+ * Detaches a member from the organization. The account itself survives with its
+ * orders and tickets — it only loses the operator panel.
+ */
+export async function adminRemoveOrgMember(orgId: string, userId: string): Promise<void> {
+  await apiFetch<void>(`/admin/organizations/${orgId}/members/${userId}`, {
+    method: "DELETE",
+    accessToken: token(),
   });
 }
 

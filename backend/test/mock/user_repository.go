@@ -2,6 +2,7 @@ package mock
 
 import (
 	"context"
+	"sort"
 	"sync"
 
 	"github.com/google/uuid"
@@ -100,5 +101,48 @@ func (r *UserRepository) SetOrganizationAndRole(_ context.Context, userID, organ
 	}
 	u.OrganizationID = &organizationID
 	u.Role = role
+	return nil
+}
+
+func (r *UserRepository) ListByOrganization(_ context.Context, organizationID uuid.UUID) ([]*entity.User, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	out := make([]*entity.User, 0)
+	for _, u := range r.users {
+		if u.OrganizationID != nil && *u.OrganizationID == organizationID && u.DeletedAt == nil {
+			out = append(out, u)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if ri, rj := roleRank(out[i].Role), roleRank(out[j].Role); ri != rj {
+			return ri < rj
+		}
+		return out[i].Name < out[j].Name
+	})
+	return out, nil
+}
+
+func roleRank(role entity.UserRole) int {
+	switch role {
+	case entity.UserRoleAdmin:
+		return 0
+	case entity.UserRoleOrganizer:
+		return 1
+	case entity.UserRoleStaff:
+		return 2
+	default:
+		return 3
+	}
+}
+
+func (r *UserRepository) ClearOrganizationAndRole(_ context.Context, userID uuid.UUID) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	u, ok := r.users[userID]
+	if !ok {
+		return repository.ErrNotFound
+	}
+	u.OrganizationID = nil
+	u.Role = entity.UserRoleUser
 	return nil
 }

@@ -16,4 +16,12 @@ type UserRepository interface {
 	UpdateAsaasCustomerID(ctx context.Context, userID uuid.UUID, customerID string) error
 	ExistsByCPFHash(ctx context.Context, cpfHash string) (bool, error)
 	SetOrganizationAndRole(ctx context.Context, userID, organizationID uuid.UUID, role entity.UserRole) error
+	// ListByOrganization returns the operator accounts of an organization.
+	// Implementations may leave personal data (phone, CPF) unloaded: callers
+	// list a team, they do not audit identities.
+	ListByOrganization(ctx context.Context, organizationID uuid.UUID) ([]*entity.User, error)
+	// ClearOrganizationAndRole detaches a user from their organization and
+	// demotes them back to a plain marketplace account. The account itself,
+	// with its orders and tickets, survives.
+	ClearOrganizationAndRole(ctx context.Context, userID uuid.UUID) error
 }
