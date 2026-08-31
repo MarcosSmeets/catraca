@@ -74,7 +74,9 @@ export function getSportKey(sport: string | null | undefined): SportKey | null {
   return SPORT_ALIASES[lc] ?? lc;
 }
 
-const FALLBACK_META: SportMeta = {
+// Visual fallback for a catalog sport with no curated palette or glyph. A new
+// sport must degrade to a neutral look, never crash the page that renders it.
+export const FALLBACK_SPORT_META: SportMeta = {
   color: "var(--brand-magenta)",
   soft: "var(--bg-3)",
   icon: "spark",
@@ -83,7 +85,7 @@ const FALLBACK_META: SportMeta = {
 export function getSportMeta(sport: string | null | undefined): SportMeta | null {
   const key = getSportKey(sport);
   if (!key) return null;
-  return SPORTS[key] ?? FALLBACK_META;
+  return SPORTS[key] ?? FALLBACK_SPORT_META;
 }
 
 // PitchKind picks which playing-surface SVG to render for a given sport.
