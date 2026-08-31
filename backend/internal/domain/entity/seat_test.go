@@ -17,9 +17,17 @@ func TestNewSeat_Valid(t *testing.T) {
 	assert.Equal(t, int64(4000), s.PriceCents)
 }
 
-func TestNewSeat_ZeroPrice(t *testing.T) {
-	_, err := entity.NewSeat(uuid.New(), "Norte", "A", "1", 0, 0, 0)
-	assert.EqualError(t, err, "seat price must be positive")
+// Free seats are legitimate: demo events, courtesy entries, and the promotional
+// first lot of a road race all price at zero (see migration 035).
+func TestNewSeat_ZeroPriceIsAllowed(t *testing.T) {
+	s, err := entity.NewSeat(uuid.New(), "10 KM", "Lote 1", "1", 0, 0, 0)
+	require.NoError(t, err)
+	assert.Equal(t, int64(0), s.PriceCents)
+}
+
+func TestNewSeat_NegativePrice(t *testing.T) {
+	_, err := entity.NewSeat(uuid.New(), "Norte", "A", "1", -1, 0, 0)
+	assert.EqualError(t, err, "seat price cannot be negative")
 }
 
 func TestSeat_Reserve(t *testing.T) {

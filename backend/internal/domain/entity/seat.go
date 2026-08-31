@@ -54,8 +54,12 @@ func (s *Seat) Validate() error {
 	if s.Number == "" {
 		return errors.New("seat number is required")
 	}
-	if s.PriceCents <= 0 {
-		return errors.New("seat price must be positive")
+	// Zero is a real price: free demo events, courtesy entries, and the first
+	// lot of a road race. Migration 035 relaxed the same CHECK on the database
+	// side; the entity had been left behind, so the admin API rejected free
+	// seats the seeder could create by bypassing validation.
+	if s.PriceCents < 0 {
+		return errors.New("seat price cannot be negative")
 	}
 	return nil
 }
