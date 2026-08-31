@@ -1,0 +1,6 @@
+interface:
+  display_name: "Design Loop"
+  short_description: "Iterative design build with independent critics"
+  default_prompt: "Use $design-loop to redesign this interface against the supplied references and iterate until all three critics approve."
+policy:
+  allow_implicit_invocation: true
