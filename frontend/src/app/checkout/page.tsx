@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback, useEffect, useRef, useMemo, Suspense } from "react";
+import { eventHeadline } from "@/lib/event-format";
 import { useRouter, useSearchParams } from "next/navigation";
 import MainLayout from "@/components/features/MainLayout";
 import Button from "@/components/ui/Button";
@@ -875,7 +876,7 @@ function CheckoutPageInner() {
               {event && (
                 <>
                   <p className="font-display font-bold text-sm text-on-surface tracking-tight mb-0.5">
-                    {event.homeTeam} vs {event.awayTeam}
+                    {eventHeadline(event)}
                   </p>
                   <p className="text-xs text-on-surface/40 font-body mb-5">{formatDateLocale(event.startsAt, locale, event.timeZone)}</p>
                 </>

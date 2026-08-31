@@ -45,6 +45,8 @@ type Event struct {
 	Timezone          string             `json:"timezone"`
 	CountryCode       string             `json:"country_code"`
 	Currency          string             `json:"currency"`
+	EventFormat       string             `json:"event_format"`
+	SeatingMode       string             `json:"seating_mode"`
 }
 
 type EventCancellationRefund struct {

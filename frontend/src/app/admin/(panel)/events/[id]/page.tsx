@@ -1,6 +1,7 @@
 "use client";
 
 import { t, type Messages } from "@/lib/i18n";
+import { eventHeadline } from "@/lib/event-format";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import Link from "next/link";
 import { useState } from "react";
@@ -139,7 +140,7 @@ export default function AdminEventDetailPage() {
             </Link>
           </div>
           <h1 className="font-display font-black text-3xl text-on-surface tracking-tight">
-            {event.homeTeam} × {event.awayTeam}
+            {eventHeadline(event, "×")}
           </h1>
           <p className="text-on-surface/50 font-body text-sm">{event.title}</p>
         </div>

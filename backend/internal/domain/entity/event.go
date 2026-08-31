@@ -14,6 +14,8 @@ type Event struct {
 	League            string
 	VenueID           uuid.UUID
 	Venue             *Venue
+	Format            EventFormat
+	SeatingMode       SeatingMode
 	StartsAt          time.Time
 	EndsAt            *time.Time
 	Timezone          string
@@ -40,6 +42,8 @@ func NewEvent(title string, sport SportType, league string, venueID uuid.UUID, s
 		League:            league,
 		VenueID:           venueID,
 		StartsAt:          startsAt,
+		Format:            EventFormatMatch,
+		SeatingMode:       SeatingModeReserved,
 		Timezone:          "America/Sao_Paulo",
 		CountryCode:       "BR",
 		Currency:          "BRL",
@@ -57,7 +61,55 @@ func NewEvent(title string, sport SportType, league string, venueID uuid.UUID, s
 	return e, nil
 }
 
+// NewSingleEvent builds an event with no opponent — a road race, a meet, an
+// exhibition. Callers set SeatingMode afterwards when the event sells by
+// category instead of by seat.
+func NewSingleEvent(title string, sport SportType, league string, venueID uuid.UUID, startsAt time.Time, serviceFeePercent float64, imageURL string) (*Event, error) {
+	e := &Event{
+		ID:                uuid.New(),
+		Title:             title,
+		Sport:             sport,
+		League:            league,
+		VenueID:           venueID,
+		StartsAt:          startsAt,
+		Format:            EventFormatSingle,
+		SeatingMode:       SeatingModeReserved,
+		Timezone:          "America/Sao_Paulo",
+		CountryCode:       "BR",
+		Currency:          "BRL",
+		Status:            EventStatusDraft,
+		ServiceFeePercent: serviceFeePercent,
+		ImageURL:          imageURL,
+		CreatedAt:         time.Now(),
+		UpdatedAt:         time.Now(),
+	}
+	if err := e.Validate(); err != nil {
+		return nil, err
+	}
+	return e, nil
+}
+
+// applyDefaults fills the fields added after the entity shipped, so an Event
+// built as a struct literal (repositories, seeder, handlers) keeps the original
+// match-with-an-arena-map behavior instead of failing validation on a zero value.
+func (e *Event) applyDefaults() {
+	if e.Format == "" {
+		e.Format = EventFormatMatch
+	}
+	if e.SeatingMode == "" {
+		e.SeatingMode = SeatingModeReserved
+	}
+}
+
+// IsSingle reports whether the event stands on its own title, with no opponent.
+func (e *Event) IsSingle() bool { return e.Format == EventFormatSingle }
+
+// IsGeneralAdmission reports whether tickets are sold by category and quantity
+// rather than by picking a seat on the map.
+func (e *Event) IsGeneralAdmission() bool { return e.SeatingMode == SeatingModeGeneral }
+
 func (e *Event) Validate() error {
+	e.applyDefaults()
 	if e.Title == "" {
 		return errors.New("event title is required")
 	}
@@ -85,11 +137,21 @@ func (e *Event) Validate() error {
 	if e.ServiceFeePercent < 0 || e.ServiceFeePercent > 100 {
 		return errors.New("service fee percent must be between 0 and 100")
 	}
-	if e.HomeTeam == "" {
-		return errors.New("home team is required")
+	if !e.Format.IsValid() {
+		return errors.New("invalid event format")
 	}
-	if e.AwayTeam == "" {
-		return errors.New("away team is required")
+	if !e.SeatingMode.IsValid() {
+		return errors.New("invalid seating mode")
+	}
+	// Only a match has sides. A single event carries its identity in the title,
+	// so demanding an opponent would be demanding a fiction.
+	if e.Format == EventFormatMatch {
+		if e.HomeTeam == "" {
+			return errors.New("home team is required")
+		}
+		if e.AwayTeam == "" {
+			return errors.New("away team is required")
+		}
 	}
 	return nil
 }

@@ -20,7 +20,7 @@ var _ repository.TicketRepository = (*TicketRepository)(nil)
 const ticketDetailsQuery = `
 SELECT
     t.id, t.order_id, t.event_id, t.seat_id, t.holder_user_id, t.qr_code, t.status, t.purchased_at, t.created_at, t.updated_at,
-    e.title, e.home_team, e.away_team, e.league, e.sport, e.starts_at, e.image_url,
+    e.title, e.event_format, e.home_team, e.away_team, e.league, e.sport, e.starts_at, e.image_url,
     v.name  AS venue_name, v.city AS venue_city, v.state AS venue_state,
     s.section, s.row, s.number, s.price_cents
 FROM tickets t
@@ -35,7 +35,7 @@ ORDER BY t.purchased_at DESC
 const ticketDetailsQueryByID = `
 SELECT
     t.id, t.order_id, t.event_id, t.seat_id, t.holder_user_id, t.qr_code, t.status, t.purchased_at, t.created_at, t.updated_at,
-    e.title, e.home_team, e.away_team, e.league, e.sport, e.starts_at, e.image_url,
+    e.title, e.event_format, e.home_team, e.away_team, e.league, e.sport, e.starts_at, e.image_url,
     v.name  AS venue_name, v.city AS venue_city, v.state AS venue_state,
     s.section, s.row, s.number, s.price_cents
 FROM tickets t
@@ -162,7 +162,7 @@ func (r *TicketRepository) ListByUserIDWithDetailsPaginated(
 	listSQL := fmt.Sprintf(`
 		SELECT
 		    t.id, t.order_id, t.event_id, t.seat_id, t.holder_user_id, t.qr_code, t.status, t.purchased_at, t.created_at, t.updated_at,
-		    e.title, e.home_team, e.away_team, e.league, e.sport, e.starts_at, e.image_url,
+		    e.title, e.event_format, e.home_team, e.away_team, e.league, e.sport, e.starts_at, e.image_url,
 		    v.name  AS venue_name, v.city AS venue_city, v.state AS venue_state,
 		    s.section, s.row, s.number, s.price_cents
 		FROM tickets t
@@ -292,6 +292,7 @@ func scanTicketDetails(row scanner) (*repository.TicketWithDetails, error) {
 		&d.CreatedAt,
 		&d.UpdatedAt,
 		&d.EventTitle,
+		&d.EventFormat,
 		&d.EventHomeTeam,
 		&d.EventAwayTeam,
 		&d.EventLeague,

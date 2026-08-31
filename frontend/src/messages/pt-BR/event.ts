@@ -67,4 +67,14 @@ export const event = {
   addonUpgrade: "Upgrade",
   legendPremium: "Premium",
   legendSelected: "Selecionado",
+  // Corrida de rua / entrada geral: o comprador escolhe categoria e quantidade,
+  // não um assento no mapa.
+  chooseCategory: "Escolha sua categoria",
+  categories: "Categorias",
+  free: "Grátis",
+  generalAdmissionEmpty: "Nenhuma vaga disponível no momento.",
+  generalAdmissionSpotsLeft: "vagas",
+  generalAdmissionAddOne: "Adicionar uma vaga",
+  generalAdmissionRemoveOne: "Remover uma vaga",
+  generalAdmissionLimit: "Máximo de {max} inscrições por compra.",
 } as const;

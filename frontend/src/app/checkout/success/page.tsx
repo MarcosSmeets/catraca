@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { eventHeadline } from "@/lib/event-format";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -79,7 +80,7 @@ export default function CheckoutSuccessPage() {
     if (!event || !order) return;
     downloadIcs({
       uid: `catraca-${order.id}@catraca.app`,
-      title: `${event.homeTeam} × ${event.awayTeam}`,
+      title: eventHeadline(event, "×"),
       description: `Catraca · ${event.league}\n${m.checkout.orderRefPrefix} ${order.id}`,
       location: `${event.venueName}, ${event.venueCity}`,
       start: event.startsAt,
@@ -91,7 +92,7 @@ export default function CheckoutSuccessPage() {
   async function handleShare(channel?: string) {
     if (!event) return;
     const url = typeof window !== "undefined" ? window.location.origin : "";
-    const text = t(m.checkout.shareText, { match: `${event.homeTeam} × ${event.awayTeam}` });
+    const text = t(m.checkout.shareText, { match: eventHeadline(event, "×") });
 
     if (channel === "copy") {
       await navigator.clipboard.writeText(`${text} ${url}`);
@@ -279,7 +280,7 @@ export default function CheckoutSuccessPage() {
                         lineHeight: 1,
                       }}
                     >
-                      {event.homeTeam} × {event.awayTeam}
+                      {eventHeadline(event, "×")}
                     </div>
                     <div
                       style={{

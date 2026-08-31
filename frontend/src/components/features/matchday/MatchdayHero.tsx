@@ -5,6 +5,7 @@ import { useTranslations } from "@/components/i18n/LocaleProvider";
 import Link from "next/link";
 import { MatchCountdown } from "./MatchCountdown";
 import { Icon } from "@/components/ui/Icon";
+import { eventHeadline } from "@/lib/event-format";
 import { useTickets } from "@/lib/tickets-api";
 
 function hoursUntil(iso: string) {
@@ -59,7 +60,7 @@ export function MatchdayHero() {
               lineHeight: 0.95,
             }}
           >
-            {next.event.homeTeam} × {next.event.awayTeam}
+            {eventHeadline(next.event, "×")}
           </h2>
           <div style={{ color: "var(--fg-1)", fontSize: 14, marginBottom: 18 }}>
             {next.event.venueName}, {next.event.venueCity}

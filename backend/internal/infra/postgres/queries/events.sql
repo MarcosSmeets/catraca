@@ -1,6 +1,6 @@
 -- name: CreateEvent :one
-INSERT INTO events (id, title, sport, league, venue_id, starts_at, ends_at, timezone, country_code, currency, status, service_fee_percent, home_team, away_team, image_url, vibe_chips)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+INSERT INTO events (id, title, sport, league, venue_id, starts_at, ends_at, timezone, country_code, currency, status, service_fee_percent, home_team, away_team, image_url, vibe_chips, event_format, seating_mode)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
 RETURNING *;
 
 -- name: GetEventByID :one
@@ -32,5 +32,5 @@ LIMIT sqlc.arg('query_limit') OFFSET sqlc.arg('query_offset');
 
 -- name: UpdateEvent :exec
 UPDATE events
-SET title = $2, sport = $3, league = $4, venue_id = $5, starts_at = $6, ends_at = $7, timezone = $8, country_code = $9, currency = $10, status = $11, service_fee_percent = $12, home_team = $13, away_team = $14, image_url = $15, vibe_chips = $16
+SET title = $2, sport = $3, league = $4, venue_id = $5, starts_at = $6, ends_at = $7, timezone = $8, country_code = $9, currency = $10, status = $11, service_fee_percent = $12, home_team = $13, away_team = $14, image_url = $15, vibe_chips = $16, event_format = $17, seating_mode = $18
 WHERE id = $1 AND deleted_at IS NULL;

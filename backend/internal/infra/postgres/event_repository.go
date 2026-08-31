@@ -52,6 +52,8 @@ func (r *EventRepository) Create(ctx context.Context, e *entity.Event) error {
 		AwayTeam:          e.AwayTeam,
 		ImageUrl:          e.ImageURL,
 		VibeChips:         e.VibeChips,
+		EventFormat:       string(e.Format),
+		SeatingMode:       string(e.SeatingMode),
 	})
 	if err != nil {
 		return fmt.Errorf("EventRepository.Create: %w", err)
@@ -69,7 +71,7 @@ func (r *EventRepository) GetByID(ctx context.Context, id uuid.UUID) (*entity.Ev
 	}
 	return rowToEvent(row.ID, row.Title, row.Sport, row.League, row.VenueID, row.StartsAt,
 		row.EndsAt, row.Timezone, row.CountryCode, row.Currency,
-		row.Status, row.ServiceFeePercent, row.HomeTeam, row.AwayTeam, row.ImageUrl,
+		row.Status, row.EventFormat, row.SeatingMode, row.ServiceFeePercent, row.HomeTeam, row.AwayTeam, row.ImageUrl,
 		row.VibeChips, row.CreatedAt, row.UpdatedAt, row.DeletedAt,
 		row.VenueID2, row.VenueOrganizationID, row.VenueName, row.VenueCity, row.VenueState, row.VenueCapacity,
 		row.MinPriceCents, row.MaxPriceCents), nil
@@ -99,6 +101,7 @@ WITH event_prices AS (
 SELECT
     e.id, e.title, e.sport, e.league, e.venue_id, e.starts_at,
     e.ends_at, e.timezone, e.country_code, e.currency, e.status,
+    e.event_format, e.seating_mode,
     e.service_fee_percent, e.home_team, e.away_team, e.image_url, e.vibe_chips,
     e.created_at, e.updated_at, e.deleted_at,
     v.id AS venue_id_2, v.organization_id AS venue_organization_id, v.name AS venue_name, v.city AS venue_city,
@@ -153,6 +156,7 @@ LIMIT $12 OFFSET $13`
 			endsAt                           pgtype.Timestamptz
 			timezone, countryCode, currency  string
 			status                           string
+			eventFormat, seatingMode         string
 			serviceFee                       pgtype.Numeric
 			homeTeam, awayTeam, imageURL     string
 			vibeChips                        []string
@@ -167,6 +171,7 @@ LIMIT $12 OFFSET $13`
 		if err := rows.Scan(
 			&id, &title, &sport, &league, &venueID, &startsAt,
 			&endsAt, &timezone, &countryCode, &currency, &status,
+			&eventFormat, &seatingMode,
 			&serviceFee, &homeTeam, &awayTeam, &imageURL, &vibeChips,
 			&createdAt, &updatedAt, &deletedAt,
 			&venueID2, &venueOrganizationID, &venueName, &venueCity, &venueState, &venueCapacity,
@@ -175,7 +180,7 @@ LIMIT $12 OFFSET $13`
 			return nil, fmt.Errorf("EventRepository.List scan: %w", err)
 		}
 		e := rowToEvent(id, title, sport, league, venueID, startsAt,
-			endsAt, timezone, countryCode, currency, status,
+			endsAt, timezone, countryCode, currency, status, eventFormat, seatingMode,
 			serviceFee, homeTeam, awayTeam, imageURL, vibeChips, createdAt, updatedAt, deletedAt,
 			venueID2, venueOrganizationID, venueName, venueCity, venueState, venueCapacity,
 			minPrice, maxPrice)
@@ -295,6 +300,8 @@ func (r *EventRepository) Update(ctx context.Context, e *entity.Event) error {
 		AwayTeam:          e.AwayTeam,
 		ImageUrl:          e.ImageURL,
 		VibeChips:         e.VibeChips,
+		EventFormat:       string(e.Format),
+		SeatingMode:       string(e.SeatingMode),
 	})
 	if err != nil {
 		return fmt.Errorf("EventRepository.Update: %w", err)
@@ -306,7 +313,7 @@ func (r *EventRepository) Update(ctx context.Context, e *entity.Event) error {
 func rowToEvent(
 	id uuid.UUID, title, sport, league string, venueID uuid.UUID, startsAt time.Time,
 	endsAt pgtype.Timestamptz, timezone, countryCode, currency string,
-	status string, serviceFee pgtype.Numeric, homeTeam, awayTeam, imageURL string,
+	status, eventFormat, seatingMode string, serviceFee pgtype.Numeric, homeTeam, awayTeam, imageURL string,
 	vibeChips []string, createdAt, updatedAt time.Time, deletedAt pgtype.Timestamptz,
 	venueID2, venueOrganizationID uuid.UUID, venueName, venueCity, venueState string, venueCapacity int32,
 	minPrice, maxPrice interface{},
@@ -339,6 +346,8 @@ func rowToEvent(
 		CountryCode:       countryCode,
 		Currency:          currency,
 		Status:            entity.EventStatus(status),
+		Format:            entity.EventFormat(eventFormat),
+		SeatingMode:       entity.SeatingMode(seatingMode),
 		ServiceFeePercent: floatFromNumeric(serviceFee),
 		HomeTeam:          homeTeam,
 		AwayTeam:          awayTeam,

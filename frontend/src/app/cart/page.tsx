@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { isSingleEvent } from "@/lib/event-format";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import MainLayout from "@/components/features/MainLayout";
@@ -9,7 +10,7 @@ import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { formatCurrencyLocale, formatDateLocale, plural, t } from "@/lib/i18n";
 import { useCartStore } from "@/store/cart";
 import { DEFAULT_PUBLIC_ORG_SLUG } from "@/lib/default-org-slug";
-import { SPORTS, getSportKey } from "@/lib/sports";
+import { SPORTS, getSportKey, FALLBACK_SPORT_META } from "@/lib/sports";
 
 function useCountdown(initialSeconds: number) {
   const [secondsLeft, setSecondsLeft] = useState(initialSeconds);
@@ -62,7 +63,7 @@ export default function CartPage() {
   }, [countdown.isExpired, items.length, clearCart]);
 
   const sportKey = event ? getSportKey(event.sport) ?? "futebol" : "futebol";
-  const meta = SPORTS[sportKey];
+  const meta = SPORTS[sportKey] ?? FALLBACK_SPORT_META;
   const SportIcon = Icon[meta.icon];
 
   const timerBarCount = Math.ceil(
@@ -275,8 +276,8 @@ export default function CartPage() {
                           marginTop: 4,
                         }}
                       >
-                        {event.homeTeam} <span style={{ color: "var(--fg-2)" }}>vs</span>{" "}
-                        {event.awayTeam}
+                        {isSingleEvent(event) ? event.title : (<>{event.homeTeam} <span style={{ color: "var(--fg-2)" }}>vs</span>{" "}
+                        {event.awayTeam}</>)}
                       </div>
                       <div
                         style={{

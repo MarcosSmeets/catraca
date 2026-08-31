@@ -12,7 +12,10 @@ import (
 type TicketWithDetails struct {
 	entity.Ticket
 	// Event fields
-	EventTitle    string
+	EventTitle string
+	// Whether the event has an opponent. A road race has none, so its ticket
+	// must lead with the event title instead of "home vs away".
+	EventFormat   string
 	EventHomeTeam string
 	EventAwayTeam string
 	EventLeague   string

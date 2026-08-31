@@ -14,9 +14,9 @@ import (
 )
 
 const createEvent = `-- name: CreateEvent :one
-INSERT INTO events (id, title, sport, league, venue_id, starts_at, ends_at, timezone, country_code, currency, status, service_fee_percent, home_team, away_team, image_url, vibe_chips)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
-RETURNING id, title, sport, league, venue_id, starts_at, status, service_fee_percent, home_team, away_team, image_url, vibe_chips, created_at, updated_at, deleted_at, ends_at, timezone, country_code, currency
+INSERT INTO events (id, title, sport, league, venue_id, starts_at, ends_at, timezone, country_code, currency, status, service_fee_percent, home_team, away_team, image_url, vibe_chips, event_format, seating_mode)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+RETURNING id, title, sport, league, venue_id, starts_at, status, service_fee_percent, home_team, away_team, image_url, vibe_chips, created_at, updated_at, deleted_at, ends_at, timezone, country_code, currency, event_format, seating_mode
 `
 
 type CreateEventParams struct {
@@ -36,6 +36,8 @@ type CreateEventParams struct {
 	AwayTeam          string             `json:"away_team"`
 	ImageUrl          string             `json:"image_url"`
 	VibeChips         []string           `json:"vibe_chips"`
+	EventFormat       string             `json:"event_format"`
+	SeatingMode       string             `json:"seating_mode"`
 }
 
 func (q *Queries) CreateEvent(ctx context.Context, arg CreateEventParams) (Event, error) {
@@ -56,6 +58,8 @@ func (q *Queries) CreateEvent(ctx context.Context, arg CreateEventParams) (Event
 		arg.AwayTeam,
 		arg.ImageUrl,
 		arg.VibeChips,
+		arg.EventFormat,
+		arg.SeatingMode,
 	)
 	var i Event
 	err := row.Scan(
@@ -78,13 +82,15 @@ func (q *Queries) CreateEvent(ctx context.Context, arg CreateEventParams) (Event
 		&i.Timezone,
 		&i.CountryCode,
 		&i.Currency,
+		&i.EventFormat,
+		&i.SeatingMode,
 	)
 	return i, err
 }
 
 const getEventByID = `-- name: GetEventByID :one
 SELECT
-    e.id, e.title, e.sport, e.league, e.venue_id, e.starts_at, e.status, e.service_fee_percent, e.home_team, e.away_team, e.image_url, e.vibe_chips, e.created_at, e.updated_at, e.deleted_at, e.ends_at, e.timezone, e.country_code, e.currency,
+    e.id, e.title, e.sport, e.league, e.venue_id, e.starts_at, e.status, e.service_fee_percent, e.home_team, e.away_team, e.image_url, e.vibe_chips, e.created_at, e.updated_at, e.deleted_at, e.ends_at, e.timezone, e.country_code, e.currency, e.event_format, e.seating_mode,
     v.id AS venue_id_2, v.name AS venue_name, v.city AS venue_city, v.state AS venue_state, v.capacity AS venue_capacity,
     v.organization_id AS venue_organization_id,
     COALESCE((SELECT MIN(s.price_cents) FROM seats s WHERE s.event_id = e.id AND s.status = 'AVAILABLE'), 0) AS min_price_cents,
@@ -114,6 +120,8 @@ type GetEventByIDRow struct {
 	Timezone            string             `json:"timezone"`
 	CountryCode         string             `json:"country_code"`
 	Currency            string             `json:"currency"`
+	EventFormat         string             `json:"event_format"`
+	SeatingMode         string             `json:"seating_mode"`
 	VenueID2            uuid.UUID          `json:"venue_id_2"`
 	VenueName           string             `json:"venue_name"`
 	VenueCity           string             `json:"venue_city"`
@@ -147,6 +155,8 @@ func (q *Queries) GetEventByID(ctx context.Context, id uuid.UUID) (GetEventByIDR
 		&i.Timezone,
 		&i.CountryCode,
 		&i.Currency,
+		&i.EventFormat,
+		&i.SeatingMode,
 		&i.VenueID2,
 		&i.VenueName,
 		&i.VenueCity,
@@ -161,7 +171,7 @@ func (q *Queries) GetEventByID(ctx context.Context, id uuid.UUID) (GetEventByIDR
 
 const listEvents = `-- name: ListEvents :many
 SELECT
-    e.id, e.title, e.sport, e.league, e.venue_id, e.starts_at, e.status, e.service_fee_percent, e.home_team, e.away_team, e.image_url, e.vibe_chips, e.created_at, e.updated_at, e.deleted_at, e.ends_at, e.timezone, e.country_code, e.currency,
+    e.id, e.title, e.sport, e.league, e.venue_id, e.starts_at, e.status, e.service_fee_percent, e.home_team, e.away_team, e.image_url, e.vibe_chips, e.created_at, e.updated_at, e.deleted_at, e.ends_at, e.timezone, e.country_code, e.currency, e.event_format, e.seating_mode,
     v.id AS venue_id_2, v.name AS venue_name, v.city AS venue_city, v.state AS venue_state, v.capacity AS venue_capacity,
     COALESCE((SELECT MIN(s.price_cents) FROM seats s WHERE s.event_id = e.id AND s.status = 'AVAILABLE'), 0) AS min_price_cents,
     COALESCE((SELECT MAX(s.price_cents) FROM seats s WHERE s.event_id = e.id AND s.status = 'AVAILABLE'), 0) AS max_price_cents
@@ -205,6 +215,8 @@ type ListEventsRow struct {
 	Timezone          string             `json:"timezone"`
 	CountryCode       string             `json:"country_code"`
 	Currency          string             `json:"currency"`
+	EventFormat       string             `json:"event_format"`
+	SeatingMode       string             `json:"seating_mode"`
 	VenueID2          uuid.UUID          `json:"venue_id_2"`
 	VenueName         string             `json:"venue_name"`
 	VenueCity         string             `json:"venue_city"`
@@ -250,6 +262,8 @@ func (q *Queries) ListEvents(ctx context.Context, arg ListEventsParams) ([]ListE
 			&i.Timezone,
 			&i.CountryCode,
 			&i.Currency,
+			&i.EventFormat,
+			&i.SeatingMode,
 			&i.VenueID2,
 			&i.VenueName,
 			&i.VenueCity,
@@ -270,7 +284,7 @@ func (q *Queries) ListEvents(ctx context.Context, arg ListEventsParams) ([]ListE
 
 const updateEvent = `-- name: UpdateEvent :exec
 UPDATE events
-SET title = $2, sport = $3, league = $4, venue_id = $5, starts_at = $6, ends_at = $7, timezone = $8, country_code = $9, currency = $10, status = $11, service_fee_percent = $12, home_team = $13, away_team = $14, image_url = $15, vibe_chips = $16
+SET title = $2, sport = $3, league = $4, venue_id = $5, starts_at = $6, ends_at = $7, timezone = $8, country_code = $9, currency = $10, status = $11, service_fee_percent = $12, home_team = $13, away_team = $14, image_url = $15, vibe_chips = $16, event_format = $17, seating_mode = $18
 WHERE id = $1 AND deleted_at IS NULL
 `
 
@@ -291,6 +305,8 @@ type UpdateEventParams struct {
 	AwayTeam          string             `json:"away_team"`
 	ImageUrl          string             `json:"image_url"`
 	VibeChips         []string           `json:"vibe_chips"`
+	EventFormat       string             `json:"event_format"`
+	SeatingMode       string             `json:"seating_mode"`
 }
 
 func (q *Queries) UpdateEvent(ctx context.Context, arg UpdateEventParams) error {
@@ -311,6 +327,8 @@ func (q *Queries) UpdateEvent(ctx context.Context, arg UpdateEventParams) error 
 		arg.AwayTeam,
 		arg.ImageUrl,
 		arg.VibeChips,
+		arg.EventFormat,
+		arg.SeatingMode,
 	)
 	return err
 }

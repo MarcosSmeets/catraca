@@ -7,16 +7,18 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Input } from "@/components/ui";
 import {
   adminCreateEvent,
-  adminListLeagues,
-  adminListSports,
   adminListVenues,
+  listPublicLeagues,
+  listPublicSports,
 } from "@/lib/admin-api";
 import { ApiError } from "@/lib/api";
+import { useAdminAuthStore } from "@/store/admin-auth";
 
 export default function NewEventPage() {
   const { m } = useTranslations();
   const router = useRouter();
   const qc = useQueryClient();
+  const isPlatformAdmin = useAdminAuthStore((state) => state.adminUser?.role) === "platform_admin";
 
   const { data: venuesData } = useQuery({
     queryKey: ["admin-venues", { limit: 100 }],
@@ -24,9 +26,11 @@ export default function NewEventPage() {
   });
   const venues = venuesData?.venues;
 
+  // Public catalog endpoints: the admin ones are platform_admin-only and every
+  // organizer needs to pick a sport/league when creating an event.
   const { data: sports } = useQuery({
-    queryKey: ["catalog-sports", "admin"],
-    queryFn: adminListSports,
+    queryKey: ["catalog-sports", "public"],
+    queryFn: listPublicSports,
   });
 
   const [title, setTitle] = useState("");
@@ -35,13 +39,17 @@ export default function NewEventPage() {
   const [leagueMode, setLeagueMode] = useState<"select" | "custom">("select");
 
   const { data: leagues } = useQuery({
-    queryKey: ["catalog-leagues", "admin", sport],
-    queryFn: () => adminListLeagues({ sport }),
+    queryKey: ["catalog-leagues", "public", sport],
+    queryFn: () => listPublicLeagues(sport),
     enabled: !!sport,
   });
   const [venueId, setVenueId] = useState("");
   const [startsAtLocal, setStartsAtLocal] = useState("");
   const [endsAtLocal, setEndsAtLocal] = useState("");
+  // A road race or a meet has no opponent, and sells entries by category
+  // instead of by seat. Default to the historical shape: a seated match.
+  const [format, setFormat] = useState<"MATCH" | "SINGLE">("MATCH");
+  const [seatingMode, setSeatingMode] = useState<"RESERVED" | "GENERAL">("RESERVED");
   const [homeTeam, setHomeTeam] = useState("");
   const [awayTeam, setAwayTeam] = useState("");
   const [imageUrl, setImageUrl] = useState("");
@@ -74,8 +82,10 @@ export default function NewEventPage() {
     }
     const selectedVenue = venues?.find((venue) => venue.id === venueId);
     if (venueId && !selectedVenue?.timeZone) next.venueId = m.admin.venueTimezoneRequired;
-    if (!homeTeam.trim()) next.homeTeam = m.admin.timeDaCasaEObrigatorio;
-    if (!awayTeam.trim()) next.awayTeam = m.admin.timeVisitanteEObrigatorio;
+    if (format === "MATCH") {
+      if (!homeTeam.trim()) next.homeTeam = m.admin.timeDaCasaEObrigatorio;
+      if (!awayTeam.trim()) next.awayTeam = m.admin.timeVisitanteEObrigatorio;
+    }
     const fee = parseFloat(serviceFeePercent);
     if (isNaN(fee) || fee < 0 || fee > 100) next.serviceFeePercent = m.admin.taxaEntre0E100;
     setErrors(next);
@@ -99,8 +109,10 @@ export default function NewEventPage() {
       startsAtLocal,
       endsAtLocal,
       timeZone: selectedVenue.timeZone,
-      homeTeam,
-      awayTeam,
+      format,
+      seatingMode,
+      homeTeam: format === "MATCH" ? homeTeam : "",
+      awayTeam: format === "MATCH" ? awayTeam : "",
       imageUrl,
       serviceFeePercent: parseFloat(serviceFeePercent),
       vibeChips,
@@ -154,9 +166,11 @@ export default function NewEventPage() {
             ))}
           </select>
           {errors.sport && <span className="text-xs text-error font-body">{errors.sport}</span>}
-          <p className="text-xs text-on-surface/40 font-body">
-            {m.admin.naoEncontrouCadastreEm} <a className="underline" href="/admin/catalogo">{m.admin.catalogo}</a>.
-          </p>
+          {isPlatformAdmin && (
+            <p className="text-xs text-on-surface/40 font-body">
+              {m.admin.naoEncontrouCadastreEm} <a className="underline" href="/admin/catalogo">{m.admin.catalogo}</a>.
+            </p>
+          )}
         </div>
 
         <div className="flex flex-col gap-1.5">
@@ -256,6 +270,58 @@ export default function NewEventPage() {
           </p>
         </fieldset>
 
+        <fieldset className="flex flex-col gap-3">
+          <legend className="text-xs font-display font-semibold uppercase tracking-tight text-on-surface/60 mb-1.5">
+            {m.admin.eventShapeLegend}
+          </legend>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="event-format"
+                className="text-xs font-display font-semibold uppercase tracking-tight text-on-surface/60"
+              >
+                {m.admin.eventFormatLabel}
+              </label>
+              <select
+                id="event-format"
+                value={format}
+                onChange={(e) => setFormat(e.target.value as "MATCH" | "SINGLE")}
+                className="w-full bg-surface-lowest px-4 py-3 text-sm text-on-surface font-body rounded-sm border border-outline-variant focus:outline-none focus:border-accent transition-colors duration-150"
+              >
+                <option value="MATCH">{m.admin.eventFormatMatch}</option>
+                <option value="SINGLE">{m.admin.eventFormatSingle}</option>
+              </select>
+              <p className="text-xs text-on-surface/40 font-body">
+                {format === "MATCH" ? m.admin.eventFormatMatchHelp : m.admin.eventFormatSingleHelp}
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="event-seating-mode"
+                className="text-xs font-display font-semibold uppercase tracking-tight text-on-surface/60"
+              >
+                {m.admin.seatingModeLabel}
+              </label>
+              <select
+                id="event-seating-mode"
+                value={seatingMode}
+                onChange={(e) => setSeatingMode(e.target.value as "RESERVED" | "GENERAL")}
+                className="w-full bg-surface-lowest px-4 py-3 text-sm text-on-surface font-body rounded-sm border border-outline-variant focus:outline-none focus:border-accent transition-colors duration-150"
+              >
+                <option value="RESERVED">{m.admin.seatingModeReserved}</option>
+                <option value="GENERAL">{m.admin.seatingModeGeneral}</option>
+              </select>
+              <p className="text-xs text-on-surface/40 font-body">
+                {seatingMode === "RESERVED"
+                  ? m.admin.seatingModeReservedHelp
+                  : m.admin.seatingModeGeneralHelp}
+              </p>
+            </div>
+          </div>
+        </fieldset>
+
+        {format === "MATCH" && (
         <div className="grid grid-cols-2 gap-3">
           <Input
             label={m.admin.timeDaCasa}
@@ -272,6 +338,7 @@ export default function NewEventPage() {
             error={errors.awayTeam}
           />
         </div>
+        )}
 
         <Input
           label={m.admin.urlDaImagemOpcional}

@@ -66,4 +66,14 @@ export const event = {
   addonUpgrade: "Upgrade",
   legendPremium: "Premium",
   legendSelected: "Selected",
+  // Road races / general admission: the buyer picks a category and a quantity
+  // rather than a seat on the map.
+  chooseCategory: "Choose your category",
+  categories: "Categories",
+  free: "Free",
+  generalAdmissionEmpty: "No spots available right now.",
+  generalAdmissionSpotsLeft: "spots",
+  generalAdmissionAddOne: "Add one spot",
+  generalAdmissionRemoveOne: "Remove one spot",
+  generalAdmissionLimit: "Up to {max} entries per purchase.",
 } as const;

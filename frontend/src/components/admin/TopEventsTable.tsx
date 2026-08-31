@@ -39,7 +39,7 @@ export function TopEventsTable({ data }: TopEventsTableProps) {
               </td>
               <td className="py-3 pr-4">
                 <p className="text-on-surface font-display font-semibold">
-                  {row.homeTeam} × {row.awayTeam}
+                  {row.homeTeam ? `${row.homeTeam} × ${row.awayTeam}` : row.title}
                 </p>
                 <p className="text-xs text-on-surface/50">{row.title}</p>
               </td>

@@ -3,7 +3,7 @@
 import LogoMark from "@/components/brand/LogoMark";
 import type { Ticket } from "@/lib/mock-data";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
-import { SPORTS, getSportKey } from "@/lib/sports";
+import { SPORTS, getSportKey, FALLBACK_SPORT_META } from "@/lib/sports";
 import { sportLabelLocale, type Locale } from "@/lib/i18n";
 import { LiveTicketQr } from "./LiveTicketQr";
 
@@ -35,8 +35,9 @@ export function TicketFace({ ticket, showQr }: TicketFaceProps) {
   const ev = ticket.event;
   const seat = ticket.seat;
   const sportKey = getSportKey(ev?.sport) ?? "futebol";
-  const meta = SPORTS[sportKey];
+  const meta = SPORTS[sportKey] ?? FALLBACK_SPORT_META;
 
+  const isSingle = ev?.format === "SINGLE";
   const home = ev?.homeTeam ?? (en ? "Team" : "Time");
   const away = ev?.awayTeam ?? (en ? "Team" : "Time");
   const when = ev?.startsAt ? formatTicketWhen(ev.startsAt, locale) : "—";
@@ -126,30 +127,36 @@ export function TicketFace({ ticket, showQr }: TicketFaceProps) {
               marginTop: 14,
             }}
           >
-            {home}
+            {isSingle ? ev?.title : home}
           </div>
-          <div
-            style={{
-              fontFamily: "var(--font-sans)",
-              fontSize: 14,
-              color: "oklch(0.45 0 0)",
-              marginTop: 4,
-            }}
-          >
-            vs
-          </div>
-          <div
-            style={{
-              fontFamily: "var(--font-display)",
-              fontSize: 28,
-              textTransform: "uppercase",
-              letterSpacing: "0.02em",
-              lineHeight: 1,
-              marginTop: 4,
-            }}
-          >
-            {away}
-          </div>
+          {/* A race entry has no opponent — the "vs" line and the second name
+              only belong on a match. */}
+          {!isSingle && (
+            <>
+              <div
+                style={{
+                  fontFamily: "var(--font-sans)",
+                  fontSize: 14,
+                  color: "oklch(0.45 0 0)",
+                  marginTop: 4,
+                }}
+              >
+                vs
+              </div>
+              <div
+                style={{
+                  fontFamily: "var(--font-display)",
+                  fontSize: 28,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.02em",
+                  lineHeight: 1,
+                  marginTop: 4,
+                }}
+              >
+                {away}
+              </div>
+            </>
+          )}
 
           <div
             style={{

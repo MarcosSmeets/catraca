@@ -8,6 +8,7 @@ import { useState } from "react";
 import Icon from "@/components/ui/Icon";
 import SportBadge from "@/components/features/SportBadge";
 import { type Event } from "@/lib/mock-data";
+import { eventHeadline, isSingleEvent } from "@/lib/event-format";
 import { SPORTS, getSportKey } from "@/lib/sports";
 
 function fmtShortDate(iso: string, locale: string, timeZone?: string): string {
@@ -71,7 +72,7 @@ export default function EventCard({ event, orgSlug, compact = false }: EventCard
           {hasImage ? (
             <Image
               src={event.imageUrl}
-              alt={`${event.homeTeam} vs ${event.awayTeam}`}
+              alt={eventHeadline(event)}
               fill
               className="object-cover"
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 320px"
@@ -192,8 +193,14 @@ export default function EventCard({ event, orgSlug, compact = false }: EventCard
               lineHeight: 1.05,
             }}
           >
-            {event.homeTeam} <span style={{ color: "var(--fg-2)", fontSize: 15 }}>vs</span>{" "}
-            {event.awayTeam}
+            {isSingleEvent(event) ? (
+              event.title
+            ) : (
+              <>
+                {event.homeTeam} <span style={{ color: "var(--fg-2)", fontSize: 15 }}>vs</span>{" "}
+                {event.awayTeam}
+              </>
+            )}
           </div>
           <div
             style={{

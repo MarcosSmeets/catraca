@@ -776,6 +776,8 @@ func toTicketResponse(t *repository.TicketWithDetails) dto.TicketResponse {
 		PurchasedAt: t.PurchasedAt.Format(time.RFC3339),
 		Event: &dto.TicketEventInfo{
 			ID:        t.EventID.String(),
+			Title:     t.EventTitle,
+			Format:    defaultString(t.EventFormat, "MATCH"),
 			HomeTeam:  t.EventHomeTeam,
 			AwayTeam:  t.EventAwayTeam,
 			League:    t.EventLeague,

@@ -1,6 +1,7 @@
 "use client";
 
 import type { Messages } from "@/lib/i18n";
+import { eventHeadline } from "@/lib/event-format";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
@@ -322,7 +323,7 @@ export default function AdminEventsPage() {
                   />
                   <div>
                     <div style={{ color: "var(--brand-magenta)", fontWeight: 600, fontSize: 14 }}>
-                      {ev.homeTeam} × {ev.awayTeam}
+                      {eventHeadline(ev, "×")}
                     </div>
                     <div
                       style={{

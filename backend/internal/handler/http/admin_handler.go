@@ -262,6 +262,8 @@ type CreateEventRequest struct {
 	StartsAtLocal     string   `json:"startsAtLocal"`
 	EndsAtLocal       string   `json:"endsAtLocal"`
 	Timezone          string   `json:"timeZone"`
+	Format            string   `json:"format"`
+	SeatingMode       string   `json:"seatingMode"`
 	HomeTeam          string   `json:"homeTeam"`
 	AwayTeam          string   `json:"awayTeam"`
 	ImageURL          string   `json:"imageUrl"`
@@ -465,6 +467,25 @@ func (h *AdminHandler) CreateEvent(w http.ResponseWriter, r *http.Request) {
 		serviceFee = 8
 	}
 
+	// Both fields are optional: a client that predates them keeps creating
+	// matches sold on an arena map, which is what it has always done.
+	format := entity.EventFormat(req.Format)
+	if format == "" {
+		format = entity.EventFormatMatch
+	}
+	if !format.IsValid() {
+		writeError(w, http.StatusBadRequest, "invalid event format")
+		return
+	}
+	seatingMode := entity.SeatingMode(req.SeatingMode)
+	if seatingMode == "" {
+		seatingMode = entity.SeatingModeReserved
+	}
+	if !seatingMode.IsValid() {
+		writeError(w, http.StatusBadRequest, "invalid seating mode")
+		return
+	}
+
 	event := &entity.Event{
 		ID:                uuid.New(),
 		Title:             req.Title,
@@ -477,6 +498,8 @@ func (h *AdminHandler) CreateEvent(w http.ResponseWriter, r *http.Request) {
 		CountryCode:       venue.CountryCode,
 		Currency:          "BRL",
 		Status:            entity.EventStatusDraft,
+		Format:            format,
+		SeatingMode:       seatingMode,
 		HomeTeam:          req.HomeTeam,
 		AwayTeam:          req.AwayTeam,
 		ImageURL:          req.ImageURL,

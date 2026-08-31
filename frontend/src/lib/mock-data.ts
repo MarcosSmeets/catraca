@@ -10,6 +10,10 @@ export type EventStatus = "DRAFT" | "ON_SALE" | "SOLD_OUT" | "CANCELLED" | "EXPI
 
 export type SeatStatus = "AVAILABLE" | "RESERVED" | "SOLD" | "BLOCKED";
 
+export type EventFormat = "MATCH" | "SINGLE";
+
+export type SeatingMode = "RESERVED" | "GENERAL";
+
 export type OrderStatus = "PENDING" | "PAID" | "FAILED" | "REFUNDED";
 
 export type ReservationStatus = "ACTIVE" | "EXPIRED" | "CONVERTED";
@@ -46,6 +50,14 @@ export interface Event {
   };
   status: EventStatus;
   serviceFeePercent: number;
+  /**
+   * MATCH renders "home vs away"; SINGLE renders the title alone — a road race,
+   * a meet, an exhibition. Optional so an API response from before the field
+   * existed still typechecks; treat a missing value as MATCH.
+   */
+  format?: EventFormat;
+  /** RESERVED picks a seat on the arena map; GENERAL picks a category and a quantity. */
+  seatingMode?: SeatingMode;
   homeTeam: string;
   awayTeam: string;
   imageUrl: string;
@@ -96,6 +108,9 @@ export interface Ticket {
   /** Populated by the API via JOIN — present on list/get endpoints */
   event?: {
     id: string;
+    title: string;
+    /** Missing on responses cached before the field existed; treat as MATCH. */
+    format?: EventFormat;
     homeTeam: string;
     awayTeam: string;
     league: string;

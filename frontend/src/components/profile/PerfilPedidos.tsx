@@ -1,6 +1,7 @@
 "use client";
 
 import { formatCurrencyLocale, formatDateOnlyLocale, sportLabelLocale, type Locale } from "@/lib/i18n";
+import { eventHeadline } from "@/lib/event-format";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -37,7 +38,7 @@ function buildRows(orders: Order[], tickets: Ticket[], locale: Locale): Row[] {
     return {
       id: o.id,
       date: formatDateOnlyLocale(o.createdAt, locale),
-      event: first?.event ? `${first.event.homeTeam} × ${first.event.awayTeam}` : "—",
+      event: first?.event ? eventHeadline(first.event, "×") : "—",
       league: first?.event?.league ?? "—",
       sport: getSportKey(first?.event?.sport),
       setor: first?.seat?.section ?? "—",

@@ -13,7 +13,7 @@ import Pagination from "@/components/ui/Pagination";
 import { TicketSkeleton } from "@/components/ui/Skeleton";
 import { type Ticket } from "@/lib/mock-data";
 import { useTickets, useTicketsPage } from "@/lib/tickets-api";
-import { SPORTS, getSportKey } from "@/lib/sports";
+import { SPORTS, getSportKey, FALLBACK_SPORT_META } from "@/lib/sports";
 
 const HISTORY_PAGE_SIZE = 10;
 
@@ -175,7 +175,7 @@ function TicketRow({ ticket, featured }: { ticket: Ticket; featured?: boolean })
   const ev = ticket.event;
   const seat = ticket.seat;
   const sportKey = getSportKey(ev?.sport) ?? "futebol";
-  const meta = SPORTS[sportKey];
+  const meta = SPORTS[sportKey] ?? FALLBACK_SPORT_META;
   const SportIcon = Icon[meta.icon];
   const effStatus = effectiveStatus(ticket);
   const isValid = effStatus === "VALID";
@@ -239,9 +239,9 @@ function TicketRow({ ticket, featured }: { ticket: Ticket; featured?: boolean })
         <div className="ticket-row-title">
           {ev ? (
             <>
-              {ev.homeTeam}{" "}
+              {ev.format === "SINGLE" ? ev.title : (<>{ev.homeTeam}{" "}
               <span style={{ color: "var(--fg-2)", fontSize: 14 }}>vs</span>{" "}
-              {ev.awayTeam}
+              {ev.awayTeam}</>)}
             </>
           ) : (
             <span style={{ color: "var(--fg-2)" }}>{m.discovery.kindEvent}</span>

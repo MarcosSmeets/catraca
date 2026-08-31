@@ -26,6 +26,8 @@ type EventResponse struct {
 	Currency          string        `json:"currency"`
 	Status            string        `json:"status"`
 	ServiceFeePercent float64       `json:"serviceFeePercent"`
+	Format            string        `json:"format"`
+	SeatingMode       string        `json:"seatingMode"`
 	HomeTeam          string        `json:"homeTeam"`
 	AwayTeam          string        `json:"awayTeam"`
 	ImageURL          string        `json:"imageUrl"`

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { eventHeadline, isSingleEvent } from "@/lib/event-format";
 import { type Event } from "@/lib/mock-data";
 import { formatCurrencyLocale } from "@/lib/i18n";
 import { getTranslations } from "@/lib/i18n-server";
@@ -31,8 +32,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return { title: m.meta.eventNotFoundTitle };
   }
 
-  const title = `${event.homeTeam} vs ${event.awayTeam} — ${event.league} | Catraca`;
-  const description = `${m.meta.eventDescriptionPrefix} ${event.homeTeam} vs ${event.awayTeam}, ${event.venue.name}, ${event.venue.city}. ${m.discovery.from} ${formatCurrencyLocale(event.minPriceCents, locale)}${m.meta.eventDescriptionSuffix}`;
+  const headline = eventHeadline(event);
+  const title = `${headline} — ${event.league} | Catraca`;
+  const description = `${m.meta.eventDescriptionPrefix} ${headline}, ${event.venue.name}, ${event.venue.city}. ${m.discovery.from} ${formatCurrencyLocale(event.minPriceCents, locale)}${m.meta.eventDescriptionSuffix}`;
 
   return {
     title,
@@ -62,7 +64,7 @@ export default async function TenantEventPage({ params }: Props) {
         "@context": "https://schema.org",
         "@type": "SportsEvent",
         name: event.title,
-        description: `${event.homeTeam} vs ${event.awayTeam} — ${event.league}`,
+        description: `${eventHeadline(event)} — ${event.league}`,
         startDate: event.startsAt,
         location: {
           "@type": "SportsActivityLocation",
@@ -86,10 +88,16 @@ export default async function TenantEventPage({ params }: Props) {
           url: `${process.env.NEXT_PUBLIC_SITE_URL ?? "https://catraca.com.br"}/e/${orgSlug}/events/${event.id}`,
         },
         image: event.imageUrl,
-        competitor: [
-          { "@type": "SportsTeam", name: event.homeTeam },
-          { "@type": "SportsTeam", name: event.awayTeam },
-        ],
+        // A road race has no competing sides; emitting empty SportsTeam
+        // entries would be structured data that lies.
+        ...(isSingleEvent(event)
+          ? {}
+          : {
+              competitor: [
+                { "@type": "SportsTeam", name: event.homeTeam },
+                { "@type": "SportsTeam", name: event.awayTeam },
+              ],
+            }),
       }
     : null;
 

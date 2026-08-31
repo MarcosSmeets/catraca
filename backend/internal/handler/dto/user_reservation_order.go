@@ -96,6 +96,8 @@ type CreatePaymentResponse struct {
 
 type TicketEventInfo struct {
 	ID        string `json:"id"`
+	Title     string `json:"title"`
+	Format    string `json:"format"`
 	HomeTeam  string `json:"homeTeam"`
 	AwayTeam  string `json:"awayTeam"`
 	League    string `json:"league"`

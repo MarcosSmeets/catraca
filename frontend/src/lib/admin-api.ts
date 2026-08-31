@@ -31,6 +31,10 @@ export interface CreateEventPayload {
   startsAtLocal: string;
   endsAtLocal: string;
   timeZone: string;
+  /** Omitted means MATCH — the historical shape. */
+  format?: "MATCH" | "SINGLE";
+  /** Omitted means RESERVED — buyer picks a seat on the arena map. */
+  seatingMode?: "RESERVED" | "GENERAL";
   homeTeam: string;
   awayTeam: string;
   imageUrl: string;

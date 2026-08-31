@@ -72,3 +72,55 @@ func TestEvent_Cancel(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, entity.EventStatusCancelled, e.Status)
 }
+
+func TestNewSingleEvent_NeedsNoOpponent(t *testing.T) {
+	e, err := entity.NewSingleEvent("Circuito das Estações — Etapa Outono", entity.SportType("corrida-de-rua"), "Circuito das Estações", uuid.New(), time.Now().Add(24*time.Hour), 8, "")
+	require.NoError(t, err)
+	assert.Equal(t, entity.EventFormatSingle, e.Format)
+	assert.True(t, e.IsSingle())
+	assert.Empty(t, e.HomeTeam)
+	assert.Empty(t, e.AwayTeam)
+}
+
+func TestEvent_MatchStillRequiresBothTeams(t *testing.T) {
+	_, err := entity.NewEvent("Test", entity.SportFootball, "Série B", uuid.New(), time.Now().Add(time.Hour), 10, "Novorizontino", "", "")
+	assert.EqualError(t, err, "away team is required")
+}
+
+// A struct literal built before these fields existed must keep validating as a
+// reserved-seating match, or every existing caller breaks at once.
+func TestEvent_ZeroValueFormatDefaultsToMatch(t *testing.T) {
+	e := &entity.Event{
+		Title:    "Novorizontino vs Avaí",
+		Sport:    entity.SportFootball,
+		League:   "Série B",
+		VenueID:  uuid.New(),
+		StartsAt: time.Now().Add(time.Hour),
+		Timezone: "America/Sao_Paulo",
+		HomeTeam: "Novorizontino",
+		AwayTeam: "Avaí",
+		Currency: "BRL", CountryCode: "BR",
+	}
+	require.NoError(t, e.Validate())
+	assert.Equal(t, entity.EventFormatMatch, e.Format)
+	assert.Equal(t, entity.SeatingModeReserved, e.SeatingMode)
+	assert.False(t, e.IsGeneralAdmission())
+}
+
+func TestEvent_InvalidSeatingMode(t *testing.T) {
+	e := &entity.Event{
+		Title: "Corrida", Sport: entity.SportType("corrida-de-rua"), League: "Maratona",
+		VenueID: uuid.New(), StartsAt: time.Now().Add(time.Hour), Timezone: "America/Sao_Paulo",
+		Format: entity.EventFormatSingle, SeatingMode: entity.SeatingMode("PISTA"),
+		Currency: "BRL", CountryCode: "BR",
+	}
+	assert.EqualError(t, e.Validate(), "invalid seating mode")
+}
+
+func TestEvent_GeneralAdmission(t *testing.T) {
+	e, err := entity.NewSingleEvent("Meia Maratona de Floripa", entity.SportType("corrida-de-rua"), "Meia Maratona", uuid.New(), time.Now().Add(24*time.Hour), 8, "")
+	require.NoError(t, err)
+	e.SeatingMode = entity.SeatingModeGeneral
+	require.NoError(t, e.Validate())
+	assert.True(t, e.IsGeneralAdmission())
+}

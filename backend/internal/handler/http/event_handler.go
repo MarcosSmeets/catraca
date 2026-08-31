@@ -216,6 +216,13 @@ func (h *EventHandler) ListSeatsByOrganization(w http.ResponseWriter, r *http.Re
 	writeJSON(w, http.StatusOK, resp)
 }
 
+func defaultString(value, fallback string) string {
+	if value == "" {
+		return fallback
+	}
+	return value
+}
+
 func toEventResponse(e *entity.Event) dto.EventResponse {
 	var venue dto.VenueResponse
 	if e.Venue != nil {
@@ -256,9 +263,13 @@ func toEventResponse(e *entity.Event) dto.EventResponse {
 		Currency:          e.Currency,
 		Status:            e.Status.String(),
 		ServiceFeePercent: e.ServiceFeePercent,
-		HomeTeam:          e.HomeTeam,
-		AwayTeam:          e.AwayTeam,
-		ImageURL:          e.ImageURL,
+		// Rows read straight from the database can predate these columns in a
+		// stale cache; fall back to the historical shape rather than emit "".
+		Format:      defaultString(e.Format.String(), entity.EventFormatMatch.String()),
+		SeatingMode: defaultString(e.SeatingMode.String(), entity.SeatingModeReserved.String()),
+		HomeTeam:    e.HomeTeam,
+		AwayTeam:    e.AwayTeam,
+		ImageURL:    e.ImageURL,
 		MinPriceCents:     e.MinPriceCents,
 		MaxPriceCents:     e.MaxPriceCents,
 		VibeChips:         vibeChips,

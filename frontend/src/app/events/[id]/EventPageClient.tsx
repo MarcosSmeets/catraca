@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import MainLayout from "@/components/features/MainLayout";
 import StadiumMap from "@/components/features/StadiumMap";
+import GeneralAdmissionPicker from "@/components/features/GeneralAdmissionPicker";
+import { eventHeadline, isGeneralAdmission, isSingleEvent } from "@/lib/event-format";
 import Icon from "@/components/ui/Icon";
 import SportBadge from "@/components/features/SportBadge";
 import { SeatMapSkeleton } from "@/components/ui/Skeleton";
@@ -15,7 +17,7 @@ import { useSeatAvailability } from "@/hooks/useSeatAvailability";
 import { useCartStore } from "@/store/cart";
 import { useAuthStore } from "@/store/auth";
 import { apiFetch } from "@/lib/api";
-import { SPORTS, getSportKey } from "@/lib/sports";
+import { SPORTS, getSportKey, FALLBACK_SPORT_META } from "@/lib/sports";
 import { useTranslations } from "@/components/i18n/LocaleProvider";
 import { formatCurrencyLocale, formatDateLocale, formatNumberLocale, plural, sportLabelLocale, t } from "@/lib/i18n";
 import { toast } from "sonner";
@@ -76,13 +78,19 @@ function EventPageInner({
 
   const { locale, m } = useTranslations();
   const sportKey = getSportKey(event.sport) ?? "futebol";
-  const meta = SPORTS[sportKey];
+  const meta = SPORTS[sportKey] ?? FALLBACK_SPORT_META;
   const SportIcon = Icon[meta.icon];
 
   const { data: resaleRows = [], isLoading: resaleLoading } = useResaleListingsByEvent(
     orgSlug,
     event.id,
   );
+
+  // A road race or a meet has no opponent, and sells entries by category
+  // instead of by seat. The two are independent: a standing-room match is
+  // general admission but still a match.
+  const isSingle = isSingleEvent(event);
+  const isGeneral = isGeneralAdmission(event);
 
   const isSoldOut = event.status === "SOLD_OUT";
   const subtotalCents = selectedSeats.reduce((sum, s) => sum + s.priceCents, 0);
@@ -120,7 +128,7 @@ function EventPageInner({
     if (typeof navigator !== "undefined" && navigator.share) {
       navigator.share({
         title: event.title,
-        text: `${event.homeTeam} vs ${event.awayTeam} — ${event.venue.name}`,
+        text: `${eventHeadline(event)} — ${event.venue.name}`,
         url: window.location.href,
       });
     } else if (typeof navigator !== "undefined") {
@@ -250,33 +258,39 @@ function EventPageInner({
             </div>
           )}
 
+          {/* A match leads with its two sides; a road race or a meet has none,
+              so its own title carries the headline instead of a fake opponent. */}
           <h1
             style={{
               fontFamily: "var(--font-display)",
-              fontSize: "clamp(48px, 8vw, 80px)",
+              // A title runs longer than a club name, so it starts smaller.
+              fontSize: isSingle ? "clamp(36px, 6vw, 64px)" : "clamp(48px, 8vw, 80px)",
               textTransform: "uppercase",
               margin: 0,
               letterSpacing: "0.01em",
               fontWeight: 500,
-              lineHeight: 0.9,
+              lineHeight: 0.95,
+              maxWidth: isSingle ? "18ch" : undefined,
             }}
           >
-            {event.homeTeam}
+            {isSingle ? event.title : event.homeTeam}
           </h1>
-          <div
-            style={{
-              fontFamily: "var(--font-display)",
-              fontSize: "clamp(28px, 5vw, 48px)",
-              color: "var(--fg-2)",
-              textTransform: "uppercase",
-              letterSpacing: "0.02em",
-              fontWeight: 400,
-              lineHeight: 1.1,
-              marginTop: 4,
-            }}
-          >
-            vs {event.awayTeam}
-          </div>
+          {!isSingle && (
+            <div
+              style={{
+                fontFamily: "var(--font-display)",
+                fontSize: "clamp(28px, 5vw, 48px)",
+                color: "var(--fg-2)",
+                textTransform: "uppercase",
+                letterSpacing: "0.02em",
+                fontWeight: 400,
+                lineHeight: 1.1,
+                marginTop: 4,
+              }}
+            >
+              vs {event.awayTeam}
+            </div>
+          )}
 
           <div
             style={{
@@ -503,7 +517,9 @@ function EventPageInner({
               }}
             >
               <div>
-                <div className="t-eyebrow">{m.event.chooseSeats}</div>
+                <div className="t-eyebrow">
+                  {isGeneral ? m.event.chooseCategory : m.event.chooseSeats}
+                </div>
                 <div
                   style={{
                     fontFamily: "var(--font-display)",
@@ -513,7 +529,7 @@ function EventPageInner({
                     marginTop: 2,
                   }}
                 >
-                  {m.ui.mapaDaArena}
+                  {isGeneral ? m.event.categories : m.ui.mapaDaArena}
                 </div>
               </div>
               <div
@@ -530,10 +546,15 @@ function EventPageInner({
                   flexWrap: "wrap",
                 }}
               >
-                <Legend color="var(--seat-available)" label={m.event.legendAvailable} />
-                <Legend color="var(--seat-premium)" label="Premium" />
-                <Legend color="var(--seat-selected)" label={m.ui.selecionado} />
-                <Legend color="var(--seat-unavailable)" label={m.event.legendUnavailable} />
+                {/* The seat legend explains map colours; a category list has none. */}
+                {!isGeneral && (
+                  <>
+                    <Legend color="var(--seat-available)" label={m.event.legendAvailable} />
+                    <Legend color="var(--seat-premium)" label="Premium" />
+                    <Legend color="var(--seat-selected)" label={m.ui.selecionado} />
+                    <Legend color="var(--seat-unavailable)" label={m.event.legendUnavailable} />
+                  </>
+                )}
               </div>
             </div>
 
@@ -591,6 +612,13 @@ function EventPageInner({
                 </div>
               ) : seatsLoading ? (
                 <SeatMapSkeleton />
+              ) : isGeneral ? (
+                <GeneralAdmissionPicker
+                  seats={seats}
+                  onSelectionChange={setSelectedSeats}
+                  maxSelectable={6}
+                  currency={event.currency}
+                />
               ) : (
                 <StadiumMap
                   seats={seats}
