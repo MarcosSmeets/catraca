@@ -17,6 +17,14 @@ ALTER TABLE events
     ADD COLUMN event_format VARCHAR(16) NOT NULL DEFAULT 'MATCH',
     ADD COLUMN seating_mode VARCHAR(16) NOT NULL DEFAULT 'RESERVED';
 
+-- Reclassify before constraining. Every row already in the table defaults to
+-- MATCH, and a match with no opponent is precisely what SINGLE describes. One
+-- offending row would make the CHECK below fail, and migrations run at
+-- startup: a failed migration is an API that does not boot.
+UPDATE events
+   SET event_format = 'SINGLE'
+ WHERE home_team = '' OR away_team = '';
+
 ALTER TABLE events
     ADD CONSTRAINT events_event_format_check
         CHECK (event_format IN ('MATCH', 'SINGLE')),
