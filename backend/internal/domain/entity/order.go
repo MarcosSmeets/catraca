@@ -128,7 +128,10 @@ func (o *Order) SetCommerceSnapshot(eventID, organizationID uuid.UUID, countryCo
 	o.Currency = money.Currency
 	o.CurrencyMinorUnit = money.MinorUnit
 	o.MarketRevisionID = revisionID
-	return nil
+	// The jurisdiction of the sale is only known now, and it is what decides
+	// whether a document was owed. Re-validating here is what keeps the rule
+	// from being skipped by construction order.
+	return o.Validate()
 }
 
 func (o *Order) Validate() error {
@@ -160,8 +163,19 @@ func (o *Order) Validate() error {
 	if o.TotalMinor != o.TotalCents {
 		return errors.New("order total aliases do not match")
 	}
-	if o.BuyerCountryCode == "BR" && strings.TrimSpace(o.BuyerCPF) == "" {
-		return errors.New("buyer CPF is required for Brazilian orders")
+	// The fiscal document belongs to the jurisdiction that issues the receipt,
+	// not to the nationality of the buyer: a Brazilian buying a South African
+	// race owes no CPF, and a South African buying a Brazilian match still does.
+	//
+	// A primary order learns its jurisdiction from the commerce snapshot, which
+	// is why the snapshot re-validates. A resale order never carries one, so the
+	// buyer country is the best stand-in available there.
+	jurisdiction := o.MarketCountryCode
+	if jurisdiction == "" && o.Kind == OrderKindResale {
+		jurisdiction = o.BuyerCountryCode
+	}
+	if jurisdiction == "BR" && strings.TrimSpace(o.BuyerCPF) == "" {
+		return ErrBuyerDocumentRequired
 	}
 	return nil
 }

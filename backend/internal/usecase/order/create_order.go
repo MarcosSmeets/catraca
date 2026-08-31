@@ -144,6 +144,14 @@ func (uc *CreateOrderUseCase) Execute(ctx context.Context, input CreateOrderInpu
 		if !currencyAllowed {
 			return nil, errors.New("create order: event currency is not enabled for its market")
 		}
+		// The market of the event decides which fiscal document the sale needs.
+		if err := entity.ValidateBuyerDocument(
+			input.Buyer.DocumentType,
+			input.Buyer.CPF,
+			market.ActiveRevision.Config.Documents.Checkout,
+		); err != nil {
+			return nil, err
+		}
 	}
 	if err := order.SetCommerceSnapshot(orderEvent.ID, orderEvent.Venue.OrganizationID, orderEvent.CountryCode, orderEvent.Currency, minorUnit, revisionID); err != nil {
 		return nil, fmt.Errorf("create order: snapshot commerce context: %w", err)
