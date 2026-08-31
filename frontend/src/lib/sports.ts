@@ -44,6 +44,11 @@ export const SPORTS: Record<string, SportMeta> = {
     soft: "var(--sport-natacao-soft)",
     icon: "swim",
   },
+  "corrida-de-rua": {
+    color: "var(--sport-corrida-de-rua)",
+    soft: "var(--sport-corrida-de-rua-soft)",
+    icon: "running",
+  },
 };
 
 const SPORT_ALIASES: Record<string, SportKey> = {
@@ -63,6 +68,11 @@ const SPORT_ALIASES: Record<string, SportKey> = {
   "natação": "natacao",
   swim: "natacao",
   swimming: "natacao",
+  "corrida-de-rua": "corrida-de-rua",
+  "corrida de rua": "corrida-de-rua",
+  corrida: "corrida-de-rua",
+  running: "corrida-de-rua",
+  "road-running": "corrida-de-rua",
 };
 
 // getSportKey normalizes incoming sport names. Returns a registered SportKey

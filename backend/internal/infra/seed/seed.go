@@ -90,6 +90,9 @@ func LoadDemoData(ctx context.Context, pool *pgxpool.Pool, repos Repos, opts Opt
 		}
 
 		seats := generateSeats(e.ID)
+		if e.IsGeneralAdmission() {
+			seats = generateRaceEntries(e.ID, raceDistancesFor(e.League))
+		}
 		if err := repos.SeatRepo.CreateBatch(ctx, seats); err != nil {
 			if isAlreadyExists(err) {
 				continue
@@ -180,6 +183,11 @@ func createVenues(organizationID uuid.UUID) []*entity.Venue {
 		{ID: uuid.MustParse("00000000-0000-0000-0000-000000000005"), OrganizationID: organizationID, Name: "Ginásio Bonifácio de Carvalho", City: "Guarulhos", State: "SP", Capacity: 3500, CreatedAt: time.Now(), UpdatedAt: time.Now()},
 		{ID: uuid.MustParse("00000000-0000-0000-0000-000000000006"), OrganizationID: organizationID, Name: "Ginásio do Maracanãzinho", City: "Rio de Janeiro", State: "RJ", Capacity: 11800, CreatedAt: time.Now(), UpdatedAt: time.Now()},
 		{ID: uuid.MustParse("00000000-0000-0000-0000-000000000007"), OrganizationID: organizationID, Name: "Jurerê Sports Center", City: "Florianópolis", State: "SC", Capacity: 2500, CreatedAt: time.Now(), UpdatedAt: time.Now()},
+		// Road races start at a landmark, not a stadium: the "venue" is the
+		// start line, and capacity is the field limit the organizer sells to.
+		{ID: uuid.MustParse("00000000-0000-0000-0000-000000000008"), OrganizationID: organizationID, Name: "Parque Ibirapuera — Portão 3 (Largada)", City: "São Paulo", State: "SP", Capacity: 8000, CreatedAt: time.Now(), UpdatedAt: time.Now()},
+		{ID: uuid.MustParse("00000000-0000-0000-0000-000000000009"), OrganizationID: organizationID, Name: "Aterro do Flamengo — Largada", City: "Rio de Janeiro", State: "RJ", Capacity: 6000, CreatedAt: time.Now(), UpdatedAt: time.Now()},
+		{ID: uuid.MustParse("00000000-0000-0000-0000-00000000000a"), OrganizationID: organizationID, Name: "Beira-Mar Norte — Largada", City: "Florianópolis", State: "SC", Capacity: 4000, CreatedAt: time.Now(), UpdatedAt: time.Now()},
 	}
 }
 
@@ -201,6 +209,7 @@ func createEvents(venues []*entity.Venue) []*entity.Event {
 		basketballImg = "https://images.unsplash.com/photo-1546519638405-a9d1b2e7c6b7?w=800&q=80"
 		volleyballImg = "https://images.unsplash.com/photo-1612872087720-bb876e2e67d1?w=800&q=80"
 		tennisImg     = "https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?w=800&q=80"
+		runningImg    = "https://images.unsplash.com/photo-1552674605-db6ffd4facb5?w=800&q=80"
 	)
 
 	mk := func(idSuffix, title, sport, league, home, away, image string, venue *entity.Venue, t time.Time, chips ...string) *entity.Event {
@@ -217,6 +226,28 @@ func createEvents(venues []*entity.Venue) []*entity.Event {
 			HomeTeam:          home,
 			AwayTeam:          away,
 			ImageURL:          image,
+			VibeChips:         demoChips(chips...),
+			CreatedAt:         time.Now(),
+			UpdatedAt:         time.Now(),
+		}
+	}
+
+	// mkRace builds a road race: no opponent, and entries sold by distance and
+	// lot rather than by picking a seat on a map.
+	mkRace := func(idSuffix, title, league string, venue *entity.Venue, t time.Time, chips ...string) *entity.Event {
+		return &entity.Event{
+			ID:                uuid.MustParse("10000000-0000-0000-0000-0000000000" + idSuffix),
+			Title:             title,
+			Sport:             entity.SportType("corrida-de-rua"),
+			League:            league,
+			VenueID:           venue.ID,
+			Venue:             venue,
+			StartsAt:          t,
+			Status:            entity.EventStatusOnSale,
+			Format:            entity.EventFormatSingle,
+			SeatingMode:       entity.SeatingModeGeneral,
+			ServiceFeePercent: 0,
+			ImageURL:          runningImg,
 			VibeChips:         demoChips(chips...),
 			CreatedAt:         time.Now(),
 			UpdatedAt:         time.Now(),
@@ -251,6 +282,12 @@ func createEvents(venues []*entity.Venue) []*entity.Event {
 		mk("14", "ATP Challenger Floripa — Semifinal", "tenis", "ATP Challenger Brasil", "Thiago Monteiro", "João Fonseca", tennisImg, venues[6], time.Date(2026, 5, 15, 14, 0, 0, 0, loc), "Semifinal"),
 		mk("15", "ATP Challenger Floripa — Disputa 3º lugar", "tenis", "ATP Challenger Brasil", "Felipe Meligeni", "Gustavo Heide", tennisImg, venues[6], time.Date(2026, 5, 22, 14, 0, 0, 0, loc), "3º lugar"),
 		mk("16", "ATP Challenger Floripa — Final", "tenis", "ATP Challenger Brasil", "Thiago Monteiro", "João Fonseca", tennisImg, venues[6], time.Date(2026, 5, 29, 14, 0, 0, 0, loc), "Final"),
+
+		// Corrida de rua — venues[7]=Ibirapuera, [8]=Aterro do Flamengo, [9]=Beira-Mar
+		mkRace("17", "Circuito das Estações — Etapa Outono", "Circuito das Estações", venues[7], time.Date(2026, 5, 3, 7, 0, 0, 0, loc), "5K · 10K · 21K"),
+		mkRace("18", "Meia Maratona do Rio de Janeiro", "Meia Maratona", venues[8], time.Date(2026, 5, 10, 6, 30, 0, 0, loc), "21K", "Beta gratuito"),
+		mkRace("19", "Night Run Floripa — Etapa Beira-Mar", "Corrida Noturna", venues[9], time.Date(2026, 5, 17, 19, 0, 0, 0, loc), "5K · 10K"),
+		mkRace("20", "Maratona de São Paulo", "Maratona", venues[7], time.Date(2026, 5, 31, 6, 0, 0, 0, loc), "42K · 21K · 10K"),
 	}
 }
 
@@ -292,5 +329,92 @@ func generateSeats(eventID uuid.UUID) []*entity.Seat {
 		}
 	}
 
+	return seats
+}
+
+// raceDistance is one entry category an organizer sells: a distance and the
+// base price of its first lot. Later lots step up from that base.
+type raceDistance struct {
+	label     string
+	baseCents int64
+	slots     int
+}
+
+// raceDistancesFor picks the distances a race sells from its league. A marathon
+// that only offered 5 KM would read as a mistake on the event page.
+func raceDistancesFor(league string) []raceDistance {
+	switch league {
+	case "Maratona":
+		return []raceDistance{
+			{label: "42 KM", baseCents: 0, slots: 40},
+			{label: "21 KM", baseCents: 14900, slots: 60},
+			{label: "10 KM", baseCents: 9900, slots: 60},
+		}
+	case "Meia Maratona":
+		return []raceDistance{
+			{label: "21 KM", baseCents: 0, slots: 60},
+			{label: "10 KM", baseCents: 9900, slots: 60},
+		}
+	case "Corrida Noturna":
+		return []raceDistance{
+			{label: "10 KM", baseCents: 0, slots: 60},
+			{label: "5 KM", baseCents: 6900, slots: 60},
+		}
+	default:
+		return []raceDistance{
+			{label: "21 KM", baseCents: 0, slots: 40},
+			{label: "10 KM", baseCents: 9900, slots: 60},
+			{label: "5 KM", baseCents: 6900, slots: 60},
+		}
+	}
+}
+
+// raceLots is the price ladder every distance runs through. Lot 1 is priced at
+// the distance's base, later lots step up — the pattern a road-race organizer
+// actually sells on.
+var raceLots = []struct {
+	label     string
+	surcharge int64
+}{
+	{label: "Lote 1", surcharge: 0},
+	{label: "Lote 2", surcharge: 2000},
+	{label: "Lote 3", surcharge: 4000},
+}
+
+// generateRaceEntries lays a road race out on the same seats table the arena
+// map uses: one row per available entry. Section carries the distance and Row
+// carries the lot, so "10 KM · Lote 2" is what the buyer picks — there is no
+// seat to choose. Col/RowIndex stay 0: nothing here is drawn on a map.
+//
+// The first distance of every race is priced at zero on purpose. It keeps the
+// demo profile's end-to-end purchase working without a payment gateway, and it
+// mirrors the courtesy entries organizers really do hand out.
+func generateRaceEntries(eventID uuid.UUID, distances []raceDistance) []*entity.Seat {
+	var seats []*entity.Seat
+	for _, d := range distances {
+		perLot := d.slots / len(raceLots)
+		if perLot < 1 {
+			perLot = 1
+		}
+		for _, lot := range raceLots {
+			price := d.baseCents
+			if price > 0 {
+				price += lot.surcharge
+			}
+			for n := 1; n <= perLot; n++ {
+				seats = append(seats, &entity.Seat{
+					ID:         uuid.New(),
+					EventID:    eventID,
+					Section:    d.label,
+					Row:        lot.label,
+					Number:     fmt.Sprintf("%d", n),
+					PriceCents: price,
+					Status:     entity.SeatStatusAvailable,
+					CreatedAt:  time.Now(),
+					UpdatedAt:  time.Now(),
+				})
+			}
+		}
+	}
 	return seats
 }

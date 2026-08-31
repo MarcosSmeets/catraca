@@ -52,6 +52,9 @@
   --sport-tenis-soft: oklch(0.84 0.18 110 / 0.15);
   --sport-natacao: oklch(0.78 0.13 200);
   --sport-natacao-soft: oklch(0.78 0.13 200 / 0.15);
+  /* Road running: a warm violet, clear of the green/orange/blue already in use. */
+  --sport-corrida-de-rua: oklch(0.72 0.16 300);
+  --sport-corrida-de-rua-soft: oklch(0.72 0.16 300 / 0.15);
 
   /* ---------- SEAT MAP STATES ---------- */
   --seat-available: oklch(0.74 0.18 145);
@@ -140,6 +143,7 @@
   --color-sport-futsal: var(--sport-futsal);
   --color-sport-tenis: var(--sport-tenis);
   --color-sport-natacao: var(--sport-natacao);
+  --color-sport-corrida-de-rua: var(--sport-corrida-de-rua);
 
   --font-display: var(--font-display);
   --font-sans: var(--font-sans);
@@ -327,6 +331,7 @@ html { scroll-padding-block: 76px calc(76px + env(safe-area-inset-bottom)); }
 .badge-futsal { background: var(--sport-futsal-soft); color: var(--sport-futsal); border-color: transparent; }
 .badge-tenis { background: var(--sport-tenis-soft); color: var(--sport-tenis); border-color: transparent; }
 .badge-natacao { background: var(--sport-natacao-soft); color: var(--sport-natacao); border-color: transparent; }
+.badge-corrida-de-rua { background: var(--sport-corrida-de-rua-soft); color: var(--sport-corrida-de-rua); border-color: transparent; }
 .badge-ghost { background: transparent; color: var(--fg-1); border-color: var(--line-strong); }
 
 /* ----- Card ----- */

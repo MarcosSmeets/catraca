@@ -18,6 +18,7 @@ export const PUBLIC_SPORT_SLUGS = [
   "futsal",
   "tenis",
   "natacao",
+  "corrida-de-rua",
   "automobilismo",
 ] as const;
 

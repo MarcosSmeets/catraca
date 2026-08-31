@@ -6,6 +6,7 @@ export const sports = {
     futsal: "Futsal",
     tenis: "Tennis",
     natacao: "Swimming",
+    "corrida-de-rua": "Road Running",
     automobilismo: "Motorsport",
   },
   fallback: "Sport",

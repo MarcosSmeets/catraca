@@ -26,6 +26,7 @@ const ICON_OPTIONS = [
   "futsal",
   "tennis",
   "swim",
+  "running",
   "spark",
 ];
 
